@@ -137,7 +137,7 @@ The reviewed editing tools expose WAV, normalization, and fades [6][7]. Loop mak
 
 ### 9. Speed, privacy, and localization
 
-The reference tools are local utilities and desktop apps [4][5][6][7][8]. Loopi therefore avoids requiring a cloud account and performs all audio processing on the local machine. English is the default interface, with a complete Arabic translation stored in a separate locale file and an RTL layout.
+The reference tools are local utilities and desktop apps [4][5][6][7][8]. Loopi therefore avoids requiring a cloud account and performs all audio processing on the local machine. English is the default interface, with a complete Arabic translation stored in a separate locale file and an RTL layout for panels and controls. Time-based surfaces, including the arrangement track list and timeline, remain left-to-right so time follows the playback direction.
 
 ## What Loopi implements from research
 

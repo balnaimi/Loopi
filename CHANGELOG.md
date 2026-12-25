@@ -2,6 +2,22 @@
 
 All notable changes to Loopi are documented in this file. The project follows [Semantic Versioning](https://semver.org/) and uses a [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) style.
 
+## [1.1.1] - 2026-12-26
+
+### Fixed
+
+- In Arabic, the Arrangement page now keeps the track-header column on the left and the lanes, clips, ruler, and playhead running left-to-right, matching the English layout and the direction of playback. The rest of the Arabic interface remains right-to-left.
+
+### Changed
+
+- The Arrange chapter of the in-app guide now explains that the arrangement canvas stays left-to-right in every language.
+- Documentation and the Arabic arrangement screenshot were updated for the corrected layout.
+
+### Tests
+
+- Added Playwright coverage that switches a populated Arrangement view to Arabic and checks that the track list and timeline remain left-to-right.
+- Regenerated the documentation screenshots for the release.
+
 ## [1.1.0] - 2026-12-25
 
 ### Added
@@ -42,4 +58,5 @@ All notable changes to Loopi are documented in this file. The project follows [S
 - Versioned `.loopi` project files, 80-step in-session undo/redo, unsaved-changes guards, and missing-source handling.
 - English default UI and a complete Arabic translation stored in a separate locale file, with RTL layout support.
 
+[1.1.1]: https://github.com/balnaimi/Loopi/releases/tag/v1.1.1
 [1.1.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.1.0

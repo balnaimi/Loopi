@@ -10,7 +10,7 @@ Loopi's user-facing copy lives in the JSON files in this folder. `en.json` is En
 4. Set `meta.direction` to `ltr` or `rtl`.
 5. Run `npm test`. The locale tests check English/Arabic key parity, placeholder parity, emptiness, and that Arabic script appears only in `locales/ar.json`.
 
-The language picker lists the files it finds and displays their `meta.languageName`. Text direction is applied from `meta.direction` when the language is selected. Layout direction is handled with logical CSS properties; the waveform and timeline remain left-to-right because they represent a time axis.
+The language picker lists the files it finds and displays their `meta.languageName`. Text direction is applied from `meta.direction` when the language is selected. Layout direction is handled with logical CSS properties. Time-based surfaces remain left-to-right because they represent a time axis: the waveform, the arrangement track list, lanes, clips, and ruler stay left-to-right even when the surrounding locale is RTL.
 
 ## Notes
 

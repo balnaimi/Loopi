@@ -377,7 +377,7 @@
       "autoBody": "Auto-slice creates consecutive loops from the whole source, starting at the grid offset. Choose the bars per loop, review the list, deselect any slices you do not want, and choose Save selected. One Ctrl+Z removes the whole batch. If no whole loops fit, reduce the bars per loop, correct the BPM, or adjust the grid offset."
     },
     "arrange": {
-      "intro": "Arrangement is the song canvas. Clips reference saved loops, so changing a loop's range in Loop Lab changes how its clips sound.",
+      "intro": "Arrangement is the song canvas. Clips reference saved loops, so changing a loop's range in Loop Lab changes how its clips sound. The arrangement canvas always runs left-to-right in every language, so time moves in the playback direction.",
       "addTitle": "Add loops to tracks",
       "addBody": "Open Arrangement and drag a loop from the Loops tab onto a track, or select a track and press + on a loop to add it at the playhead. Add a new track with Add track; each project can hold up to eight tracks.",
       "editTitle": "Move, repeat, and arrange clips",

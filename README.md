@@ -23,9 +23,9 @@ Loopi is intentionally focused: import audio, find a clean loop, preview it on r
 | --- | --- |
 | ![Auto-slice dialog with selectable bar-length loops](docs/screenshots/auto-slice.png) | ![Loopi user guide open at the Quick start chapter](docs/screenshots/user-guide.png) |
 
-| Export options | Arabic interface (RTL) |
+| Export options | Arabic interface |
 | --- | --- |
-| ![Export loop dialog](docs/screenshots/loop-export.png) | ![Arrangement in the Arabic right-to-left interface](docs/screenshots/arrangement-arabic.png) |
+| ![Export loop dialog](docs/screenshots/loop-export.png) | ![Arrangement in Arabic, with the track list and timeline kept left-to-right](docs/screenshots/arrangement-arabic.png) |
 
 ## Highlights
 
@@ -39,21 +39,21 @@ Loopi is intentionally focused: import audio, find a clean loop, preview it on r
 - **WAV export:** export the current loop (with repeats, original or project tempo, edge fade, normalization, 44.1/48 kHz sample rate, and 16/24/32-bit float precision) or the full arrangement.
 - **Project files:** save and reopen `.loopi` projects, with undo/redo (80 steps) and an unsaved-changes guard on close, new, and open.
 - **In-app user guide:** a localized guide covers quick start, tempo and grid, slicing, arranging, exporting, projects, shortcuts, and troubleshooting. Open it from the top bar, the welcome screen, the project menu, or with F1.
-- **Localization:** English is the default; Arabic switches the entire layout to RTL. All natural-language UI copy lives in separate JSON files under [`locales/`](locales/).
+- **Localization:** English is the default; Arabic switches interface chrome and panels to RTL while the arrangement canvas remains left-to-right, matching the playback direction. All natural-language UI copy lives in separate JSON files under [`locales/`](locales/).
 
 ## Install and run
 
 Download the latest **Linux x86_64 AppImage** from [GitHub Releases](https://github.com/balnaimi/Loopi/releases/latest) or the [project website](https://balnaimi.github.io/Loopi/). Then run:
 
 ```bash
-chmod +x Loopi-1.1.0-x86_64.AppImage
-./Loopi-1.1.0-x86_64.AppImage
+chmod +x Loopi-1.1.1-x86_64.AppImage
+./Loopi-1.1.1-x86_64.AppImage
 ```
 
 If your system does not have FUSE 2 support, run the AppImage with its built-in extraction mode:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.1.0-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.1.1-x86_64.AppImage
 ```
 
 The app needs a working desktop session (Wayland or X11) and an audio output. It is self-contained apart from the standard desktop libraries that Electron expects. The AppImage's desktop entry uses the `loopi` desktop name and includes the application icon.
@@ -65,7 +65,7 @@ Requirements: Linux, Node.js 26 and npm. The project uses Electron 45, Vite 8, R
 ```bash
 npm ci
 npm run build
-npm run package        # writes release/Loopi-1.1.0-x86_64.AppImage
+npm run package        # writes release/Loopi-1.1.1-x86_64.AppImage
 ```
 
 Useful development commands:
@@ -109,7 +109,7 @@ Shortcuts are ignored while typing in a text field or when a modal or menu is op
 
 ## In-app user guide
 
-Loopi includes the guide inside the app itself. Open it with the **User guide** button in the top bar (book icon), the *Read the user guide* button on the welcome screen, **Project menu → User guide**, or **F1**. The guide has eight chapters: Quick start, Tempo & grid, Slice & save, Arrange, Preview & export, Projects & files, Shortcuts, and Troubleshooting. It follows the selected language, including a right-to-left layout in Arabic. The **Keyboard shortcuts** item in the project menu opens the guide directly at its Shortcuts chapter.
+Loopi includes the guide inside the app itself. Open it with the **User guide** button in the top bar (book icon), the *Read the user guide* button on the welcome screen, **Project menu → User guide**, or **F1**. The guide has eight chapters: Quick start, Tempo & grid, Slice & save, Arrange, Preview & export, Projects & files, Shortcuts, and Troubleshooting. It follows the selected language, including a right-to-left layout in Arabic, and explains that the arrangement time axis stays left-to-right. The **Keyboard shortcuts** item in the project menu opens the guide directly at its Shortcuts chapter.
 
 ## Website
 
@@ -164,7 +164,7 @@ A `.loopi` file is versioned JSON. It stores the project name, BPM, sync setting
 
 ## Languages and right-to-left support
 
-English is the built-in default. Arabic is a full translation loaded from [`locales/ar.json`](locales/ar.json) and rendered with a right-to-left document direction. The language menu uses each language's own name, and translations are discovered from JSON files at runtime. The timeline and waveform stay left-to-right so time continues to run in a familiar direction, while surrounding panels and controls mirror in RTL mode.
+English is the built-in default. Arabic is a full translation loaded from [`locales/ar.json`](locales/ar.json) and rendered with a right-to-left document direction. The language menu uses each language's own name, and translations are discovered from JSON files at runtime. Time-based surfaces always stay left-to-right so time runs in the playback direction: the Loop Lab waveform, the arrangement track list, the arrangement lanes and clips, and the ruler do not mirror in RTL mode, while surrounding panels and controls do.
 
 All natural-language UI copy is kept in locale files, apart from the minimal error screen shown if the locale files themselves cannot be loaded. Brand names and compact technical tokens such as key bindings, "BPM", and "WAV" are not translated. See [`locales/README.md`](locales/README.md) for the translation workflow.
 
@@ -188,7 +188,7 @@ Loopi implements these needs directly. The research document also lists tools re
 ## Testing
 
 - **Unit tests (Vitest):** BPM detection and filename hints, WSOLA time stretching, WAV encoding and normalization, bar-grid helpers, auto-slice planning, batch loop-store history, project-file sanitization, arrangement timing/gain calculations, waveform peak reduction, localization parity/isolation, and website translation/asset checks.
-- **End-to-end tests (Playwright + Electron):** default English, all compressed import formats, slicing/undo/redo/loop WAV export, auto-slice review and batch undo, arrangement/time-stretch/song WAV export at 48 kHz, drag/drop/resize/duplicate/delete, the in-app user guide, English-to-Arabic switching, project save/new/open, and the unsaved-close prompt.
+- **End-to-end tests (Playwright + Electron):** default English, all compressed import formats, slicing/undo/redo/loop WAV export, auto-slice review and batch undo, arrangement/time-stretch/song WAV export at 48 kHz, drag/drop/resize/duplicate/delete, the in-app user guide, English-to-Arabic switching, the left-to-right Arabic arrangement layout, project save/new/open, and the unsaved-close prompt.
 
 ```bash
 npm test

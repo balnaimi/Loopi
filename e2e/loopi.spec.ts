@@ -379,6 +379,61 @@ test.describe('Loopi desktop workflows', () => {
     await expect(page.locator('.empty-stage h2')).toHaveText('Turn a beat into a loop');
   });
 
+  test('keeps the arrangement track list and timeline left-to-right in Arabic', async ({
+    desktop,
+  }) => {
+    const { page } = desktop;
+    const arabic = readLocale('ar');
+
+    await importFixtures(desktop, ['drums_120bpm_4bars.wav'], 1);
+    await saveLoop(page);
+    await openArrangement(page);
+    await addLoopAtPlayhead(page, 'drums');
+    await expect(page.locator('.clip-block')).toHaveCount(1);
+
+    const expectLeftToRight = async () => {
+      const body = await page.locator('.arrange-body').boundingBox();
+      const headers = await page.locator('.track-header-column').boundingBox();
+      const timeline = await page.locator('.timeline-scroll').boundingBox();
+      expect(body).not.toBeNull();
+      expect(headers).not.toBeNull();
+      expect(timeline).not.toBeNull();
+      if (!body || !headers || !timeline) return;
+
+      // Track headers stay at the start (left) and the timeline runs to their right.
+      expect(headers.x).toBeGreaterThanOrEqual(body.x - 1);
+      expect(headers.x + headers.width).toBeLessThanOrEqual(timeline.x + 1);
+
+      const firstBar = await page.locator('.ruler-bar-label').nth(0).boundingBox();
+      const secondBar = await page.locator('.ruler-bar-label').nth(1).boundingBox();
+      expect(firstBar).not.toBeNull();
+      expect(secondBar).not.toBeNull();
+      if (firstBar && secondBar) expect(firstBar.x).toBeLessThan(secondBar.x);
+    };
+
+    await expect(page.locator('.arrange-body')).toHaveAttribute('dir', 'ltr');
+    await expectLeftToRight();
+
+    await page.getByRole('button', { name: 'Change language', exact: true }).click();
+    await page.getByRole('menuitem', { name: arabic.meta.languageName, exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+
+    // The surrounding Arabic workspace mirrors, but the music canvas does not.
+    await expect
+      .poll(() =>
+        page.locator('.workspace.arrangement').evaluate((element) => getComputedStyle(element).direction),
+      )
+      .toBe('rtl');
+    await expect
+      .poll(() =>
+        page.locator('.arrange-body').evaluate((element) => getComputedStyle(element).direction),
+      )
+      .toBe('ltr');
+    await expect(page.locator('.arrange-body')).toHaveAttribute('dir', 'ltr');
+    await expectLeftToRight();
+  });
+
   test('saves, starts a new project, and reopens a project file', async ({ desktop }) => {
     const { page, app, baseDir } = desktop;
     await importFixtures(desktop, ['drums_120bpm_4bars.wav', 'melody_120bpm_2bars.wav'], 2);

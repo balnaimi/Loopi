@@ -63,6 +63,13 @@ describe('GitHub Pages site', () => {
     expect(html).toContain(
       `https://github.com/balnaimi/Loopi/releases/tag/v${version}`,
     );
+    expect(html).toContain(`<bdi>v${version}</bdi>`);
+    expect(html).toContain(`<dd><bdi>${version}</bdi></dd>`);
+    const filenames = Array.from(
+      html.matchAll(/Loopi-(\d+\.\d+\.\d+)-x86_64\.AppImage/g),
+      (match) => match[1],
+    );
+    expect(new Set(filenames)).toEqual(new Set([version]));
   });
 
   it('points local images, stylesheets, scripts, and fonts at existing files', () => {

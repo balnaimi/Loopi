@@ -710,7 +710,9 @@ export function Arrangement() {
         </div>
       ) : null}
 
-      <div className="arrange-body">
+      {/* The arrangement is a time axis: keep tracks and playback direction
+          left-to-right in every language, including RTL locales. */}
+      <div className="arrange-body" dir="ltr">
         <div className="track-header-column">
           <div className="track-header-spacer">{t('arrangement.tracksHeader')}</div>
           {tracks.map((track, trackIndex) => (
