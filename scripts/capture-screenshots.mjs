@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+/**
+ * Capture the documentation screenshots from the real desktop app.
+ * Run after `npm run build`: this starts Electron against the built renderer.
+ */
+import { _electron as electron } from 'playwright-core';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const output = path.join(root, 'docs', 'screenshots');
+const baseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'loopi-screenshots-'));
+const fixtures = (name) => path.join(root, 'e2e', 'fixtures', name);
+fs.mkdirSync(output, { recursive: true });
+
+for (const directory of ['config', 'cache', 'data']) {
+  fs.mkdirSync(path.join(baseDir, directory), { recursive: true });
+}
+
+const app = await electron.launch({
+  executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron'),
+  args: ['--no-sandbox', root],
+  env: {
+    ...process.env,
+    XDG_CONFIG_HOME: path.join(baseDir, 'config'),
+    XDG_CACHE_HOME: path.join(baseDir, 'cache'),
+    XDG_DATA_HOME: path.join(baseDir, 'data'),
+  },
+  timeout: 30_000,
+});
+
+const page = await app.firstWindow();
+page.on('pageerror', (error) => console.error('Renderer error:', error.message));
+await page.waitForSelector('.app');
+await page.evaluate(() => document.fonts.ready);
+
+const closeToasts = async () => {
+  const closeButtons = page.locator('.toast-close');
+  while ((await closeButtons.count()) > 0) {
+    await closeButtons.first().click();
+    await page.waitForTimeout(80);
+  }
+};
+
+const blur = async () => {
+  await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+  await page.mouse.move(1180, 810);
+};
+
+const selectSource = async (name) => {
+  await page.locator('.sidebar-tab').filter({ hasText: 'Sources' }).click();
+  await page
+    .locator('.source-card')
+    .filter({ hasText: name })
+    .locator('.library-card-main')
+    .click();
+};
+
+const saveCurrentLoop = async () => {
+  await page.getByRole('button', { name: 'Save loop', exact: true }).click();
+  await page.waitForSelector('.loop-card');
+  await page.waitForTimeout(250);
+};
+
+try {
+  await page.locator('#project-name').fill('Layered Beat');
+  await app.evaluate(({ dialog }, files) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: files });
+  }, [
+    fixtures('drums_120bpm_4bars.wav'),
+    fixtures('percussion_100bpm_4bars.wav'),
+    fixtures('melody_120bpm_2bars.wav'),
+  ]);
+  await page.getByRole('button', { name: 'Import audio', exact: true }).first().click();
+  await page.waitForFunction(() => document.querySelectorAll('.source-card').length === 3);
+  await page.waitForSelector('.source-title');
+
+  await saveCurrentLoop();
+  await selectSource('percussion_100bpm_4bars.wav');
+  await saveCurrentLoop();
+  await selectSource('melody_120bpm_2bars.wav');
+  await saveCurrentLoop();
+
+  // Show the saved drums loop in the editor for the Loop Lab screenshot.
+  await page.locator('.loop-card').filter({ hasText: 'drums_120bpm_4bars' }).locator('.library-card-main').click();
+  await page.waitForTimeout(350);
+  await closeToasts();
+  await blur();
+  await page.screenshot({ path: path.join(output, 'loop-lab.png') });
+
+  await page.getByRole('button', { name: 'Auto-slice', exact: true }).click();
+  await page.locator('.auto-slice-dialog').waitFor();
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: path.join(output, 'auto-slice.png') });
+  await page.locator('.modal-footer').getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.locator('.modal').waitFor({ state: 'detached' });
+
+  await page.getByRole('button', { name: 'User guide', exact: true }).click();
+  await page.locator('.guide-dialog').waitFor();
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: path.join(output, 'user-guide.png') });
+  await page.locator('.modal-footer').getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('.modal').waitFor({ state: 'detached' });
+
+  await page.getByRole('button', { name: 'Export loop', exact: true }).click();
+  await page.locator('.modal').waitFor();
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: path.join(output, 'loop-export.png') });
+  await page.locator('.modal').getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.locator('.modal').waitFor({ state: 'detached' });
+
+  await page.getByRole('tab', { name: 'Arrangement', exact: true }).click();
+  await page.waitForSelector('.arrangement');
+  await page.waitForTimeout(300);
+
+  const cards = page.locator('.loop-card');
+  await cards
+    .filter({ hasText: 'drums_120bpm_4bars' })
+    .dragTo(page.locator('.timeline-lane').nth(0), { targetPosition: { x: 6, y: 18 } });
+  await cards
+    .filter({ hasText: 'percussion_100bpm_4bars' })
+    .dragTo(page.locator('.timeline-lane').nth(1), { targetPosition: { x: 6, y: 18 } });
+  await cards
+    .filter({ hasText: 'melody_120bpm_2bars' })
+    .dragTo(page.locator('.timeline-lane').nth(2), { targetPosition: { x: 246, y: 18 } });
+  await page.waitForFunction(() => document.querySelectorAll('.clip-block').length === 3);
+  await page.waitForTimeout(500);
+  await closeToasts();
+  await blur();
+  await page.screenshot({ path: path.join(output, 'arrangement.png') });
+
+  const arabic = JSON.parse(fs.readFileSync(path.join(root, 'locales', 'ar.json'), 'utf8'));
+  await page.getByRole('button', { name: 'Change language', exact: true }).click();
+  await page.getByRole('menuitem', { name: arabic.meta.languageName, exact: true }).click();
+  await page.waitForFunction(() => document.documentElement.dir === 'rtl');
+  await page.waitForTimeout(350);
+  await blur();
+  await page.screenshot({ path: path.join(output, 'arrangement-arabic.png') });
+
+  console.log('Saved screenshots to', output);
+  console.log(fs.readdirSync(output).sort().join('\n'));
+} finally {
+  try {
+    await app.evaluate(({ app: electronApp }) => electronApp.exit(0));
+  } catch {
+    // The window may already be closed.
+  }
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  try {
+    fs.rmSync(baseDir, { recursive: true, force: true });
+  } catch {
+    // Temporary data is best-effort.
+  }
+}

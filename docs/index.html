@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="meta.title">Loopi — Loop workstation for Linux</title>
+    <meta
+      name="description"
+      content="Loopi is an offline Linux desktop app for slicing rhythmic audio into clean loops, arranging them on a multi-track timeline, and exporting WAV files. English and Arabic."
+      data-i18n-content="meta.description"
+    />
+    <meta name="theme-color" content="#0a0f14" />
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+    <link rel="stylesheet" href="site.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Loopi — Loop workstation for Linux" />
+    <meta
+      property="og:description"
+      content="Slice rhythmic audio into clean, bar-aligned loops, build a loop library, arrange on a multi-track timeline, and export WAV. Offline, open source, English and Arabic."
+    />
+    <meta property="og:url" content="https://balnaimi.github.io/Loopi/" />
+    <meta property="og:image" content="https://balnaimi.github.io/Loopi/screenshots/loop-lab.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Loopi",
+        "operatingSystem": "Linux",
+        "applicationCategory": "AudioVideoApplication",
+        "url": "https://balnaimi.github.io/Loopi/",
+        "downloadUrl": "https://github.com/balnaimi/Loopi/releases/latest",
+        "license": "https://github.com/balnaimi/Loopi/blob/main/LICENSE",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+    <script src="site.js" defer></script>
+  </head>
+  <body id="top">
+    <a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="#top" aria-label="Loopi">
+          <img src="assets/icon.svg" width="40" height="40" alt="" aria-hidden="true" />
+          <span>Loopi</span>
+        </a>
+        <nav class="nav" aria-label="Main navigation" data-i18n-aria-label="nav.aria">
+          <a href="#features" data-i18n="nav.features">Features</a>
+          <a href="#workflow" data-i18n="nav.workflow">How it works</a>
+          <a href="#screenshots" data-i18n="nav.screenshots">Screenshots</a>
+          <a href="#guide" data-i18n="nav.guide">User guide</a>
+          <a href="#download" data-i18n="nav.download">Download</a>
+        </nav>
+        <div class="header-actions">
+          <a class="github-link" href="https://github.com/balnaimi/Loopi" rel="noopener">GitHub</a>
+          <button
+            id="language-toggle"
+            class="language-toggle"
+            type="button"
+            hidden
+            aria-label="Switch to Arabic"
+            title="Switch to Arabic"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M3 12h18M12 3c2.5 2.5 3.7 5.5 3.7 9s-1.2 6.5-3.7 9c-2.5-2.5-3.7-5.5-3.7-9S9.5 5.5 12 3Z" />
+            </svg>
+            <span id="language-toggle-label" lang="en">AR</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero container">
+        <div class="hero-copy">
+          <p class="eyebrow" data-i18n="hero.eyebrow">Offline loop workstation for Linux</p>
+          <h1 data-i18n="hero.title">Turn a beat into a loop. Then build the whole track.</h1>
+          <p class="lead" data-i18n="hero.lead">
+            Loopi slices rhythmic audio into clean, bar-aligned loops, keeps them in a project
+            library, and layers them on a multi-track timeline. Preview, time-stretch, and
+            export WAV, all on your own machine.
+          </p>
+          <div class="hero-actions">
+            <a
+              class="button button-primary"
+              href="https://github.com/balnaimi/Loopi/releases/download/v1.1.0/Loopi-1.1.0-x86_64.AppImage"
+            >
+              <span data-i18n="hero.download">Download for Linux</span>
+            </a>
+            <a class="button button-ghost" href="https://github.com/balnaimi/Loopi">
+              <span data-i18n="hero.source">View the source</span>
+            </a>
+          </div>
+          <ul class="meta-list">
+            <li><bdi>v1.1.0</bdi></li>
+            <li><bdi>x86_64</bdi> <span data-i18n="hero.appImage">AppImage</span></li>
+            <li><bdi>121 MB</bdi></li>
+            <li><span data-i18n="hero.offline">Offline</span></li>
+            <li><span data-i18n="hero.license">MIT license</span></li>
+          </ul>
+        </div>
+        <div class="hero-visual">
+          <div class="window">
+            <div class="window-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+            <img
+              src="screenshots/loop-lab.png"
+              width="1628"
+              height="993"
+              alt="Loopi Loop Lab showing a sliced four-bar loop and a saved loop library"
+              data-i18n-alt="hero.alt"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="container trust" aria-labelledby="trust-title">
+        <h2 class="sr-only" id="trust-title" data-i18n="trust.title">Why Loopi</h2>
+        <ul>
+          <li>
+            <span class="check" aria-hidden="true"></span>
+            <span data-i18n="trust.offline">No account. No network. No telemetry.</span>
+          </li>
+          <li>
+            <span class="check" aria-hidden="true"></span>
+            <span data-i18n="trust.bilingual">English and Arabic with right-to-left layout.</span>
+          </li>
+          <li>
+            <span class="check" aria-hidden="true"></span>
+            <span data-i18n="trust.local">Every sample stays on your machine.</span>
+          </li>
+          <li>
+            <span class="check" aria-hidden="true"></span>
+            <span data-i18n="trust.open">MIT-licensed and openly developed.</span>
+          </li>
+        </ul>
+      </section>
+
+      <section id="features" class="section container" aria-labelledby="features-title">
+        <div class="section-head">
+          <p class="eyebrow" data-i18n="features.eyebrow">Built for loop makers</p>
+          <h2 id="features-title" data-i18n="features.title">
+            Everything you need to turn a beat into a track.
+          </h2>
+          <p class="section-lead" data-i18n="features.lead">
+            Loopi keeps the whole loop workflow in one focused desktop app, from the first
+            bar to the final WAV.
+          </p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-number" aria-hidden="true">01</span>
+            <h3 data-i18n="features.auto.title">Auto-slice to bars</h3>
+            <p data-i18n="features.auto.body">
+              Split a whole source into 1, 2, 4, or 8-bar loops in one pass. Review the list,
+              uncheck what you do not need, and save the rest as one undoable batch.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-number" aria-hidden="true">02</span>
+            <h3 data-i18n="features.tempo.title">Tempo and grid awareness</h3>
+            <p data-i18n="features.tempo.body">
+              BPM and first-beat detection, x2 and /2 controls, tap tempo, re-detect, and a
+              visible grid offset keep every slice on the beat.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-number" aria-hidden="true">03</span>
+            <h3 data-i18n="features.slice.title">Precise, non-destructive slicing</h3>
+            <p data-i18n="features.slice.body">
+              Drag handles or type exact seconds, snap to beat or bar, and use bar-length
+              presets. The source audio is never changed.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-number" aria-hidden="true">04</span>
+            <h3 data-i18n="features.library.title">A reusable loop shelf</h3>
+            <p data-i18n="features.library.body">
+              Save ranges as named loops with bar and BPM metadata. Rename, audition, delete,
+              and reuse them across the project.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-number" aria-hidden="true">05</span>
+            <h3 data-i18n="features.arrange.title">A multi-track arrangement</h3>
+            <p data-i18n="features.arrange.body">
+              Up to eight tracks, drag-and-drop clips, repeats, clip gain, track volume,
+              mute/solo, and a clear clip inspector.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-number" aria-hidden="true">06</span>
+            <h3 data-i18n="features.sync.title">Pitch-preserving tempo sync</h3>
+            <p data-i18n="features.sync.body">
+              Optional WSOLA time-stretch brings loops with different BPMs onto the project
+              tempo without changing their pitch.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-number" aria-hidden="true">07</span>
+            <h3 data-i18n="features.export.title">Export under your control</h3>
+            <p data-i18n="features.export.body">
+              WAV at 44.1 or 48 kHz and 16-bit, 24-bit, or 32-bit float. Set loop repeats,
+              edge fades, normalization, and export the full song.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-number" aria-hidden="true">08</span>
+            <h3 data-i18n="features.guide.title">A guide inside the app</h3>
+            <p data-i18n="features.guide.body">
+              An eight-chapter user guide in English and Arabic, available from the top bar,
+              the welcome screen, the project menu, or F1.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="workflow" class="section container" aria-labelledby="workflow-title">
+        <div class="section-head">
+          <p class="eyebrow" data-i18n="workflow.eyebrow">From beat to track</p>
+          <h2 id="workflow-title" data-i18n="workflow.title">
+            Four steps from a source file to a finished song.
+          </h2>
+          <p class="section-lead" data-i18n="workflow.lead">
+            Keep the musical decisions in your ears. Loopi handles the grid, bookkeeping, and
+            file plumbing.
+          </p>
+        </div>
+        <ol class="steps">
+          <li>
+            <h3 data-i18n="workflow.import.title">Import a beat</h3>
+            <p data-i18n="workflow.import.body">
+              Use the native file dialog or drop WAV, MP3, FLAC, OGG, Opus, M4A, AAC, or WebM
+              files onto the window.
+            </p>
+          </li>
+          <li>
+            <h3 data-i18n="workflow.tempo.title">Find the grid</h3>
+            <p data-i18n="workflow.tempo.body">
+              Check the detected BPM and first beat, halve or double it if needed, and line up
+              the bar grid with the audio.
+            </p>
+          </li>
+          <li>
+            <h3 data-i18n="workflow.slice.title">Slice and collect</h3>
+            <p data-i18n="workflow.slice.body">
+              Set boundaries by hand or Auto-slice the source, preview on repeat, and save the
+              results to the Loops shelf.
+            </p>
+          </li>
+          <li>
+            <h3 data-i18n="workflow.arrange.title">Arrange and export</h3>
+            <p data-i18n="workflow.arrange.body">
+              Layer loops on up to eight tracks, preview the mix, and export a loop or the full
+              song as WAV.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="screenshots" class="section container" aria-labelledby="screenshots-title">
+        <div class="section-head">
+          <p class="eyebrow" data-i18n="screenshots.eyebrow">Inside Loopi</p>
+          <h2 id="screenshots-title" data-i18n="screenshots.title">
+            A calm place to cut and compose.
+          </h2>
+          <p class="section-lead" data-i18n="screenshots.lead">
+            The interface is dark, focused, and built around waveforms, beats, and bars.
+          </p>
+        </div>
+        <div class="shot-grid">
+          <figure class="shot-card">
+            <img
+              src="screenshots/loop-lab.png"
+              width="1628"
+              height="993"
+              loading="lazy"
+              alt="Loop Lab with a sliced loop and saved loop library"
+              data-i18n-alt="screenshots.loopLab.alt"
+            />
+            <figcaption>
+              <strong data-i18n="screenshots.loopLab.title">Loop Lab</strong>
+              <span data-i18n="screenshots.loopLab.body">
+                Shape a beat, snap to whole bars, preview on repeat, and save the result.
+              </span>
+            </figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img
+              src="screenshots/auto-slice.png"
+              width="1628"
+              height="993"
+              loading="lazy"
+              alt="Auto-slice dialog with four selectable one-bar loops"
+              data-i18n-alt="screenshots.autoSlice.alt"
+            />
+            <figcaption>
+              <strong data-i18n="screenshots.autoSlice.title">Auto-slice to bars</strong>
+              <span data-i18n="screenshots.autoSlice.body">
+                Split a source into bar-length loops and save the ones you choose.
+              </span>
+            </figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img
+              src="screenshots/arrangement.png"
+              width="1628"
+              height="993"
+              loading="lazy"
+              alt="Three loops arranged on separate tracks in Loopi"
+              data-i18n-alt="screenshots.arrangement.alt"
+            />
+            <figcaption>
+              <strong data-i18n="screenshots.arrangement.title">Arrangement</strong>
+              <span data-i18n="screenshots.arrangement.body">
+                Layer loops across tracks, set repeats and gain, and preview the mix.
+              </span>
+            </figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img
+              src="screenshots/arrangement-arabic.png"
+              width="1628"
+              height="993"
+              loading="lazy"
+              alt="The Loopi arrangement in Arabic with a right-to-left layout"
+              data-i18n-alt="screenshots.arabic.alt"
+            />
+            <figcaption>
+              <strong data-i18n="screenshots.arabic.title">Arabic interface</strong>
+              <span data-i18n="screenshots.arabic.body">
+                Switch the entire workspace to right-to-left Arabic.
+              </span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="guide" class="section container split" aria-labelledby="guide-title">
+        <div class="split-copy">
+          <p class="eyebrow" data-i18n="guide.eyebrow">Help is built in</p>
+          <h2 id="guide-title" data-i18n="guide.title">A complete guide inside the app.</h2>
+          <p data-i18n="guide.lead">
+            Open the User guide from the top bar, the welcome screen, or with F1. The guide has
+            eight chapters and follows the selected language.
+          </p>
+          <ul class="check-list">
+            <li data-i18n="guide.point1">
+              Quick start, tempo and grid, slicing, and Auto-slice.
+            </li>
+            <li data-i18n="guide.point2">
+              Arrangement, preview, export, project files, shortcuts, and troubleshooting.
+            </li>
+            <li data-i18n="guide.point3">Available in English and Arabic with RTL layout.</li>
+          </ul>
+          <p class="key-hint"><kbd>F1</kbd> <span data-i18n="guide.f1">Open the user guide</span></p>
+        </div>
+        <figure class="shot-card guide-shot">
+          <img
+            src="screenshots/user-guide.png"
+            width="1628"
+            height="993"
+            loading="lazy"
+            alt="The Loopi user guide open to its Quick start chapter"
+            data-i18n-alt="guide.alt"
+          />
+        </figure>
+      </section>
+
+      <section id="download" class="section container" aria-labelledby="download-title">
+        <div class="download-card">
+          <div>
+            <p class="eyebrow" data-i18n="download.eyebrow">Get Loopi</p>
+            <h2 id="download-title" data-i18n="download.title">Download Loopi for Linux</h2>
+            <p class="section-lead" data-i18n="download.lead">
+              A single AppImage. No installer, account, or network connection required.
+            </p>
+            <div class="hero-actions">
+              <a
+                class="button button-primary"
+                href="https://github.com/balnaimi/Loopi/releases/download/v1.1.0/Loopi-1.1.0-x86_64.AppImage"
+              >
+                <span data-i18n="download.appImage">Download AppImage</span>
+              </a>
+              <a
+                class="button button-ghost"
+                href="https://github.com/balnaimi/Loopi/releases/download/v1.1.0/Loopi-1.1.0-x86_64.AppImage.sha256"
+              >
+                <span data-i18n="download.checksum">SHA-256</span>
+              </a>
+              <a class="button button-ghost" href="https://github.com/balnaimi/Loopi/releases/tag/v1.1.0">
+                <span data-i18n="download.notes">Release notes</span>
+              </a>
+            </div>
+            <dl class="download-meta">
+              <div>
+                <dt data-i18n="download.version">Version</dt>
+                <dd><bdi>1.1.0</bdi></dd>
+              </div>
+              <div>
+                <dt data-i18n="download.platform">Platform</dt>
+                <dd data-i18n="download.platformValue">Linux x86_64</dd>
+              </div>
+              <div>
+                <dt data-i18n="download.size">Size</dt>
+                <dd><bdi>121 MB</bdi></dd>
+              </div>
+              <div>
+                <dt data-i18n="download.license">License</dt>
+                <dd><bdi>MIT</bdi></dd>
+              </div>
+            </dl>
+          </div>
+          <div class="terminal" aria-label="Installation commands" data-i18n-aria-label="download.terminalAria">
+            <div class="terminal-head">
+              <span data-i18n="download.runLabel">Run in a terminal</span>
+              <span class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+            </div>
+            <pre dir="ltr"><code>chmod +x Loopi-1.1.0-x86_64.AppImage
+./Loopi-1.1.0-x86_64.AppImage</code></pre>
+            <p class="terminal-note" data-i18n="download.fuseLabel">If FUSE 2 is unavailable:</p>
+            <pre dir="ltr"><code>APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.1.0-x86_64.AppImage</code></pre>
+            <h3 data-i18n="download.requirementsTitle">Requirements</h3>
+            <ul class="requirements">
+              <li data-i18n="download.requirement1">Linux x86_64</li>
+              <li data-i18n="download.requirement2">Wayland or X11 desktop session</li>
+              <li data-i18n="download.requirement3">A working audio output</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section container" aria-labelledby="opensource-title">
+        <div class="section-head">
+          <p class="eyebrow" data-i18n="opensource.eyebrow">Open source</p>
+          <h2 id="opensource-title" data-i18n="opensource.title">Built in the open.</h2>
+          <p class="section-lead" data-i18n="opensource.lead">
+            Loopi is MIT-licensed. The source code, tests, research notes, and release history
+            live in one public repository.
+          </p>
+        </div>
+        <nav class="resource-links" aria-label="Project resources" data-i18n-aria-label="opensource.aria">
+          <a href="https://github.com/balnaimi/Loopi#readme" data-i18n="opensource.github">README</a>
+          <a href="https://github.com/balnaimi/Loopi/blob/main/docs/loop-maker-research.md" data-i18n="opensource.research">Loop-maker research</a>
+          <a href="https://github.com/balnaimi/Loopi/blob/main/CHANGELOG.md" data-i18n="opensource.changelog">Changelog</a>
+          <a href="https://github.com/balnaimi/Loopi/blob/main/LICENSE" data-i18n="opensource.license">License</a>
+          <a href="https://github.com/balnaimi/Loopi/issues" data-i18n="opensource.issues">Issues</a>
+        </nav>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <img src="assets/icon.svg" width="32" height="32" alt="" aria-hidden="true" />
+          <div>
+            <strong>Loopi</strong>
+            <p data-i18n="footer.note">Made for loop makers. Audio stays on your machine.</p>
+          </div>
+        </div>
+        <nav aria-label="Footer links" data-i18n-aria-label="footer.aria">
+          <a href="https://github.com/balnaimi/Loopi" data-i18n="footer.source">Source</a>
+          <a href="https://github.com/balnaimi/Loopi/releases" data-i18n="footer.releases">Releases</a>
+          <a href="https://github.com/balnaimi/Loopi/issues" data-i18n="footer.issues">Issues</a>
+        </nav>
+        <p class="copyright">© 2026 Loopi Contributors · <span data-i18n="footer.license">MIT License</span></p>
+      </div>
+    </footer>
+  </body>
+</html>

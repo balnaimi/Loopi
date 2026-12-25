@@ -1,0 +1,379 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { LoaderCircle, Upload } from 'lucide-react';
+import { Arrangement } from '@/components/Arrangement';
+import { LoopLab } from '@/components/LoopLab';
+import { Sidebar } from '@/components/Sidebar';
+import { ToastHost } from '@/components/ToastHost';
+import { TopBar } from '@/components/TopBar';
+import { UserGuideDialog, type GuideChapter } from '@/components/UserGuideDialog';
+import { UnsavedDialog } from '@/components/UnsavedDialog';
+import { deleteClip, duplicateClip } from '@/actions/arrangementActions';
+import { importAudioWithDialog, importDroppedFiles } from '@/actions/importAudio';
+import { newProject, openProject, saveProject } from '@/actions/projectActions';
+import { stopPlayback, toggleLoopPlayback, toggleSongPlayback } from '@/actions/playback';
+import { useI18n } from '@/i18n/I18nProvider';
+import { useProjectStore } from '@/store/projectStore';
+import { useTransportStore } from '@/store/transportStore';
+import { useUiStore } from '@/store/uiStore';
+
+type PendingIntent = 'new' | 'open' | 'close';
+
+function cleanupSelections(): void {
+  const project = useProjectStore.getState();
+  const ui = useUiStore.getState();
+  const patch: {
+    selectedSourceId?: string | null;
+    selectedLoopId?: string | null;
+    selectedClipId?: string | null;
+    selectedTrackId?: string | null;
+  } = {};
+  const firstSource = project.sources[0] ?? null;
+  const sourceStillExists = ui.selectedSourceId
+    ? project.sources.some((source) => source.id === ui.selectedSourceId)
+    : false;
+  if (!sourceStillExists) {
+    if (firstSource) {
+      patch.selectedSourceId = firstSource.id;
+      patch.selectedLoopId = null;
+    } else {
+      patch.selectedSourceId = null;
+      patch.selectedLoopId = null;
+    }
+  }
+  if (ui.selectedLoopId && !project.loops.some((loop) => loop.id === ui.selectedLoopId)) {
+    patch.selectedLoopId = null;
+  }
+  if (ui.selectedClipId && !project.clips.some((clip) => clip.id === ui.selectedClipId)) {
+    patch.selectedClipId = null;
+  }
+  const firstTrack = project.tracks[0] ?? null;
+  const trackStillExists = ui.selectedTrackId
+    ? project.tracks.some((track) => track.id === ui.selectedTrackId)
+    : false;
+  if (!trackStillExists) {
+    patch.selectedTrackId = firstTrack?.id ?? null;
+  }
+  if (Object.keys(patch).length === 0) return;
+  useUiStore.setState(patch);
+  if (patch.selectedSourceId && firstSource) {
+    useUiStore.getState().ensureRegion(firstSource);
+    const region = useUiStore.getState().regions[firstSource.id];
+    const transport = useTransportStore.getState();
+    if (region && transport.playingMode === 'idle' && !transport.preparingSong) {
+      transport.seekLoop(region.start);
+    }
+  }
+}
+
+export default function App() {
+  const { t } = useI18n();
+  const view = useUiStore((state) => state.view);
+  const busy = useUiStore((state) => state.busy);
+  const projectName = useProjectStore((state) => state.name);
+  const dirty = useProjectStore((state) => state.dirty);
+  const playingMode = useTransportStore((state) => state.playingMode);
+  const [pendingIntent, setPendingIntent] = useState<PendingIntent | null>(null);
+  const [guardSaving, setGuardSaving] = useState(false);
+  const [guideChapter, setGuideChapter] = useState<GuideChapter | null>(null);
+  const [fileDropActive, setFileDropActive] = useState(false);
+  const dragDepth = useRef(0);
+
+  const executeIntent = useCallback((intent: PendingIntent) => {
+    if (intent === 'close') {
+      window.loopi.confirmClose();
+    } else if (intent === 'open') {
+      void openProject();
+    } else {
+      newProject();
+    }
+  }, []);
+
+  const requestGuarded = useCallback(
+    (intent: PendingIntent) => {
+      if (useProjectStore.getState().dirty) {
+        setPendingIntent(intent);
+      } else {
+        executeIntent(intent);
+      }
+    },
+    [executeIntent],
+  );
+
+  // Stop any playback when the project's audio content changes, and repair
+  // selections that point at removed sources, loops, clips, or tracks.
+  useEffect(() => {
+    let lastAudioRevision = useProjectStore.getState().audioRevision;
+    cleanupSelections();
+    const unsubscribe = useProjectStore.subscribe((state, previous) => {
+      if (state.audioRevision !== lastAudioRevision) {
+        lastAudioRevision = state.audioRevision;
+        const transport = useTransportStore.getState();
+        if (transport.playingMode !== 'idle' || transport.preparingSong) {
+          transport.stopAll();
+        }
+      }
+      if (
+        state.sources !== previous.sources ||
+        state.loops !== previous.loops ||
+        state.tracks !== previous.tracks ||
+        state.clips !== previous.clips
+      ) {
+        cleanupSelections();
+      }
+    });
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    if (playingMode !== 'loop' && playingMode !== 'song') return;
+    let frame = 0;
+    const tick = () => {
+      useTransportStore.getState().refreshPlayback();
+      frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [playingMode]);
+
+  useEffect(() => {
+    document.title = `${projectName || t('project.untitled')}${dirty ? ' •' : ''} — Loopi`;
+  }, [dirty, projectName, t]);
+
+  useEffect(() => {
+    const removeListener = window.loopi.onCloseRequested(() => {
+      if (document.querySelector('.modal-backdrop')) return;
+      if (useUiStore.getState().busy) return;
+      requestGuarded('close');
+    });
+    return removeListener;
+  }, [requestGuarded]);
+
+  // Global keyboard shortcuts. Global transport Space intentionally wins over
+  // focused buttons; typing fields and open dialogs are left alone.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (document.querySelector('.modal-backdrop')) return;
+      if (useUiStore.getState().busy) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      const typing =
+        Boolean(target) &&
+        (tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          target?.isContentEditable === true);
+      if (document.querySelector('.dropdown-menu, .source-settings-popover')) {
+        return;
+      }
+      const modifier = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+
+      if (modifier) {
+        if (event.repeat) return;
+        if (key === 's') {
+          event.preventDefault();
+          void saveProject(event.shiftKey);
+          return;
+        }
+        if (key === 'o') {
+          event.preventDefault();
+          requestGuarded('open');
+          return;
+        }
+        if (key === 'n') {
+          event.preventDefault();
+          requestGuarded('new');
+          return;
+        }
+        if (typing) return;
+        if (key === 'z') {
+          event.preventDefault();
+          if (event.shiftKey) {
+            useProjectStore.getState().redo();
+          } else {
+            useProjectStore.getState().undo();
+          }
+          return;
+        }
+        if (key === 'y') {
+          event.preventDefault();
+          useProjectStore.getState().redo();
+          return;
+        }
+        if (key === 'd') {
+          const ui = useUiStore.getState();
+          if (ui.view === 'arrange' && ui.selectedClipId) {
+            event.preventDefault();
+            duplicateClip(ui.selectedClipId);
+          }
+          return;
+        }
+        return;
+      }
+
+      if (typing) return;
+
+      if (event.key === 'F1') {
+        event.preventDefault();
+        setGuideChapter('quickStart');
+        return;
+      }
+
+      if (event.key === ' ') {
+        if (event.repeat) return;
+        event.preventDefault();
+        const ui = useUiStore.getState();
+        if (ui.view === 'loop') {
+          void toggleLoopPlayback();
+        } else {
+          void toggleSongPlayback();
+        }
+        return;
+      }
+
+      if (event.key === 'Escape') {
+        if (event.repeat) return;
+        const transport = useTransportStore.getState();
+        if (transport.playingMode !== 'idle' || transport.preparingSong) {
+          stopPlayback();
+          event.preventDefault();
+        }
+        return;
+      }
+
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        const ui = useUiStore.getState();
+        if (ui.view === 'arrange' && ui.selectedClipId) {
+          event.preventDefault();
+          deleteClip(ui.selectedClipId);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [requestGuarded]);
+
+  // Accept audio files dropped anywhere on the window.
+  useEffect(() => {
+    const hasFiles = (event: DragEvent) =>
+      Array.from(event.dataTransfer?.types ?? []).includes('Files');
+    const canAccept = () =>
+      !document.querySelector('.modal-backdrop') && !useUiStore.getState().busy;
+    const onDragEnter = (event: DragEvent) => {
+      if (!hasFiles(event)) return;
+      dragDepth.current += 1;
+      if (canAccept()) setFileDropActive(true);
+    };
+    const onDragOver = (event: DragEvent) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    };
+    const onDragLeave = (event: DragEvent) => {
+      if (!hasFiles(event)) return;
+      dragDepth.current = Math.max(0, dragDepth.current - 1);
+      if (dragDepth.current === 0) setFileDropActive(false);
+    };
+    const onDrop = (event: DragEvent) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      dragDepth.current = 0;
+      setFileDropActive(false);
+      if (!canAccept()) return;
+      const files = Array.from(event.dataTransfer?.files ?? []);
+      if (files.length > 0) {
+        void importDroppedFiles(files);
+      }
+    };
+    window.addEventListener('dragenter', onDragEnter);
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('dragleave', onDragLeave);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragenter', onDragEnter);
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('dragleave', onDragLeave);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, []);
+
+  const handleGuardSave = async () => {
+    if (!pendingIntent) return;
+    const intent = pendingIntent;
+    setGuardSaving(true);
+    const saved = await saveProject(false);
+    setGuardSaving(false);
+    if (!saved) return;
+    setPendingIntent(null);
+    executeIntent(intent);
+  };
+
+  const handleGuardDiscard = () => {
+    const intent = pendingIntent;
+    setPendingIntent(null);
+    if (intent) executeIntent(intent);
+  };
+
+  return (
+    <div className="app">
+      <TopBar
+        onRequestNew={() => requestGuarded('new')}
+        onRequestOpen={() => requestGuarded('open')}
+        onImportAudio={() => {
+          void importAudioWithDialog();
+        }}
+        onShowGuide={(chapter) => setGuideChapter(chapter)}
+      />
+
+      <div className="app-body">
+        <Sidebar />
+        <main className="workspace-host">
+          {view === 'loop' ? (
+            <LoopLab onOpenGuide={() => setGuideChapter('quickStart')} />
+          ) : (
+            <Arrangement />
+          )}
+        </main>
+      </div>
+
+      {busy ? (
+        <div className="blocking-overlay" role="status" aria-live="polite">
+          <div className="blocking-card">
+            <LoaderCircle size={22} className="spin" />
+            <span>{t(busy.messageKey, busy.params)}</span>
+          </div>
+        </div>
+      ) : null}
+
+      {fileDropActive ? (
+        <div className="drop-overlay" aria-hidden="true">
+          <div className="drop-card">
+            <span className="drop-icon">
+              <Upload size={28} />
+            </span>
+            <strong>{t('drop.title')}</strong>
+            <span>{t('drop.subtitle')}</span>
+          </div>
+        </div>
+      ) : null}
+
+      <UnsavedDialog
+        open={pendingIntent !== null}
+        saving={guardSaving}
+        onSave={() => {
+          void handleGuardSave();
+        }}
+        onDiscard={handleGuardDiscard}
+        onCancel={() => setPendingIntent(null)}
+      />
+
+      <UserGuideDialog
+        open={guideChapter !== null}
+        initialChapter={guideChapter ?? 'quickStart'}
+        onClose={() => setGuideChapter(null)}
+      />
+
+      <ToastHost />
+    </div>
+  );
+}

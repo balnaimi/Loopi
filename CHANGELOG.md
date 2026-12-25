@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes to Loopi are documented in this file. The project follows [Semantic Versioning](https://semver.org/) and uses a [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) style.
+
+## [1.1.0] - 2026-12-25
+
+### Added
+
+- **Auto-slice to bars.** A new loop-action dialog splits the whole source into consecutive 1, 2, 4, or 8-bar loops starting at the source grid offset. Every candidate can be reviewed and deselected before saving. The batch is saved with bar-range names and is a single undo step. The review list reports the number of complete loops, the unused trailing audio, and when only the first 64 candidates are shown.
+- **In-app user guide.** A full guide with eight chapters: Quick start, Tempo & grid, Slice & save, Arrange, Preview & export, Projects & files, Shortcuts, and Troubleshooting. It opens from the top bar, the welcome screen, the project menu, or `F1`; the existing Keyboard shortcuts menu item opens it directly at the Shortcuts chapter. The guide is available in English and Arabic with RTL layout.
+- **Project website.** A bilingual landing page in `docs/` with an English-first experience and an Arabic language button, published with GitHub Pages.
+- **Repository tooling.** GitHub Actions CI, a changelog, repository metadata, and tests for website translation coverage and asset references.
+
+### Fixed
+
+- The drag-and-drop format hint and documentation no longer advertise AIFF, which the target Chromium build cannot decode. The supported formats are WAV, MP3, FLAC, OGG/OGA, Opus, M4A, AAC, and WebM.
+
+### Changed
+
+- Added `F1` as a guide shortcut. The project menu now groups **User guide** and **Keyboard shortcuts** together.
+- The download and install instructions now point to GitHub Releases and the project website instead of a local build folder.
+
+### Tests
+
+- 50 unit tests at the 1.1.0 feature release; the repository now also includes website translation and asset validation.
+- 10 Playwright Electron end-to-end tests, now covering Auto-slice review/batch undo and user-guide navigation.
+- The 1.1.0 AppImage was exercised directly on a Wayland desktop, including import, loop export, Auto-slice, batch undo, the user guide, and switching the application to Arabic.
+
+## [1.0.0] - 2026-12-25
+
+### Added
+
+- Initial Linux AppImage release of Loopi: a focused loop workstation built with Electron, React, TypeScript, and the Web Audio API.
+- Native audio import with drag-and-drop for WAV, MP3, FLAC, OGG/OGA, Opus, M4A/AAC, and WebM audio.
+- Automatic BPM and first-beat analysis with manual BPM entry, ×2/÷2 controls, tap tempo, re-detect, and an adjustable grid offset.
+- Non-destructive waveform slicing with draggable handles, exact numeric start/end fields, beat/bar snap, 1/2/4/8-bar presets, a full-file selection, and whole-bar feedback.
+- Repeated loop preview with optional metronome.
+- A project-scoped loop shelf with saved ranges, bar/BPM metadata, audition, rename, and delete.
+- A multi-track arrangement with up to eight tracks, drag-and-drop loops, movable/resizable clips, repeats, clip gain, track volume, mute/solo, duplicate, and delete.
+- Pitch-preserving tempo sync using a custom WSOLA time-stretch stage.
+- Loop and song WAV export at 44.1/48 kHz and 16/24/32-bit float, with loop repeats, edge fades, normalization, and real-time preview using the same mix settings.
+- Versioned `.loopi` project files, 80-step in-session undo/redo, unsaved-changes guards, and missing-source handling.
+- English default UI and a complete Arabic translation stored in a separate locale file, with RTL layout support.
+
+[1.1.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.1.0

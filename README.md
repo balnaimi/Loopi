@@ -1,0 +1,253 @@
+# Loopi
+
+<img src="build/icon.png" width="88" alt="Loopi app icon" />
+
+[![CI](https://github.com/balnaimi/Loopi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/balnaimi/Loopi/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/balnaimi/Loopi)](https://github.com/balnaimi/Loopi/releases/latest)
+[![Website](https://img.shields.io/badge/website-balnaimi.github.io%2FLoopi-5eead4)](https://balnaimi.github.io/Loopi/)
+[![License: MIT](https://img.shields.io/github/license/balnaimi/Loopi)](LICENSE)
+
+**Loopi is an offline Linux desktop app for turning rhythmic audio into loops, building a loop library, and arranging those loops into a song.** It is a native-feeling Electron application packaged as a single AppImage and localized in English and Arabic.
+
+Loopi is intentionally focused: import audio, find a clean loop, preview it on repeat, save it, layer it with other loops, and export WAV files. Everything runs locally on the computer; no account or network connection is required.
+
+**Website:** [balnaimi.github.io/Loopi](https://balnaimi.github.io/Loopi/) · **Releases:** [github.com/balnaimi/Loopi/releases](https://github.com/balnaimi/Loopi/releases) · **Changelog:** [CHANGELOG.md](CHANGELOG.md)
+
+## Screenshots
+
+| Loop Lab | Arrangement |
+| --- | --- |
+| ![Loop Lab with a sliced loop and the saved-loop shelf](docs/screenshots/loop-lab.png) | ![Three loops arranged on separate tracks](docs/screenshots/arrangement.png) |
+
+| Auto-slice to bars | In-app user guide |
+| --- | --- |
+| ![Auto-slice dialog with selectable bar-length loops](docs/screenshots/auto-slice.png) | ![Loopi user guide open at the Quick start chapter](docs/screenshots/user-guide.png) |
+
+| Export options | Arabic interface (RTL) |
+| --- | --- |
+| ![Export loop dialog](docs/screenshots/loop-export.png) | ![Arrangement in the Arabic right-to-left interface](docs/screenshots/arrangement-arabic.png) |
+
+## Highlights
+
+- **Precise loop slicing:** drag the start/end handles on the waveform, type exact seconds, snap to beats or bars, or use 1/2/4/8-bar presets and "Full file". Live duration, beat, bar, and whole-bar readouts help check the edit.
+- **Tempo awareness:** imported files are analyzed for BPM and a first-beat grid. BPM markers in filenames such as `Kick_128_BPM.wav` are used as hints. Files often contain ambiguous octave relationships, so the editor includes manual BPM entry, ×2/÷2 buttons, tap tempo, a re-detect action, and a grid offset.
+- **Repeated preview:** audition the current loop with the loop transport and optional metronome before committing it.
+- **Auto-slice and batch save:** split the whole source into 1/2/4/8-bar loops from its grid offset, review the candidates, deselect any you do not need, and save the batch as one undoable step.
+- **Saved loops:** save any selection to the project's loop shelf, rename or delete it, and see its source BPM, bar length, and color-coded library card.
+- **Multi-track arrangement:** up to 8 tracks, four tracks by default. Drag loops from the shelf onto tracks, move and resize clips, repeat clips, set clip gain, adjust track volume, mute/solo tracks, duplicate or delete clips, and preview the whole arrangement.
+- **Tempo sync:** the optional "Sync to project tempo" mode time-stretches loops from different BPMs to the project BPM while preserving pitch.
+- **WAV export:** export the current loop (with repeats, original or project tempo, edge fade, normalization, 44.1/48 kHz sample rate, and 16/24/32-bit float precision) or the full arrangement.
+- **Project files:** save and reopen `.loopi` projects, with undo/redo (80 steps) and an unsaved-changes guard on close, new, and open.
+- **In-app user guide:** a localized guide covers quick start, tempo and grid, slicing, arranging, exporting, projects, shortcuts, and troubleshooting. Open it from the top bar, the welcome screen, the project menu, or with F1.
+- **Localization:** English is the default; Arabic switches the entire layout to RTL. All natural-language UI copy lives in separate JSON files under [`locales/`](locales/).
+
+## Install and run
+
+Download the latest **Linux x86_64 AppImage** from [GitHub Releases](https://github.com/balnaimi/Loopi/releases/latest) or the [project website](https://balnaimi.github.io/Loopi/). Then run:
+
+```bash
+chmod +x Loopi-1.1.0-x86_64.AppImage
+./Loopi-1.1.0-x86_64.AppImage
+```
+
+If your system does not have FUSE 2 support, run the AppImage with its built-in extraction mode:
+
+```bash
+APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.1.0-x86_64.AppImage
+```
+
+The app needs a working desktop session (Wayland or X11) and an audio output. It is self-contained apart from the standard desktop libraries that Electron expects. The AppImage's desktop entry uses the `loopi` desktop name and includes the application icon.
+
+### Building from source
+
+Requirements: Linux, Node.js 26 and npm. The project uses Electron 45, Vite 8, React 19, and TypeScript 5.
+
+```bash
+npm ci
+npm run build
+npm run package        # writes release/Loopi-1.1.0-x86_64.AppImage
+```
+
+Useful development commands:
+
+```bash
+npm run dev            # Vite renderer + Electron with hot reload
+npm run typecheck      # renderer and Electron TypeScript checks
+npm test               # Vitest unit tests
+npm run test:e2e       # Playwright tests against the built Electron app
+npm run screenshots    # regenerate the documentation screenshots
+```
+
+`npm run test:e2e` needs a graphical session with a display; it launches Electron itself. `electron-builder` downloads Electron and the AppImage runtime on the first package build if they are not already cached. GitHub Actions runs typechecking, the full unit suite (including the website localization check), and a production build on every push and pull request.
+
+## How to use Loopi
+
+1. **Import audio.** Use *Import audio* in the sidebar, the welcome screen, the project menu, or drag audio files onto the window. All imported files appear in the *Sources* tab. Click a source to open it in Loop Lab.
+2. **Check the tempo.** Open the tempo chip beside the source title. Adjust the BPM if needed (the BPM can be ambiguous by an octave), use *Detect from audio*, *Tap tempo*, or the *Align grid to loop start* link. You can also label a key.
+3. **Select the loop.** Drag the waveform handles or type the start/end times. Use Snap = Beat/Bar to land on the grid, or choose a bar-length preset. The footer shows duration, beats, bars, and whether the selection is a whole number of bars.
+4. **Preview and save.** Press *Preview* (or Space) to hear the loop on repeat. *Metronome* is available next to it. Press *Save loop* to store the selection in the *Loops* shelf.
+5. **Auto-slice a library.** Use *Auto-slice* to split the whole source into bar-length loops from its grid offset. Review the list, uncheck slices you do not want, and choose *Save selected*. The batch is saved to the *Loops* shelf and can be undone with one Ctrl+Z.
+6. **Arrange.** Open *Arrangement*, drag saved loops onto tracks, or use the + button on a loop card to add it on the selected track at the playhead. Drag clips to move them, drag their right edge to change the number of repeats, and use the selected-loop inspector for exact repeats, gain, duplicate, or delete.
+7. **Preview the arrangement.** The arrangement transport plays the layered result from the current playhead; the return-to-start button jumps back to bar 1. The current bar is shown under the time.
+8. **Export.** Use *Export loop* for the current selection or *Export song* for the arrangement. Choose sample rate, bit depth, normalization, and (for loops) repeats, edge fade, and tempo mode.
+
+### Keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| Space | Play/pause the current loop or song |
+| F1 | Open the user guide |
+| Esc | Close an open dialog or stop playback |
+| Ctrl+S / Ctrl+Shift+S | Save / Save as |
+| Ctrl+O | Open project |
+| Ctrl+N | New project |
+| Ctrl+Z / Ctrl+Y | Undo / redo |
+| Ctrl+D | Duplicate the selected clip |
+| Delete / Backspace | Delete the selected clip |
+
+Shortcuts are ignored while typing in a text field or when a modal or menu is open. Ctrl+wheel over the waveform zooms the waveform; the mouse wheel scrolls either view horizontally when it overflows.
+
+## In-app user guide
+
+Loopi includes the guide inside the app itself. Open it with the **User guide** button in the top bar (book icon), the *Read the user guide* button on the welcome screen, **Project menu → User guide**, or **F1**. The guide has eight chapters: Quick start, Tempo & grid, Slice & save, Arrange, Preview & export, Projects & files, Shortcuts, and Troubleshooting. It follows the selected language, including a right-to-left layout in Arabic. The **Keyboard shortcuts** item in the project menu opens the guide directly at its Shortcuts chapter.
+
+## Website
+
+The static landing page lives in [`docs/`](docs/) and is published with GitHub Pages at [balnaimi.github.io/Loopi](https://balnaimi.github.io/Loopi/). It starts in English and has a button to switch the whole page to Arabic, including RTL layout. The website's Arabic text is kept in [`docs/locales/ar.json`](docs/locales/ar.json); the English page is static HTML, so the default language works without JavaScript.
+
+Preview it locally with:
+
+```bash
+python3 -m http.server 8081 --directory docs
+# open http://127.0.0.1:8081/
+```
+
+The AppImage download buttons point at the current GitHub Release. When releasing a new version, update the version and asset links in [`docs/index.html`](docs/index.html) and the site test will flag a mismatch with `package.json`.
+
+## Supported formats
+
+Loopi imports files through Chromium's Web Audio decoder:
+
+- WAV
+- MP3
+- FLAC
+- OGG and OGA
+- Opus
+- M4A and AAC
+- WebM audio
+
+These formats are covered by the automated end-to-end tests. AIFF was evaluated and removed because Chromium could not decode it reliably in the target Electron build. Codec availability for unusual variants still depends on the bundled Chromium build.
+
+Audio is decoded at the Web Audio context sample rate (typically 44.1 kHz) and processed locally. The source file is never modified. Exports are stereo WAV, selectable at 44.1 or 48 kHz and 16-bit PCM, 24-bit PCM, or 32-bit float.
+
+## Timing, sync, and editing model
+
+- Bars are four beats (4/4). Loop length helpers use this grid.
+- Project BPM is initialized from the first imported source and can be changed at any time.
+- Each source has its own BPM, grid offset, and optional key label.
+- Saved loops store a source reference plus start/end seconds. They remain non-destructive against the source.
+- Clip positions are stored in project beats. Changing project BPM changes the real-time placement while keeping the musical grid.
+- With *Sync to project tempo* enabled, a loop is time-stretched from its source BPM to the project BPM before playback and export. Without sync, it keeps its original timing.
+- Time stretching is implemented with a WSOLA (waveform-similarity overlap-add) stage, not a simple resampling speed change, so pitch is preserved. Large tempo changes can still introduce audible artifacts.
+- Playback and export add a 2 ms fade at clip edges to avoid clicks. Loop exports can additionally use an arbitrary edge fade, including 0 for a sample-exact loop.
+- The song export includes audible tracks, honoring mute and solo. If every track is muted, export is disabled and the dialog explains why.
+- Normalization scales the mixed result to a -0.1 dBFS peak.
+
+## Project files and the loop library
+
+A `.loopi` file is versioned JSON. It stores the project name, BPM, sync setting, sources (including their absolute file paths and tempo metadata), saved loops, tracks, and clips.
+
+- Source audio is **not embedded** in the project. Keep the source files in place when sharing or moving a project. If a source cannot be found when opening a project, Loopi warns the user, drops the affected items, and keeps the usable project data.
+- Saved loops live inside the current project and are saved with it. Starting a new project starts a new loop shelf.
+- The source paths are absolute on this Linux desktop, matching the file-dialog behavior.
+- Undo/redo history is in memory for the current session and is not stored in the project file.
+
+## Languages and right-to-left support
+
+English is the built-in default. Arabic is a full translation loaded from [`locales/ar.json`](locales/ar.json) and rendered with a right-to-left document direction. The language menu uses each language's own name, and translations are discovered from JSON files at runtime. The timeline and waveform stay left-to-right so time continues to run in a familiar direction, while surrounding panels and controls mirror in RTL mode.
+
+All natural-language UI copy is kept in locale files, apart from the minimal error screen shown if the locale files themselves cannot be loaded. Brand names and compact technical tokens such as key bindings, "BPM", and "WAV" are not translated. See [`locales/README.md`](locales/README.md) for the translation workflow.
+
+## Research
+
+The product decisions were informed by published guidance from loop-content sites, loop-maker tools, audio-editing utilities, and DAW workflow documentation. The findings and source links are in [`docs/loop-maker-research.md`](docs/loop-maker-research.md).
+
+In short, loop makers care most about:
+
+1. finding the beat and working in bars/beats rather than raw milliseconds;
+2. exact, seamless loop boundaries (with optional crossfades and tail handling);
+3. reliable tempo metadata and quick handling of BPM octave ambiguity;
+4. repeated, seamless auditioning before committing a loop;
+5. keeping loops reusable in a labeled library;
+6. layering loops on a beat grid and hearing the result as a whole;
+7. exporting clean, level-controlled files;
+8. predictable local workflows that do not depend on a subscription or network.
+
+Loopi implements these needs directly. The research document also lists tools reviewed, design tradeoffs, and ideas deliberately left for later.
+
+## Testing
+
+- **Unit tests (Vitest):** BPM detection and filename hints, WSOLA time stretching, WAV encoding and normalization, bar-grid helpers, auto-slice planning, batch loop-store history, project-file sanitization, arrangement timing/gain calculations, waveform peak reduction, localization parity/isolation, and website translation/asset checks.
+- **End-to-end tests (Playwright + Electron):** default English, all compressed import formats, slicing/undo/redo/loop WAV export, auto-slice review and batch undo, arrangement/time-stretch/song WAV export at 48 kHz, drag/drop/resize/duplicate/delete, the in-app user guide, English-to-Arabic switching, project save/new/open, and the unsaved-close prompt.
+
+```bash
+npm test
+npm run test:e2e
+```
+
+The repository's test fixtures are original synthesized patterns. The generator for the WAV fixtures is [`scripts/generate-fixtures.py`](scripts/generate-fixtures.py); compressed variants are committed for codec coverage. The website's `data-i18n` keys and local asset references are validated in [`tests/unit/site.test.ts`](tests/unit/site.test.ts).
+
+## Architecture
+
+```
+src/
+  audio/       Web Audio engine, BPM analysis, WSOLA time-stretch, peaks, WAV encoder, arrangement math
+  main/        Electron main process, file/dialog IPC, locale loading, window lifecycle
+  preload/     Narrow contextBridge API
+  renderer/    React UI, Zustand stores, actions, components, styles
+  shared/      Types, constants, grid helpers, project serialization, utilities
+locales/       English and Arabic JSON message catalogs
+tests/unit/    Vitest unit tests and fixtures
+e2e/           Playwright Electron tests and audio fixtures
+scripts/       Build, icon generation, fixture generation, screenshot capture
+docs/          Research, screenshots, and the GitHub Pages website
+docs/locales/  Website translation files
+.github/        CI workflow and repository metadata
+```
+
+- The renderer uses the Web Audio API for low-latency preview and an `OfflineAudioContext` for deterministic exports.
+- File access is routed through a preload bridge with context isolation, no Node integration in the renderer, and a sandboxed renderer.
+- The main process owns native dialogs, file reads/writes, locale discovery, and the close guard.
+- State is split between a serializable project store (with history), UI preferences, transport state, and toast messages.
+- The WAV writer is implemented in project code, avoiding a runtime native dependency.
+- English and Arabic catalogs are parsed from JSON files rather than compiled into the renderer.
+- The public website under `docs/` is static HTML, CSS, and JavaScript. Its Arabic copy is loaded from `docs/locales/ar.json` when the language button is used.
+- GitHub Actions runs typechecking, unit tests (including the site checks), and a production build for every push and pull request.
+
+## Known limitations and future ideas
+
+- Only 4/4 (four beats per bar) is supported; odd meters and tempo maps are out of scope.
+- BPM detection can produce a musically equivalent half/double value. The UI exposes ×2/÷2, manual entry, and filename hints, but does not claim certainty.
+- Time stretching is WSOLA. It is useful for moderate tempo corrections, not for radical sound design.
+- There is no key detection, automatic stem separation, recording, MIDI, effects rack, or undo history persistence.
+- The loop shelf is per project, not a cross-project global asset browser.
+- Auto-slice currently operates on the whole source at the grid offset and shows up to 64 candidates per dialog. For very long sources, choose a longer bar length or adjust the grid offset.
+- Imported source audio is referenced rather than copied; projects are not self-contained archives. Missing sources are removed on load with a warning.
+- Export is WAV only. MP3/FLAC/OGG export is a possible future addition.
+- The source waveform is previewed, but there is no destructive editor, per-loop fade envelope, or markers within a loop.
+- Accessibility is considered in labels, keyboard focus, and transport shortcuts, but a full screen-reader and keyboard-only audit remains future work.
+
+## Project links
+
+- [Website](https://balnaimi.github.io/Loopi/)
+- [Source repository](https://github.com/balnaimi/Loopi)
+- [Releases](https://github.com/balnaimi/Loopi/releases)
+- [Changelog](CHANGELOG.md)
+- [Issue tracker](https://github.com/balnaimi/Loopi/issues)
+- [Loop-maker research notes](docs/loop-maker-research.md)
+
+## Credits and license
+
+Loopi is released under the [MIT License](LICENSE). It is built with Electron, React, Vite, TypeScript, Zustand, clsx, and lucide-react, and uses the Inter and Noto Sans Arabic fonts from Fontsource. The AppImage embeds Electron and Chromium; their licenses are included by the packaging tool.
+
+The loop fixtures used in tests and screenshots were generated locally for this project and contain no third-party music.

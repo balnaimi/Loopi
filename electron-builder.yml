@@ -1,0 +1,35 @@
+appId: com.loopi.app
+productName: Loopi
+copyright: Copyright (c) 2026 Loopi Contributors
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - dist-electron/**/*
+  - dist/renderer/**/*
+  - package.json
+  - LICENSE
+  - "!node_modules/**/*"
+  - "!dist-electron/**/*.map"
+  - "!dist/renderer/**/*.map"
+
+extraResources:
+  - from: locales
+    to: locales
+    filter:
+      - "*.json"
+  - from: build/icon.png
+    to: icon.png
+
+asar: true
+
+linux:
+  target:
+    - AppImage
+  icon: build/icon.png
+  category: AudioVideo
+  executableName: loopi
+  syncDesktopName: true
+  artifactName: Loopi-${version}-${arch}.${ext}

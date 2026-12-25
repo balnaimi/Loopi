@@ -1,0 +1,138 @@
+export type SnapMode = 'off' | 'beat' | 'bar';
+export type BpmSource = 'detected' | 'manual';
+export type ViewMode = 'loop' | 'arrange';
+
+export interface Source {
+  id: string;
+  name: string;
+  /** Absolute path on disk. Empty when a dropped file could not be resolved to a path. */
+  path: string;
+  duration: number;
+  channels: number;
+  bpm: number;
+  bpmSource: BpmSource;
+  gridOffset: number;
+  key: string;
+}
+
+export interface Loop {
+  id: string;
+  name: string;
+  sourceId: string;
+  start: number;
+  end: number;
+}
+
+export interface Track {
+  id: string;
+  name: string;
+  volume: number;
+  muted: boolean;
+  solo: boolean;
+  color: string;
+}
+
+export interface Clip {
+  id: string;
+  loopId: string;
+  trackId: string;
+  /** Start position on the arrangement grid, measured in project beats. */
+  startBeats: number;
+  repeats: number;
+  gainDb: number;
+}
+
+export interface ProjectData {
+  name: string;
+  bpm: number;
+  syncToTempo: boolean;
+  sources: Source[];
+  loops: Loop[];
+  tracks: Track[];
+  clips: Clip[];
+}
+
+export interface LoopiProjectFile extends ProjectData {
+  app: 'Loopi';
+  version: number;
+  savedAt: string;
+}
+
+export interface Region {
+  start: number;
+  end: number;
+}
+
+export interface LocaleMeta {
+  languageName: string;
+  direction: 'ltr' | 'rtl';
+}
+
+export interface LoadedLocale {
+  code: string;
+  messages: Record<string, unknown>;
+}
+
+export interface FileDialogArgs {
+  title?: string;
+  filterName?: string;
+  defaultDir?: string;
+}
+
+export interface AudioOpenResult {
+  paths: string[];
+  dir: string | null;
+}
+
+export interface SinglePathResult {
+  path: string | null;
+  dir: string | null;
+}
+
+export interface SaveDialogArgs extends FileDialogArgs {
+  defaultName: string;
+  extensions: string[];
+  purpose?: 'project' | 'audio';
+}
+
+export interface LoopiApi {
+  openAudioDialog(args: FileDialogArgs): Promise<AudioOpenResult>;
+  openProjectDialog(args: FileDialogArgs): Promise<SinglePathResult>;
+  showSaveDialog(args: SaveDialogArgs): Promise<SinglePathResult>;
+  readFile(path: string): Promise<Uint8Array>;
+  readTextFile(path: string): Promise<string>;
+  writeFile(path: string, data: Uint8Array): Promise<SinglePathResult>;
+  showItemInFolder(path: string): Promise<void>;
+  loadLocales(): Promise<LoadedLocale[]>;
+  onCloseRequested(callback: () => void): () => void;
+  confirmClose(): void;
+  getPathForFile(file: File): string;
+  getVersion(): Promise<string>;
+}
+
+export interface ExportLoopRequest {
+  sampleRate: number;
+  bitDepth: 16 | 24 | 32;
+  repeats: number;
+  fadeMs: number;
+  normalize: boolean;
+  tempoMode: 'source' | 'project';
+}
+
+export interface ExportSongRequest {
+  sampleRate: number;
+  bitDepth: 16 | 24 | 32;
+  normalize: boolean;
+}
+
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
+export interface ToastMessage {
+  id: string;
+  message: string;
+  tone: 'info' | 'success' | 'warning' | 'error';
+  action?: ToastAction;
+}

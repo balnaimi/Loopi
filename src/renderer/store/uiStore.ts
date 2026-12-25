@@ -1,0 +1,166 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { clamp } from '@shared/util';
+import { defaultLoopRegion } from '@shared/grid';
+import type { Loop, Region, SnapMode, Source, ViewMode } from '@shared/types';
+
+export type SidebarTab = 'sources' | 'loops';
+
+export interface ImportProgress {
+  done: number;
+  total: number;
+}
+
+export interface BusyState {
+  messageKey: string;
+  params?: Record<string, string | number>;
+}
+
+interface UiState {
+  view: ViewMode;
+  sidebarTab: SidebarTab;
+  search: string;
+  selectedSourceId: string | null;
+  selectedLoopId: string | null;
+  selectedClipId: string | null;
+  selectedTrackId: string | null;
+  regions: Record<string, Region>;
+  snap: SnapMode;
+  /** Zoom multiplier relative to fit-to-width in Loop Lab. */
+  loopZoom: number;
+  /** Pixels per project beat in the arrangement timeline. */
+  timelineZoom: number;
+  loopPreview: boolean;
+  metronome: boolean;
+  importing: ImportProgress | null;
+  busy: BusyState | null;
+
+  setView: (view: ViewMode) => void;
+  setSidebarTab: (tab: SidebarTab) => void;
+  setSearch: (search: string) => void;
+  activateSource: (source: Source) => void;
+  activateLoop: (loop: Loop, source: Source) => void;
+  setSelectedClip: (id: string | null) => void;
+  setSelectedTrack: (id: string | null) => void;
+  setSelectedSourceId: (id: string | null) => void;
+  setSelectedLoopId: (id: string | null) => void;
+  clearLoopSelection: () => void;
+  ensureRegion: (source: Source) => void;
+  setRegion: (sourceId: string, region: Region) => void;
+  setSnap: (snap: SnapMode) => void;
+  setLoopZoom: (zoom: number) => void;
+  setTimelineZoom: (zoom: number) => void;
+  setLoopPreview: (enabled: boolean) => void;
+  setMetronome: (enabled: boolean) => void;
+  setImporting: (progress: ImportProgress | null) => void;
+  setBusy: (busy: BusyState | null) => void;
+  resetForProject: (firstSource?: Source | null, firstTrackId?: string | null) => void;
+}
+
+export const useUiStore = create<UiState>()(
+  persist(
+    (set, get) => ({
+      view: 'loop',
+      sidebarTab: 'sources',
+      search: '',
+      selectedSourceId: null,
+      selectedLoopId: null,
+      selectedClipId: null,
+      selectedTrackId: null,
+      regions: {},
+      snap: 'bar',
+      loopZoom: 1,
+      timelineZoom: 30,
+      loopPreview: true,
+      metronome: false,
+      importing: null,
+      busy: null,
+
+      setView: (view) => set({ view }),
+      setSidebarTab: (sidebarTab) => set({ sidebarTab }),
+      setSearch: (search) => set({ search }),
+
+      activateSource: (source) => {
+        const current = get();
+        const regions =
+          current.regions[source.id] !== undefined
+            ? current.regions
+            : { ...current.regions, [source.id]: defaultLoopRegion(source) };
+        set({
+          view: 'loop',
+          selectedSourceId: source.id,
+          selectedLoopId: null,
+          regions,
+          loopZoom: 1,
+        });
+      },
+
+      activateLoop: (loop, source) => {
+        set((state) => ({
+          view: 'loop',
+          selectedSourceId: loop.sourceId,
+          selectedLoopId: loop.id,
+          loopZoom: 1,
+          regions: {
+            ...state.regions,
+            [source.id]: { start: loop.start, end: loop.end },
+          },
+        }));
+      },
+
+      setSelectedClip: (selectedClipId) => set({ selectedClipId }),
+      setSelectedTrack: (selectedTrackId) => set({ selectedTrackId }),
+      setSelectedSourceId: (selectedSourceId) => set({ selectedSourceId }),
+      setSelectedLoopId: (selectedLoopId) => set({ selectedLoopId }),
+      clearLoopSelection: () => set({ selectedLoopId: null }),
+      ensureRegion: (source) =>
+        set((state) =>
+          state.regions[source.id] !== undefined
+            ? state
+            : { regions: { ...state.regions, [source.id]: defaultLoopRegion(source) } },
+        ),
+      setRegion: (sourceId, region) =>
+        set((state) => ({
+          regions: {
+            ...state.regions,
+            [sourceId]: {
+              start: Math.max(0, region.start),
+              end: Math.max(region.start, region.end),
+            },
+          },
+        })),
+      setSnap: (snap) => set({ snap }),
+      setLoopZoom: (zoom) => set({ loopZoom: clamp(zoom, 1, 48) }),
+      setTimelineZoom: (zoom) => set({ timelineZoom: clamp(zoom, 12, 96) }),
+      setLoopPreview: (loopPreview) => set({ loopPreview }),
+      setMetronome: (metronome) => set({ metronome }),
+      setImporting: (importing) => set({ importing }),
+      setBusy: (busy) => set({ busy }),
+      resetForProject: (firstSource = null, firstTrackId = null) =>
+        set({
+          view: 'loop',
+          sidebarTab: 'sources',
+          search: '',
+          selectedSourceId: firstSource?.id ?? null,
+          selectedLoopId: null,
+          selectedClipId: null,
+          selectedTrackId: firstTrackId,
+          regions: firstSource ? { [firstSource.id]: defaultLoopRegion(firstSource) } : {},
+          importing: null,
+          busy: null,
+          loopZoom: 1,
+        }),
+    }),
+    {
+      name: 'loopi-ui-preferences',
+      version: 1,
+      partialize: (state) => ({
+        snap: state.snap,
+        loopZoom: state.loopZoom,
+        timelineZoom: state.timelineZoom,
+        loopPreview: state.loopPreview,
+        metronome: state.metronome,
+      }),
+    },
+  ),
+);

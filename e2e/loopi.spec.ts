@@ -1,0 +1,452 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { test, expect } from './base';
+import {
+  addLoopAtPlayhead,
+  expectInitialEnglish,
+  importFixtures,
+  openArrangement,
+  readLocale,
+  readWavInfo,
+  saveLoop,
+  selectSource,
+  selectTrack,
+  setNumberField,
+  stubOpenDialog,
+  stubSaveDialog,
+} from './utils';
+
+test.describe('Loopi desktop workflows', () => {
+  test('defaults to English, detects tempo, and previews a loop on repeat', async ({ desktop }) => {
+    const { page } = desktop;
+    await expectInitialEnglish(page);
+    await expect(page.locator('.view-tab.is-active')).toHaveText('Loop Lab');
+
+    await importFixtures(
+      desktop,
+      ['drums_120bpm_4bars.wav', 'melody_120bpm_2bars.wav', 'percussion_100bpm_4bars.wav'],
+      3,
+    );
+
+    await expect(page.locator('.topbar-bpm-input')).toHaveValue('120');
+    await expect(page.locator('.source-card').filter({ hasText: 'drums_120bpm_4bars.wav' })).toContainText(
+      '120 BPM',
+    );
+    await expect(
+      page.locator('.source-card').filter({ hasText: 'percussion_100bpm_4bars.wav' }),
+    ).toContainText('100 BPM');
+    await expect(page.locator('.source-title')).toHaveText('drums_120bpm_4bars.wav');
+
+    const stat = (label: string) =>
+      page.locator('.stat').filter({ hasText: label }).locator('.stat-value');
+    await expect(stat('Duration')).toHaveText('8 s');
+    await expect(stat('Beats')).toHaveText('16');
+    await expect(stat('Bars')).toHaveText('4');
+    await expect(page.locator('.bar-badge')).toContainText('Whole bars');
+
+    // The tempo & grid popover can double and halve the source tempo.
+    await page.locator('.source-settings .chip-button').click();
+    const popover = page.locator('.source-settings-popover');
+    await expect(popover).toBeVisible();
+    const bpmField = popover.getByLabel('BPM', { exact: true });
+    await expect(bpmField).toHaveValue('120');
+    await popover.getByRole('button', { name: '×2', exact: true }).click();
+    await expect(bpmField).toHaveValue('240');
+    await popover.getByRole('button', { name: '÷2', exact: true }).click();
+    await expect(bpmField).toHaveValue('120');
+    await popover.getByRole('button', { name: 'Close', exact: true }).click();
+
+    // Space toggles transport even when a toolbar button has focus.
+    await page.locator('.sidebar-import').focus();
+    await page.keyboard.press('Space');
+    await expect(page.locator('.loop-lab .transport-play')).toContainText('Pause');
+    await expect
+      .poll(async () => page.locator('.transport-clock').innerText(), { timeout: 5_000 })
+      .not.toBe('0:00.000');
+    await page.keyboard.press('Space');
+    await expect(page.locator('.loop-lab .transport-play')).toContainText('Preview');
+  });
+
+  test('imports every supported compressed audio format', async ({ desktop }) => {
+    const { page } = desktop;
+    const names = [
+      'test_120bpm_pack.mp3',
+      'test_120bpm_pack.flac',
+      'test_120bpm_pack.ogg',
+      'test_120bpm_pack.oga',
+      'test_120bpm_pack.opus',
+      'test_120bpm_pack.m4a',
+      'test_120bpm_pack.aac',
+      'test_120bpm_pack.webm',
+    ];
+    await importFixtures(desktop, names, names.length);
+    const metas = await page.locator('.source-card .library-card-meta').allInnerTexts();
+    expect(metas).toHaveLength(names.length);
+    for (const meta of metas) {
+      expect(meta).toContain('120 BPM');
+    }
+    await expect(page.locator('.source-title')).toHaveText('test_120bpm_pack.mp3');
+  });
+
+  test('cuts a loop, supports undo/redo, and exports a repeated WAV', async ({ desktop }) => {
+    const { page, app, baseDir } = desktop;
+    await importFixtures(desktop, ['drums_120bpm_4bars.wav'], 1);
+
+    // Drag the end handle to the first bar, then use a bar-length preset.
+    const canvas = page.locator('.wave-canvas');
+    const box = await canvas.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    await page.mouse.move(box.x + box.width - 2, box.y + 100);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.26, box.y + 100, { steps: 12 });
+    await page.mouse.up();
+    await expect(page.getByLabel('Loop end (s)', { exact: true })).toHaveValue('2.000');
+    await expect(
+      page.locator('.stat').filter({ hasText: 'Bars' }).locator('.stat-value'),
+    ).toHaveText('1');
+
+    await page.locator('.bar-presets .bar-preset').filter({ hasText: /^2$/ }).click();
+    await expect(page.getByLabel('Loop end (s)', { exact: true })).toHaveValue('4.000');
+    await expect(
+      page.locator('.stat').filter({ hasText: 'Bars' }).locator('.stat-value'),
+    ).toHaveText('2');
+    await expect(
+      page.locator('.stat').filter({ hasText: 'Beats' }).locator('.stat-value'),
+    ).toHaveText('8');
+
+    await saveLoop(page);
+    await expect(page.locator('.loop-card')).toHaveCount(1);
+    await expect(page.locator('.chip-saved')).toContainText('Saved loop');
+
+    await page.keyboard.press('Control+z');
+    await expect(page.locator('.loop-card')).toHaveCount(0);
+    await page.keyboard.press('Control+y');
+    await expect(page.locator('.loop-card')).toHaveCount(1);
+
+    const exportPath = path.join(baseDir, 'loop-export.wav');
+    await stubSaveDialog(app, exportPath);
+    await page.getByRole('button', { name: 'Export loop', exact: true }).click();
+    const modal = page.locator('.modal');
+    await expect(modal).toBeVisible();
+    const repeats = modal.getByLabel('Repeats', { exact: true });
+    await repeats.fill('2');
+    await repeats.press('Enter');
+    await expect(modal.locator('.summary-card')).toContainText('0:08.000');
+    await modal.getByRole('button', { name: 'Export WAV', exact: true }).click();
+    await expect(modal).toHaveCount(0, { timeout: 30_000 });
+    await expect.poll(() => fs.existsSync(exportPath)).toBe(true);
+
+    const info = readWavInfo(exportPath);
+    expect(info.formatTag).toBe(1);
+    expect(info.channels).toBe(2);
+    expect(info.sampleRate).toBe(44100);
+    expect(info.bitsPerSample).toBe(24);
+    expect(Math.abs(info.duration - 8)).toBeLessThan(0.005);
+  });
+
+  test('arranges loops at different tempos, syncs them, and exports a 48 kHz song', async ({
+    desktop,
+  }) => {
+    const { page, app, baseDir } = desktop;
+    await importFixtures(
+      desktop,
+      ['drums_120bpm_4bars.wav', 'percussion_100bpm_4bars.wav'],
+      2,
+    );
+    await saveLoop(page);
+    await selectSource(page, 'percussion_100bpm_4bars.wav');
+    await expect(page.locator('.source-title')).toHaveText('percussion_100bpm_4bars.wav');
+    await saveLoop(page);
+
+    await openArrangement(page);
+    await expect(page.locator('.loop-card')).toHaveCount(2);
+    await addLoopAtPlayhead(page, 'drums');
+    await selectTrack(page, 1);
+    await addLoopAtPlayhead(page, 'percussion');
+    await expect(page.locator('.clip-block')).toHaveCount(2);
+
+    // At 120 BPM the 120 BPM loop (8 s) and the 100 BPM loop (9.6 s, stretched)
+    // should both occupy the same number of project beats and pixels.
+    const widths = await page.locator('.clip-block').evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().width),
+    );
+    expect(widths).toHaveLength(2);
+    expect(Math.abs(widths[0] - widths[1])).toBeLessThan(1.5);
+
+    await page.locator('.arrangement .transport-play').click();
+    await expect
+      .poll(async () => page.locator('.song-clock-time').innerText(), { timeout: 5_000 })
+      .not.toBe('0:00.000');
+    await expect(page.locator('.arrangement .transport-play')).toContainText('Pause');
+    await page.locator('.arrangement .transport-play').click();
+    await expect(page.locator('.arrangement .transport-play')).toContainText('Play');
+
+    const songPath = path.join(baseDir, 'song-export.wav');
+    await stubSaveDialog(app, songPath);
+    await page.getByRole('button', { name: 'Export song', exact: true }).click();
+    const modal = page.locator('.modal');
+    await expect(modal).toBeVisible();
+    await modal.getByRole('button', { name: '48 kHz', exact: true }).click();
+    await modal.getByRole('button', { name: '16-bit PCM', exact: true }).click();
+    await expect(modal.locator('.summary-card')).toContainText('0:08.000');
+    await modal.getByRole('button', { name: 'Export WAV', exact: true }).click();
+    await expect(modal).toHaveCount(0, { timeout: 30_000 });
+    await expect.poll(() => fs.existsSync(songPath)).toBe(true);
+
+    const info = readWavInfo(songPath);
+    expect(info.formatTag).toBe(1);
+    expect(info.channels).toBe(2);
+    expect(info.sampleRate).toBe(48000);
+    expect(info.bitsPerSample).toBe(16);
+    expect(Math.abs(info.duration - 8)).toBeLessThan(0.005);
+
+    // Changing the project tempo retimes the exported mix.
+    await page.locator('.topbar-bpm-input').fill('100');
+    await page.locator('.topbar-bpm-input').press('Enter');
+    await expect(page.locator('.topbar-bpm-input')).toHaveValue('100');
+    await page.getByRole('button', { name: 'Export song', exact: true }).click();
+    const tempoModal = page.locator('.modal');
+    await expect(tempoModal.locator('.summary-card')).toContainText('0:09.600');
+    await tempoModal.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(tempoModal).toHaveCount(0);
+
+    // Muting every track disables song export with an explanatory warning.
+    await page.locator('.track-header button[aria-label="Mute"]').nth(0).click();
+    await page.locator('.track-header button[aria-label="Mute"]').nth(1).click();
+    await page.getByRole('button', { name: 'Export song', exact: true }).click();
+    const muteModal = page.locator('.modal');
+    await expect(muteModal.locator('.inline-warning')).toBeVisible();
+    await expect(muteModal.getByRole('button', { name: 'Export WAV', exact: true })).toBeDisabled();
+    await muteModal.getByRole('button', { name: 'Cancel', exact: true }).click();
+  });
+
+  test('drags a loop to a track, resizes it, and duplicates and deletes clips', async ({
+    desktop,
+  }) => {
+    const { page } = desktop;
+    await importFixtures(desktop, ['drums_120bpm_4bars.wav'], 1);
+    await setNumberField(page, 'Loop end (s)', '4');
+    await saveLoop(page);
+
+    await openArrangement(page);
+    const loopCard = page.locator('.loop-card').first();
+    await loopCard.dragTo(page.locator('.timeline-lane').nth(1), {
+      targetPosition: { x: 10, y: 20 },
+    });
+    await expect(page.locator('.clip-block')).toHaveCount(1);
+    await expect(page.locator('.clip-inspector-position')).toContainText('Starts at bar 1');
+
+    const clip = page.locator('.clip-block').first();
+    const clipBox = await clip.boundingBox();
+    expect(clipBox).not.toBeNull();
+    if (!clipBox) return;
+    await page.mouse.move(clipBox.x + clipBox.width - 3, clipBox.y + clipBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(clipBox.x + clipBox.width - 3 + clipBox.width, clipBox.y + clipBox.height / 2, {
+      steps: 12,
+    });
+    await page.mouse.up();
+    await expect(page.locator('.stepper-value')).toHaveText('2');
+
+    await page.getByRole('button', { name: 'Duplicate loop', exact: true }).click();
+    await expect(page.locator('.clip-block')).toHaveCount(2);
+    await page.keyboard.press('Delete');
+    await expect(page.locator('.clip-block')).toHaveCount(1);
+  });
+
+
+  test('auto-slices a source into reviewed bar loops and batch-saves them', async ({ desktop }) => {
+    const { page } = desktop;
+    await importFixtures(desktop, ['drums_120bpm_4bars.wav'], 1);
+
+    await page.getByRole('button', { name: 'Auto-slice', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'Auto-slice to bars' })).toBeVisible();
+    await expect(dialog.locator('.auto-slice-row')).toHaveCount(4);
+    await expect(dialog.locator('.auto-slice-summary')).toContainText('Full loops available: 4');
+
+    await dialog.locator('.auto-slice-bars').getByRole('button', { name: '8', exact: true }).click();
+    await expect(dialog.locator('.auto-slice-row')).toHaveCount(0);
+    await expect(dialog.locator('.inline-warning')).toBeVisible();
+    await expect(
+      dialog.getByRole('button', { name: 'Save selected (0)', exact: true }),
+    ).toBeDisabled();
+
+    await dialog.locator('.auto-slice-bars').getByRole('button', { name: '2', exact: true }).click();
+    await expect(dialog.locator('.auto-slice-row')).toHaveCount(2);
+    await expect(dialog.locator('.auto-slice-range')).toHaveText(['Bars 1–2', 'Bars 3–4']);
+    await dialog.locator('.auto-slice-bars').getByRole('button', { name: '1', exact: true }).click();
+    await expect(dialog.locator('.auto-slice-row')).toHaveCount(4);
+
+    await dialog.locator('.auto-slice-row input').first().uncheck();
+    await expect(dialog.locator('.auto-slice-summary')).toContainText('Selected: 3');
+    await expect(dialog.getByRole('button', { name: 'Save selected (3)', exact: true })).toBeEnabled();
+    await dialog.getByRole('button', { name: 'Save selected (3)', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('.loop-card')).toHaveCount(3);
+    await expect(
+      page.locator('.loop-card .library-card-title'),
+    ).toHaveText([
+      'drums_120bpm_4bars — bars 2–2',
+      'drums_120bpm_4bars — bars 3–3',
+      'drums_120bpm_4bars — bars 4–4',
+    ]);
+    await expect(
+      page.locator('.toast-message').filter({ hasText: 'Saved to library: 3.' }),
+    ).toBeVisible();
+
+    await page.keyboard.press('Control+z');
+    await expect(page.locator('.loop-card')).toHaveCount(0);
+    await page.keyboard.press('Control+y');
+    await expect(page.locator('.loop-card')).toHaveCount(3);
+  });
+
+  test('opens the in-app user guide and navigates its chapters', async ({ desktop }) => {
+    const { page } = desktop;
+    await page.getByRole('button', { name: 'Read the user guide', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'Loopi user guide' })).toBeVisible();
+    await expect(dialog.locator('.guide-nav-item')).toHaveCount(8);
+    await expect(dialog.locator('.guide-chapter-title')).toHaveText('Quick start');
+    await expect(dialog.locator('.guide-chapter')).toContainText('How Loopi works');
+
+    await dialog.locator('.guide-nav').getByRole('button', { name: 'Slice & save', exact: true }).click();
+    await expect(dialog.locator('.guide-chapter-title')).toHaveText('Slice & save');
+    await expect(dialog.locator('.guide-chapter')).toContainText('Auto-slice to bars');
+
+    await dialog.locator('.guide-nav').getByRole('button', { name: 'Shortcuts', exact: true }).click();
+    await expect(dialog.locator('.guide-chapter-title')).toHaveText('Keyboard shortcuts');
+    await expect(
+      dialog.locator('.shortcut-row').filter({ hasText: 'Open the user guide' }),
+    ).toContainText('F1');
+
+    await dialog.locator('.modal-footer').getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await page.keyboard.press('F1');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('.guide-nav-item.is-active')).toHaveText('Quick start');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'User guide', exact: true }).click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Project menu', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Keyboard shortcuts', exact: true }).click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('.guide-nav-item.is-active')).toHaveText('Shortcuts');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test('switches between English and Arabic', async ({ desktop }) => {
+    const { page } = desktop;
+    const arabic = readLocale('ar');
+    await expectInitialEnglish(page);
+    await expect(page.locator('.view-tab.is-active')).toHaveText('Loop Lab');
+
+    await page.getByRole('button', { name: 'Change language', exact: true }).click();
+    await page.getByRole('menuitem', { name: arabic.meta.languageName, exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await expect(page.getByRole('tab', { name: arabic.view.loop, exact: true })).toBeVisible();
+    await expect(page.locator('.empty-stage h2')).toHaveText(arabic.loop.emptyTitle);
+    await expect(page).toHaveTitle(new RegExp(arabic.project.untitled));
+
+    await page.getByRole('button', { name: arabic.topbar.guide, exact: true }).click();
+    const guide = page.getByRole('dialog');
+    await expect(guide.getByRole('heading', { name: arabic.guide.title })).toBeVisible();
+    await expect(guide.locator('.guide-nav-item.is-active')).toHaveText(
+      arabic.guide.chapters.quickStart,
+    );
+    await guide.locator('.guide-nav').getByRole('button', { name: arabic.guide.chapters.shortcuts }).click();
+    await expect(
+      guide.locator('.shortcut-row').filter({ hasText: 'F1' }),
+    ).toContainText(arabic.help.shortcutGuide);
+    await page.keyboard.press('Escape');
+    await expect(guide).toHaveCount(0);
+
+    await page.getByRole('button', { name: arabic.topbar.languageButtonLabel, exact: true }).click();
+    await page.getByRole('menuitem', { name: 'English', exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    await expect(page.locator('.empty-stage h2')).toHaveText('Turn a beat into a loop');
+  });
+
+  test('saves, starts a new project, and reopens a project file', async ({ desktop }) => {
+    const { page, app, baseDir } = desktop;
+    await importFixtures(desktop, ['drums_120bpm_4bars.wav', 'melody_120bpm_2bars.wav'], 2);
+    await saveLoop(page);
+    await selectSource(page, 'melody_120bpm_2bars.wav');
+    await saveLoop(page);
+
+    await openArrangement(page);
+    await addLoopAtPlayhead(page, 'drums');
+    await selectTrack(page, 1);
+    await addLoopAtPlayhead(page, 'melody');
+    await expect(page.locator('.clip-block')).toHaveCount(2);
+    await page.locator('#project-name').fill('E2E Song');
+
+    const projectPath = path.join(baseDir, 'desktop-project.loopi');
+    await stubSaveDialog(app, projectPath);
+    await page.locator('.topbar').getByRole('button', { name: 'Save', exact: true }).click();
+    await expect.poll(() => fs.existsSync(projectPath)).toBe(true);
+    await expect(page.locator('.project-state')).not.toHaveClass(/is-dirty/);
+
+    await page.getByRole('button', { name: 'Project menu', exact: true }).click();
+    await expect(page.locator('.dropdown-menu')).toBeVisible();
+    await page.getByRole('menuitem', { name: 'New project' }).click();
+    await expect(page.locator('.source-card')).toHaveCount(0);
+    await expect(page.locator('#project-name')).toHaveValue('');
+
+    await stubOpenDialog(app, [projectPath]);
+    await page.locator('.topbar').getByRole('button', { name: 'Open', exact: true }).click();
+    await expect(page.locator('.source-card')).toHaveCount(2, { timeout: 20_000 });
+    await expect(page.locator('#project-name')).toHaveValue('E2E Song');
+    await expect(page.locator('.source-title')).toHaveText('drums_120bpm_4bars.wav');
+
+    await openArrangement(page);
+    await expect(page.locator('.clip-block')).toHaveCount(2);
+    await expect(page.locator('.loop-card')).toHaveCount(2);
+  });
+
+  test('asks before closing an unsaved project', async ({ desktop }) => {
+    const { page, app } = desktop;
+    await importFixtures(desktop, ['drums_120bpm_4bars.wav'], 1);
+
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]?.close();
+    });
+    const modal = page.locator('.modal');
+    await expect(modal).toBeVisible();
+    await expect(modal).toContainText('Unsaved changes');
+    await modal.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(modal).toHaveCount(0);
+    await expect(page.locator('.app')).toBeVisible();
+
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]?.close();
+    });
+    await expect(modal).toBeVisible();
+    const closed = new Promise<void>((resolve) => {
+      app.once('close', () => resolve());
+    });
+    const discardClick = modal
+      .getByRole('button', { name: 'Discard', exact: true })
+      .click()
+      .catch(() => undefined);
+    await Promise.race([
+      closed,
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('The app window did not close.')), 10_000),
+      ),
+    ]);
+    await discardClick;
+  });
+});

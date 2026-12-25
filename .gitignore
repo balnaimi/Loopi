@@ -1,0 +1,30 @@
+node_modules/
+dist/
+dist-electron/
+release/
+.npm-cache/
+.cache/
+test-results/
+playwright-report/
+blob-report/
+e2e/artifacts/
+*.log
+.DS_Store
+
+# Local test/runtime data
+.test-home/
+e2e/out/
+probe-*
+*.loopi
+Singleton*
+
+squashfs-root/
+
+# Never commit local secrets or editor state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.vscode/
+.idea/

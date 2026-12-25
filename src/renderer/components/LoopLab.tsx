@@ -1,0 +1,516 @@
+import { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  AudioLines,
+  BookOpen,
+  Check,
+  Clock,
+  Download,
+  LayoutGrid,
+  LoaderCircle,
+  Metronome,
+  Pause,
+  Play,
+  Repeat,
+  RotateCcw,
+  Save,
+  Scissors,
+  Upload,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+import clsx from 'clsx';
+import { BrandMark } from './BrandMark';
+import { AutoSliceDialog } from './AutoSliceDialog';
+import { ExportLoopDialog } from './ExportLoopDialog';
+import { NumberField } from './NumberField';
+import { SegmentedControl } from './SegmentedControl';
+import { SourceSettings } from './SourceSettings';
+import { WaveformEditor } from './WaveformEditor';
+import {
+  barDuration,
+  defaultLoopRegion,
+  regionBars,
+  regionBeats,
+  regionIsWholeBars,
+} from '@shared/grid';
+import { MIN_LOOP_SECONDS } from '@shared/constants';
+import type { Region, SnapMode } from '@shared/types';
+import {
+  clamp,
+  fileStem,
+  formatClock,
+  formatNumber,
+  makeId,
+  uniqueName,
+} from '@shared/util';
+import { importAudioWithDialog } from '@/actions/importAudio';
+import { stopPlayback, toggleLoopPlayback, toggleLoopRepeat, toggleMetronome } from '@/actions/playback';
+import { useI18n } from '@/i18n/I18nProvider';
+import { useProjectStore } from '@/store/projectStore';
+import { useTransportStore } from '@/store/transportStore';
+import { useUiStore } from '@/store/uiStore';
+
+interface LoopLabProps {
+  onOpenGuide: () => void;
+}
+
+function LoopClock() {
+  const loopPosition = useTransportStore((state) => state.loopPosition);
+  return (
+    <div className="transport-clock" dir="ltr" aria-hidden="true">
+      {formatClock(loopPosition)}
+    </div>
+  );
+}
+
+export function LoopLab({ onOpenGuide }: LoopLabProps) {
+  const { t } = useI18n();
+  const selectedSourceId = useUiStore((state) => state.selectedSourceId);
+  const selectedLoopId = useUiStore((state) => state.selectedLoopId);
+  const regions = useUiStore((state) => state.regions);
+  const snap = useUiStore((state) => state.snap);
+  const loopZoom = useUiStore((state) => state.loopZoom);
+  const loopPreview = useUiStore((state) => state.loopPreview);
+  const metronome = useUiStore((state) => state.metronome);
+  const importing = useUiStore((state) => state.importing);
+  const sources = useProjectStore((state) => state.sources);
+  const loops = useProjectStore((state) => state.loops);
+  const playingMode = useTransportStore((state) => state.playingMode);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [autoSliceOpen, setAutoSliceOpen] = useState(false);
+
+  const selectedSource = useMemo(
+    () => sources.find((source) => source.id === selectedSourceId) ?? null,
+    [sources, selectedSourceId],
+  );
+  const region = useMemo<Region | null>(() => {
+    if (!selectedSource) return null;
+    return regions[selectedSource.id] ?? defaultLoopRegion(selectedSource);
+  }, [regions, selectedSource]);
+  const selectedLoop = useMemo(
+    () => loops.find((loop) => loop.id === selectedLoopId) ?? null,
+    [loops, selectedLoopId],
+  );
+
+  if (!selectedSource || !region || region.end - region.start <= 0.001) {
+    return (
+      <div className="workspace loop-lab">
+        {sources.length > 0 ? (
+          <div className="empty-stage">
+            <span className="empty-stage-icon">
+              <AudioLines size={26} />
+            </span>
+            <h2>{t('loop.noSourceTitle')}</h2>
+            <p>{t('loop.noSourceBody')}</p>
+          </div>
+        ) : (
+          <div className="empty-stage onboarding">
+            <BrandMark size={68} />
+            <h2>{t('loop.emptyTitle')}</h2>
+            <p>{t('loop.emptyBody')}</p>
+            <div className="onboarding-actions">
+              <button
+                type="button"
+                className="button button-primary button-large"
+                onClick={() => {
+                  void importAudioWithDialog();
+                }}
+                disabled={importing !== null}
+              >
+                {importing ? <LoaderCircle size={17} className="spin" /> : <Upload size={17} />}
+                {importing ? t('import.importing') : t('loop.emptyImport')}
+              </button>
+              <button
+                type="button"
+                className="button button-ghost button-large"
+                onClick={onOpenGuide}
+                disabled={importing !== null}
+              >
+                <BookOpen size={17} />
+                {t('guide.open')}
+              </button>
+            </div>
+            <div className="onboarding-steps">
+              <div className="onboarding-step">
+                <span className="onboarding-number">1</span>
+                <div>
+                  <strong>{t('help.step1Title')}</strong>
+                  <p>{t('help.step1')}</p>
+                </div>
+                <Scissors size={18} aria-hidden="true" />
+              </div>
+              <div className="onboarding-step">
+                <span className="onboarding-number">2</span>
+                <div>
+                  <strong>{t('help.step2Title')}</strong>
+                  <p>{t('help.step2')}</p>
+                </div>
+                <Save size={18} aria-hidden="true" />
+              </div>
+              <div className="onboarding-step">
+                <span className="onboarding-number">3</span>
+                <div>
+                  <strong>{t('help.step3Title')}</strong>
+                  <p>{t('help.step3')}</p>
+                </div>
+                <LayoutGrid size={18} aria-hidden="true" />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const length = region.end - region.start;
+  const beats = regionBeats(region, selectedSource.bpm);
+  const bars = regionBars(region, selectedSource.bpm);
+  const wholeBars = regionIsWholeBars(region, selectedSource.bpm);
+  const isPlayingLoop = playingMode === 'loop';
+  const barValues = [1, 2, 4, 8] as const;
+  const snapOptions: { value: SnapMode; label: string }[] = [
+    { value: 'off', label: t('loop.snapOff') },
+    { value: 'beat', label: t('loop.snapBeat') },
+    { value: 'bar', label: t('loop.snapBar') },
+  ];
+
+  const commitRegion = (next: Region, onlyIfChanged = true) => {
+    const start = clamp(next.start, 0, selectedSource.duration);
+    const end = clamp(next.end, 0, selectedSource.duration);
+    if (end - start < MIN_LOOP_SECONDS) return;
+    if (
+      onlyIfChanged &&
+      Math.abs(start - region.start) < 1e-6 &&
+      Math.abs(end - region.end) < 1e-6
+    ) {
+      return;
+    }
+    stopPlayback();
+    const ui = useUiStore.getState();
+    ui.clearLoopSelection();
+    ui.setRegion(selectedSource.id, { start, end });
+    useTransportStore.getState().seekLoop(start);
+  };
+
+  const setBarLength = (count: number) => {
+    const end = selectedSource.duration;
+    const nextEnd = Math.min(end, region.start + count * barDuration(selectedSource.bpm));
+    commitRegion({ start: region.start, end: nextEnd });
+  };
+
+  const saveLoop = () => {
+    if (length < MIN_LOOP_SECONDS) return;
+    const existing = useProjectStore.getState().loops;
+    const index = existing.filter((loop) => loop.sourceId === selectedSource.id).length + 1;
+    const baseName = t('loop.defaultName', {
+      name: fileStem(selectedSource.name),
+      index,
+    });
+    const name = uniqueName(baseName, existing.map((loop) => loop.name));
+    const loop = {
+      id: makeId('loop'),
+      name,
+      sourceId: selectedSource.id,
+      start: region.start,
+      end: region.end,
+    };
+    useProjectStore.getState().addLoop(loop);
+    const ui = useUiStore.getState();
+    ui.setSelectedLoopId(loop.id);
+    ui.setSidebarTab('loops');
+    ui.setSearch('');
+  };
+
+  const openExport = () => {
+    stopPlayback();
+    setExportOpen(true);
+  };
+
+  return (
+    <div className="workspace loop-lab">
+      <div className="workspace-header">
+        <div className="source-heading">
+          <h1 className="source-title" title={selectedSource.name} dir="auto">
+            {selectedSource.name}
+          </h1>
+          <div className="meta-row">
+            <span className="chip">
+              <Clock size={13} />
+              {formatClock(selectedSource.duration, false)}
+            </span>
+            <span className="chip">
+              <AudioLines size={13} />
+              {selectedSource.channels === 1
+                ? t('source.channelsMono')
+                : t('source.channelsStereo')}
+            </span>
+            <SourceSettings source={selectedSource} region={region} />
+            {selectedLoop ? (
+              <span
+                className="chip chip-saved"
+                title={t('loop.editingSaved', { name: selectedLoop.name })}
+              >
+                <Save size={12} />
+                <span dir="auto">{t('loop.editingSaved', { name: selectedLoop.name })}</span>
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="transport-bar">
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => useTransportStore.getState().seekLoop(region.start)}
+            title={t('transport.returnToStart')}
+            aria-label={t('transport.returnToStart')}
+          >
+            <RotateCcw size={16} />
+          </button>
+          <button
+            type="button"
+            className={clsx('button button-primary transport-play', isPlayingLoop && 'is-playing')}
+            onClick={() => {
+              void toggleLoopPlayback();
+            }}
+            title={isPlayingLoop ? t('transport.pause') : t('transport.previewTitle')}
+            aria-pressed={isPlayingLoop}
+          >
+            {isPlayingLoop ? <Pause size={17} /> : <Play size={17} />}
+            {isPlayingLoop ? t('transport.pause') : t('transport.preview')}
+          </button>
+          <LoopClock />
+          <button
+            type="button"
+            className={clsx('toggle-button', loopPreview && 'is-active')}
+            aria-pressed={loopPreview}
+            title={t('transport.loopRepeatTitle')}
+            onClick={toggleLoopRepeat}
+          >
+            <Repeat size={15} />
+            <span>{t('transport.loopRepeat')}</span>
+          </button>
+          <button
+            type="button"
+            className={clsx('toggle-button', metronome && 'is-active')}
+            aria-pressed={metronome}
+            title={t('transport.metronome')}
+            onClick={toggleMetronome}
+          >
+            <Metronome size={16} />
+            <span>{t('transport.metronome')}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="panel waveform-card">
+        <WaveformEditor
+          source={selectedSource}
+          region={region}
+          snap={snap}
+          zoom={loopZoom}
+          onZoom={(zoom) => useUiStore.getState().setLoopZoom(zoom)}
+        />
+        <div className="waveform-footer">
+          <span className="waveform-hint" title={t('waveform.hint')}>
+            {t('waveform.hint')}
+          </span>
+          <div className="zoom-control">
+            <button
+              type="button"
+              className="icon-button icon-button-small"
+              disabled={loopZoom <= 1}
+              onClick={() => useUiStore.getState().setLoopZoom(Math.max(1, loopZoom / 1.5))}
+              title={t('waveform.zoomOut')}
+              aria-label={t('waveform.zoomOut')}
+            >
+              <ZoomOut size={15} />
+            </button>
+            <input
+              type="range"
+              min={1}
+              max={48}
+              step={0.5}
+              value={loopZoom}
+              aria-label={t('waveform.zoomAria')}
+              onChange={(event) => useUiStore.getState().setLoopZoom(Number(event.target.value))}
+            />
+            <button
+              type="button"
+              className="icon-button icon-button-small"
+              disabled={loopZoom >= 48}
+              onClick={() => useUiStore.getState().setLoopZoom(Math.min(48, loopZoom * 1.5))}
+              title={t('waveform.zoomIn')}
+              aria-label={t('waveform.zoomIn')}
+            >
+              <ZoomIn size={15} />
+            </button>
+            <span className="zoom-readout" dir="ltr">
+              {Math.round(loopZoom * 100)}%
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="panel loop-controls">
+        <div className="loop-controls-row">
+          <div className="form-field">
+            <label className="form-label" htmlFor="loop-start">
+              {t('loop.start')}
+            </label>
+            <NumberField
+              id="loop-start"
+              value={region.start}
+              min={0}
+              max={Math.max(0, region.end - MIN_LOOP_SECONDS)}
+              step={0.05}
+              format={(value) => value.toFixed(3)}
+              onCommit={(value) => {
+                const nextStart = clamp(value, 0, Math.max(0, region.end - MIN_LOOP_SECONDS));
+                commitRegion({ start: nextStart, end: region.end });
+              }}
+              ariaLabel={t('loop.start')}
+              className="field-input"
+              disabled={length < MIN_LOOP_SECONDS}
+            />
+          </div>
+
+          <div className="form-field">
+            <label className="form-label" htmlFor="loop-end">
+              {t('loop.end')}
+            </label>
+            <NumberField
+              id="loop-end"
+              value={region.end}
+              min={Math.min(selectedSource.duration, region.start + MIN_LOOP_SECONDS)}
+              max={selectedSource.duration}
+              step={0.05}
+              format={(value) => value.toFixed(3)}
+              onCommit={(value) => {
+                const nextEnd = clamp(
+                  value,
+                  Math.min(selectedSource.duration, region.start + MIN_LOOP_SECONDS),
+                  selectedSource.duration,
+                );
+                commitRegion({ start: region.start, end: nextEnd });
+              }}
+              ariaLabel={t('loop.end')}
+              className="field-input"
+              disabled={length < MIN_LOOP_SECONDS}
+            />
+          </div>
+
+          <div className="form-field">
+            <span className="form-label">{t('loop.snap')}</span>
+            <SegmentedControl<SnapMode>
+              options={snapOptions}
+              value={snap}
+              onChange={(value) => useUiStore.getState().setSnap(value)}
+              ariaLabel={t('loop.snap')}
+              size="sm"
+            />
+          </div>
+
+          <div className="form-field form-field-grow">
+            <span className="form-label">
+              {t('loop.barLength')}{' '}
+              <span className="form-label-unit">({t('units.bars')})</span>
+            </span>
+            <div className="bar-presets">
+              {barValues.map((count) => {
+                const fits = region.start + count * barDuration(selectedSource.bpm) <= selectedSource.duration + 1e-6;
+                return (
+                  <button
+                    key={count}
+                    type="button"
+                    className="bar-preset"
+                    disabled={!fits}
+                    title={t('loop.barPresetTitle', { count })}
+                    onClick={() => setBarLength(count)}
+                  >
+                    {count}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                className="bar-preset bar-preset-full"
+                title={t('loop.fullFileTitle')}
+                onClick={() => commitRegion({ start: 0, end: selectedSource.duration })}
+              >
+                {t('loop.fullFile')}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="loop-controls-row loop-controls-footer">
+          <div className="loop-stats">
+            <div className="stat">
+              <span className="stat-label">{t('loop.duration')}</span>
+              <span className="stat-value" dir="ltr">
+                {formatNumber(length, 3)} {t('units.seconds')}
+              </span>
+            </div>
+            <div className="stat">
+              <span className="stat-label">{t('loop.beats')}</span>
+              <span className="stat-value">{formatNumber(beats, 2)}</span>
+            </div>
+            <div className="stat">
+              <span className="stat-label">{t('loop.bars')}</span>
+              <span className="stat-value">{formatNumber(bars, 2)}</span>
+            </div>
+            <span
+              className={clsx('bar-badge', wholeBars ? 'is-good' : 'is-warn')}
+              title={wholeBars ? undefined : t('loop.partialBarsHint')}
+            >
+              {wholeBars ? <Check size={13} /> : <AlertTriangle size={13} />}
+              {wholeBars ? t('loop.wholeBars') : t('loop.partialBars')}
+            </span>
+          </div>
+
+          <div className="loop-actions">
+            <button
+              type="button"
+              className="button button-secondary"
+              title={t('autoSlice.title')}
+              onClick={() => {
+                stopPlayback();
+                setAutoSliceOpen(true);
+              }}
+            >
+              <Scissors size={15} />
+              {t('loop.autoSlice')}
+            </button>
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={openExport}
+              disabled={length < MIN_LOOP_SECONDS}
+            >
+              <Download size={15} />
+              {t('loop.export')}
+            </button>
+            <button
+              type="button"
+              className="button button-primary"
+              onClick={saveLoop}
+              disabled={length < MIN_LOOP_SECONDS}
+            >
+              <Save size={15} />
+              {t('loop.save')}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <AutoSliceDialog
+        open={autoSliceOpen}
+        source={selectedSource}
+        onClose={() => setAutoSliceOpen(false)}
+      />
+      <ExportLoopDialog open={exportOpen} onClose={() => setExportOpen(false)} />
+    </div>
+  );
+}
