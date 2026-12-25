@@ -34,7 +34,7 @@ import {
   regionBeats,
   regionIsWholeBars,
 } from '@shared/grid';
-import { MIN_LOOP_SECONDS } from '@shared/constants';
+import { MAX_LOOP_ZOOM, MIN_LOOP_SECONDS, MIN_LOOP_ZOOM } from '@shared/constants';
 import type { Region, SnapMode } from '@shared/types';
 import {
   clamp,
@@ -320,8 +320,12 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
             <button
               type="button"
               className="icon-button icon-button-small"
-              disabled={loopZoom <= 1}
-              onClick={() => useUiStore.getState().setLoopZoom(Math.max(1, loopZoom / 1.5))}
+              disabled={loopZoom <= MIN_LOOP_ZOOM}
+              onClick={() =>
+                useUiStore
+                  .getState()
+                  .setLoopZoom(Math.max(MIN_LOOP_ZOOM, loopZoom / 1.5))
+              }
               title={t('waveform.zoomOut')}
               aria-label={t('waveform.zoomOut')}
             >
@@ -329,8 +333,8 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
             </button>
             <input
               type="range"
-              min={1}
-              max={48}
+              min={MIN_LOOP_ZOOM}
+              max={MAX_LOOP_ZOOM}
               step={0.5}
               value={loopZoom}
               aria-label={t('waveform.zoomAria')}
@@ -339,8 +343,12 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
             <button
               type="button"
               className="icon-button icon-button-small"
-              disabled={loopZoom >= 48}
-              onClick={() => useUiStore.getState().setLoopZoom(Math.min(48, loopZoom * 1.5))}
+              disabled={loopZoom >= MAX_LOOP_ZOOM}
+              onClick={() =>
+                useUiStore
+                  .getState()
+                  .setLoopZoom(Math.min(MAX_LOOP_ZOOM, loopZoom * 1.5))
+              }
               title={t('waveform.zoomIn')}
               aria-label={t('waveform.zoomIn')}
             >

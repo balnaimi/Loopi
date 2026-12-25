@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import clsx from 'clsx';
 import { ClipInspector } from './ClipInspector';
+import { ClipWaveform } from './ClipWaveform';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ExportSongDialog } from './ExportSongDialog';
 import { SegmentedControl } from './SegmentedControl';
@@ -35,7 +36,12 @@ import {
   loopProjectDuration,
   songEndBeats,
 } from '@audio/arrangement';
-import { LOOP_DRAG_MIME, MAX_TRACKS } from '@shared/constants';
+import {
+  LOOP_DRAG_MIME,
+  MAX_TIMELINE_ZOOM,
+  MAX_TRACKS,
+  MIN_TIMELINE_ZOOM,
+} from '@shared/constants';
 import { snapToBeatOrBar } from '@shared/grid';
 import type { Clip, ProjectData, SnapMode, Track } from '@shared/types';
 import { clamp, formatClock, formatNumber } from '@shared/util';
@@ -45,6 +51,11 @@ import { useI18n } from '@/i18n/I18nProvider';
 import { useProjectStore } from '@/store/projectStore';
 import { useTransportStore } from '@/store/transportStore';
 import { useUiStore } from '@/store/uiStore';
+import {
+  panDistanceFromWheel,
+  shouldPanWithWheel,
+  zoomFromWheel,
+} from '@/utils/wheelZoom';
 
 const LANE_HEIGHT = 52;
 const RULER_HEIGHT = 28;
@@ -266,6 +277,7 @@ export function Arrangement() {
   const dragRef = useRef<ClipDragState | null>(null);
   const rulerDragRef = useRef<{ pointerId: number } | null>(null);
   const prevZoomRef = useRef(timelineZoom);
+  const pendingWheelZoomRef = useRef<{ beat: number; pointerX: number } | null>(null);
 
   const projectData = useMemo<ProjectData>(
     () => ({
@@ -326,9 +338,13 @@ export function Arrangement() {
     if (!element || viewWidth <= 0) return;
     const previousZoom = prevZoomRef.current;
     if (previousZoom !== timelineZoom) {
-      const centerBeat = (element.scrollLeft + viewWidth / 2) / previousZoom;
+      const pendingWheelZoom = pendingWheelZoomRef.current;
+      const targetScroll = pendingWheelZoom
+        ? pendingWheelZoom.beat * timelineZoom - pendingWheelZoom.pointerX
+        : ((element.scrollLeft + viewWidth / 2) / previousZoom) * timelineZoom - viewWidth / 2;
+      pendingWheelZoomRef.current = null;
       const maxScroll = Math.max(0, contentWidth - viewWidth);
-      element.scrollLeft = clamp(centerBeat * timelineZoom - viewWidth / 2, 0, maxScroll);
+      element.scrollLeft = clamp(targetScroll, 0, maxScroll);
     }
     prevZoomRef.current = timelineZoom;
   }, [contentWidth, timelineZoom, viewWidth]);
@@ -337,11 +353,29 @@ export function Arrangement() {
     const element = scrollRef.current;
     if (!element) return;
     const handleWheel = (event: WheelEvent) => {
-      if (event.ctrlKey || event.metaKey) return;
-      if (element.scrollWidth > element.clientWidth + 1 && Math.abs(event.deltaY) >= Math.abs(event.deltaX)) {
+      if (shouldPanWithWheel(event)) {
         event.preventDefault();
-        element.scrollLeft += event.deltaY;
+        if (element.scrollWidth > element.clientWidth + 1) {
+          element.scrollLeft += panDistanceFromWheel(event);
+        }
+        return;
       }
+
+      event.preventDefault();
+      const currentZoom = useUiStore.getState().timelineZoom;
+      const nextZoom = zoomFromWheel(
+        currentZoom,
+        event.deltaY,
+        MIN_TIMELINE_ZOOM,
+        MAX_TIMELINE_ZOOM,
+      );
+      if (Math.abs(nextZoom - currentZoom) < 1e-6) return;
+
+      const rect = element.getBoundingClientRect();
+      const pointerX = clamp(event.clientX - rect.left, 0, element.clientWidth);
+      const beat = (element.scrollLeft + pointerX) / currentZoom;
+      pendingWheelZoomRef.current = { beat, pointerX };
+      useUiStore.getState().setTimelineZoom(nextZoom);
     };
     element.addEventListener('wheel', handleWheel, { passive: false });
     return () => element.removeEventListener('wheel', handleWheel);
@@ -651,17 +685,17 @@ export function Arrangement() {
           <button
             type="button"
             className="icon-button icon-button-small"
-            onClick={() => setTimelineZoom(Math.max(12, timelineZoom / 1.25))}
+            onClick={() => setTimelineZoom(Math.max(MIN_TIMELINE_ZOOM, timelineZoom / 1.25))}
             title={t('arrangement.zoomOut')}
             aria-label={t('arrangement.zoomOut')}
-            disabled={timelineZoom <= 12}
+            disabled={timelineZoom <= MIN_TIMELINE_ZOOM}
           >
             <ZoomOut size={15} />
           </button>
           <input
             type="range"
-            min={12}
-            max={96}
+            min={MIN_TIMELINE_ZOOM}
+            max={MAX_TIMELINE_ZOOM}
             step={1}
             value={timelineZoom}
             aria-label={t('arrangement.zoom')}
@@ -670,10 +704,10 @@ export function Arrangement() {
           <button
             type="button"
             className="icon-button icon-button-small"
-            onClick={() => setTimelineZoom(Math.min(96, timelineZoom * 1.25))}
+            onClick={() => setTimelineZoom(Math.min(MAX_TIMELINE_ZOOM, timelineZoom * 1.25))}
             title={t('arrangement.zoomIn')}
             aria-label={t('arrangement.zoomIn')}
-            disabled={timelineZoom >= 96}
+            disabled={timelineZoom >= MAX_TIMELINE_ZOOM}
           >
             <ZoomIn size={15} />
           </button>
@@ -732,7 +766,12 @@ export function Arrangement() {
           ))}
         </div>
 
-        <div className="timeline-scroll" ref={scrollRef} dir="ltr">
+        <div
+          className="timeline-scroll"
+          ref={scrollRef}
+          dir="ltr"
+          title={t('arrangement.wheelHint')}
+        >
           <div
             className="timeline-content"
             style={{ width: `${contentWidth}px`, height: `${timelineHeight}px` }}
@@ -822,6 +861,14 @@ export function Arrangement() {
                       onPointerUp={handleClipPointerEnd}
                       onPointerCancel={handleClipPointerEnd}
                     >
+                      <ClipWaveform
+                        sourceId={source.id}
+                        loopStart={loop.start}
+                        loopEnd={loop.end}
+                        repeats={clip.repeats}
+                        width={width}
+                        height={CLIP_HEIGHT}
+                      />
                       <span className="clip-name" dir="auto">
                         {loop.name}
                       </span>

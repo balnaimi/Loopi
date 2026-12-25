@@ -13,6 +13,12 @@ export const MAX_CLIP_REPEATS = 999;
 
 export const AUDIO_SAMPLE_RATE = 44100;
 
+export const MIN_LOOP_ZOOM = 1;
+export const MAX_LOOP_ZOOM = 48;
+export const MIN_TIMELINE_ZOOM = 12;
+export const MAX_TIMELINE_ZOOM = 96;
+export const WHEEL_ZOOM_SENSITIVITY = 0.0015;
+
 export const SUPPORTED_AUDIO_EXTENSIONS = [
   'wav',
   'mp3',

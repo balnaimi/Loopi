@@ -434,6 +434,98 @@ test.describe('Loopi desktop workflows', () => {
     await expectLeftToRight();
   });
 
+  test('zooms the waveform and arrangement timeline with the mouse wheel', async ({
+    desktop,
+  }) => {
+    const { page } = desktop;
+    await importFixtures(desktop, ['drums_120bpm_4bars.wav'], 1);
+
+    const waveScroll = page.locator('.wave-scroll');
+    const waveBox = await waveScroll.boundingBox();
+    expect(waveBox).not.toBeNull();
+    if (!waveBox) return;
+    await page.mouse.move(waveBox.x + waveBox.width / 2, waveBox.y + waveBox.height / 2);
+
+    const waveReadout = page.locator('.waveform-footer .zoom-readout');
+    const readWaveZoom = async () =>
+      Number.parseInt((await waveReadout.innerText()).replace('%', ''), 10);
+    const waveZoomBefore = await readWaveZoom();
+    await page.mouse.wheel(0, -300);
+    await expect.poll(readWaveZoom).toBeGreaterThan(waveZoomBefore);
+    const waveZoomedIn = await readWaveZoom();
+
+    await waveScroll.evaluate((element) => {
+      element.scrollLeft = 0;
+    });
+    const readWaveScroll = () => waveScroll.evaluate((element) => element.scrollLeft);
+    await page.keyboard.down('Shift');
+    await page.mouse.wheel(0, 160);
+    await page.keyboard.up('Shift');
+    await expect.poll(readWaveScroll).toBeGreaterThan(0);
+    expect(await readWaveZoom()).toBe(waveZoomedIn);
+
+    await page.mouse.wheel(0, 300);
+    await expect.poll(readWaveZoom).toBeLessThan(waveZoomedIn);
+
+    await saveLoop(page);
+    await openArrangement(page);
+    await addLoopAtPlayhead(page, 'drums');
+    await expect(page.locator('.clip-block')).toHaveCount(1);
+
+    const timeline = page.locator('.timeline-scroll');
+    const timelineBox = await timeline.boundingBox();
+    expect(timelineBox).not.toBeNull();
+    if (!timelineBox) return;
+    await page.mouse.move(
+      timelineBox.x + timelineBox.width / 2,
+      timelineBox.y + timelineBox.height / 2,
+    );
+    const timelineZoomInput = page.getByLabel('Timeline zoom', { exact: true });
+    const readTimelineZoom = async () => Number(await timelineZoomInput.inputValue());
+    const timelineZoomBefore = await readTimelineZoom();
+    await page.mouse.wheel(0, -480);
+    await expect.poll(readTimelineZoom).toBeGreaterThan(timelineZoomBefore);
+    const timelineZoomedIn = await readTimelineZoom();
+
+    await timeline.evaluate((element) => {
+      element.scrollLeft = 0;
+    });
+    const readTimelineScroll = () => timeline.evaluate((element) => element.scrollLeft);
+    await page.keyboard.down('Shift');
+    await page.mouse.wheel(0, 200);
+    await page.keyboard.up('Shift');
+    await expect.poll(readTimelineScroll).toBeGreaterThan(0);
+    expect(await readTimelineZoom()).toBe(timelineZoomedIn);
+  });
+
+  test('draws waveform previews inside arrangement clips', async ({ desktop }) => {
+    const { page } = desktop;
+    await importFixtures(desktop, ['drums_120bpm_4bars.wav'], 1);
+    await saveLoop(page);
+    await openArrangement(page);
+    await addLoopAtPlayhead(page, 'drums');
+
+    const clip = page.locator('.clip-block').first();
+    const waveform = clip.locator('.clip-waveform');
+    await expect(clip).toBeVisible();
+    await expect(waveform).toBeVisible();
+    await expect(waveform.locator('pattern')).toHaveCount(1);
+    await expect(waveform.locator('path')).toHaveCount(1);
+    expect((await waveform.locator('path').getAttribute('d'))?.length ?? 0).toBeGreaterThan(200);
+    expect(await waveform.evaluate((element) => getComputedStyle(element).pointerEvents)).toBe(
+      'none',
+    );
+
+    const clipBox = await clip.boundingBox();
+    const waveformBox = await waveform.boundingBox();
+    expect(clipBox).not.toBeNull();
+    expect(waveformBox).not.toBeNull();
+    if (clipBox && waveformBox) {
+      expect(Math.abs(waveformBox.width - clipBox.width)).toBeLessThan(3);
+      expect(Math.abs(waveformBox.height - clipBox.height)).toBeLessThan(3);
+    }
+  });
+
   test('saves, starts a new project, and reopens a project file', async ({ desktop }) => {
     const { page, app, baseDir } = desktop;
     await importFixtures(desktop, ['drums_120bpm_4bars.wav', 'melody_120bpm_2bars.wav'], 2);

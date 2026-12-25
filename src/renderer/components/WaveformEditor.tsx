@@ -6,12 +6,22 @@ import {
   beatDuration,
   snapTime,
 } from '@shared/grid';
-import { MIN_LOOP_SECONDS, BEATS_PER_BAR } from '@shared/constants';
+import {
+  BEATS_PER_BAR,
+  MAX_LOOP_ZOOM,
+  MIN_LOOP_SECONDS,
+  MIN_LOOP_ZOOM,
+} from '@shared/constants';
 import type { Region, SnapMode, Source } from '@shared/types';
 import { clamp, formatClock } from '@shared/util';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useTransportStore } from '@/store/transportStore';
 import { useUiStore } from '@/store/uiStore';
+import {
+  panDistanceFromWheel,
+  shouldPanWithWheel,
+  zoomFromWheel,
+} from '@/utils/wheelZoom';
 
 const DEFAULT_VIEW_HEIGHT = 288;
 const RULER_HEIGHT = 28;
@@ -364,21 +374,24 @@ export function WaveformEditor({ source, region, snap, zoom, onZoom }: WaveformE
     if (!element) return;
     const handleWheel = (event: WheelEvent) => {
       const current = propsRef.current;
-      if (event.ctrlKey || event.metaKey) {
+      if (shouldPanWithWheel(event)) {
         event.preventDefault();
-        const rect = element.getBoundingClientRect();
-        const pointerX = clamp(event.clientX - rect.left, 0, element.clientWidth);
-        const metrics = metricsRef.current;
-        const time = (element.scrollLeft + pointerX) / metrics.pxPerSec;
-        const nextZoom = clamp(metrics.zoom * Math.exp(-event.deltaY * 0.0015), 1, 48);
-        pendingPointerZoomRef.current = { time, pointerX };
-        current.onZoom(nextZoom);
+        if (element.scrollWidth > element.clientWidth + 1) {
+          element.scrollLeft += panDistanceFromWheel(event);
+        }
         return;
       }
-      if (element.scrollWidth > element.clientWidth + 1 && Math.abs(event.deltaY) >= Math.abs(event.deltaX)) {
-        event.preventDefault();
-        element.scrollLeft += event.deltaY;
-      }
+
+      event.preventDefault();
+      const metrics = metricsRef.current;
+      const nextZoom = zoomFromWheel(metrics.zoom, event.deltaY, MIN_LOOP_ZOOM, MAX_LOOP_ZOOM);
+      if (Math.abs(nextZoom - metrics.zoom) < 1e-6) return;
+
+      const rect = element.getBoundingClientRect();
+      const pointerX = clamp(event.clientX - rect.left, 0, element.clientWidth);
+      const time = (element.scrollLeft + pointerX) / metrics.pxPerSec;
+      pendingPointerZoomRef.current = { time, pointerX };
+      current.onZoom(nextZoom);
     };
     element.addEventListener('wheel', handleWheel, { passive: false });
     return () => element.removeEventListener('wheel', handleWheel);

@@ -167,7 +167,7 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "zoomAria": "Waveform zoom",
-    "hint": "Drag the handles to set the loop. Drag empty space for a new selection. Click to seek.",
+    "hint": "Drag the handles to set the loop. Drag empty space for a new selection. Scroll to zoom; Shift+scroll to pan; click to seek.",
     "ariaLabel": "Waveform editor"
   },
   "transport": {
@@ -189,6 +189,7 @@
     "zoom": "Timeline zoom",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
+    "wheelHint": "Scroll the mouse wheel to zoom at the pointer; hold Shift while scrolling to pan horizontally.",
     "addTrack": "Add track",
     "trackLimit": "You can add up to {count} tracks.",
     "emptyHint": "Drag loops from the library onto a track, or press + on a loop to add it at the playhead.",
@@ -377,7 +378,7 @@
       "autoBody": "Auto-slice creates consecutive loops from the whole source, starting at the grid offset. Choose the bars per loop, review the list, deselect any slices you do not want, and choose Save selected. One Ctrl+Z removes the whole batch. If no whole loops fit, reduce the bars per loop, correct the BPM, or adjust the grid offset."
     },
     "arrange": {
-      "intro": "Arrangement is the song canvas. Clips reference saved loops, so changing a loop's range in Loop Lab changes how its clips sound. The arrangement canvas always runs left-to-right in every language, so time moves in the playback direction.",
+      "intro": "Arrangement is the song canvas. Clips reference saved loops, so changing a loop's range in Loop Lab changes how its clips sound. The arrangement canvas always runs left-to-right in every language, so time moves in the playback direction. Each clip draws a waveform preview of its loop.",
       "addTitle": "Add loops to tracks",
       "addBody": "Open Arrangement and drag a loop from the Loops tab onto a track, or select a track and press + on a loop to add it at the playhead. Add a new track with Add track; each project can hold up to eight tracks.",
       "editTitle": "Move, repeat, and arrange clips",
@@ -410,7 +411,7 @@
       "formatsBody": "Use Import audio, the drag-and-drop overlay, or the project menu. Supported files are decoded by Chromium's Web Audio decoder; if a file cannot be decoded, Loopi reports which one failed. Undo and redo cover 80 steps during the current session and are not saved in the project."
     },
     "shortcuts": {
-      "note": "Shortcuts are ignored while you are typing in a field or while a dialog or menu is open. Ctrl+wheel over the waveform zooms it; the mouse wheel scrolls a zoomed waveform and the timeline horizontally."
+      "note": "Shortcuts are ignored while you are typing in a field or while a dialog or menu is open. Scroll the mouse wheel over the waveform or the arrangement timeline to zoom in and out; hold Shift while scrolling to pan horizontally."
     },
     "faq": {
       "intro": "Quick answers to common questions.",

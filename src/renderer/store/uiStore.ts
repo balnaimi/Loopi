@@ -2,6 +2,12 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { clamp } from '@shared/util';
 import { defaultLoopRegion } from '@shared/grid';
+import {
+  MAX_LOOP_ZOOM,
+  MAX_TIMELINE_ZOOM,
+  MIN_LOOP_ZOOM,
+  MIN_TIMELINE_ZOOM,
+} from '@shared/constants';
 import type { Loop, Region, SnapMode, Source, ViewMode } from '@shared/types';
 
 export type SidebarTab = 'sources' | 'loops';
@@ -130,8 +136,9 @@ export const useUiStore = create<UiState>()(
           },
         })),
       setSnap: (snap) => set({ snap }),
-      setLoopZoom: (zoom) => set({ loopZoom: clamp(zoom, 1, 48) }),
-      setTimelineZoom: (zoom) => set({ timelineZoom: clamp(zoom, 12, 96) }),
+      setLoopZoom: (zoom) => set({ loopZoom: clamp(zoom, MIN_LOOP_ZOOM, MAX_LOOP_ZOOM) }),
+      setTimelineZoom: (zoom) =>
+        set({ timelineZoom: clamp(zoom, MIN_TIMELINE_ZOOM, MAX_TIMELINE_ZOOM) }),
       setLoopPreview: (loopPreview) => set({ loopPreview }),
       setMetronome: (metronome) => set({ metronome }),
       setImporting: (importing) => set({ importing }),

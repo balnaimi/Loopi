@@ -2,6 +2,23 @@
 
 All notable changes to Loopi are documented in this file. The project follows [Semantic Versioning](https://semver.org/) and uses a [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) style.
 
+## [1.2.0] - 2026-12-26
+
+### Added
+
+- **Mouse-wheel zoom.** Plain vertical scrolling over the Loop Lab waveform or the Arrangement timeline now zooms in and out around the pointer; Ctrl/meta+wheel also zooms. Hold Shift while scrolling (or use a horizontal trackpad gesture) to pan horizontally instead. The waveform footer, timeline tooltip, and the guide's Shortcuts chapter explain the gesture.
+- **Waveform previews inside Arrangement clips.** Every clip now draws the waveform of its saved loop, tiled once per repeat and scaled to the clip width. The preview follows the loop range, clip repeats, track position, and timeline zoom.
+
+### Changed
+
+- Zoom limits are shared between the store and the UI, so the wheel, sliders, and zoom buttons clamp to the same ranges.
+- Website feature copy and the documentation screenshots highlight clip waveforms and wheel zoom.
+
+### Tests
+
+- Added unit coverage for wheel-zoom gesture classification, zoom math, and clip-waveform path generation.
+- Added end-to-end coverage for mouse-wheel zoom, Shift+wheel panning in both time views, and waveform previews inside arrangement clips.
+
 ## [1.1.1] - 2026-12-26
 
 ### Fixed
@@ -58,5 +75,6 @@ All notable changes to Loopi are documented in this file. The project follows [S
 - Versioned `.loopi` project files, 80-step in-session undo/redo, unsaved-changes guards, and missing-source handling.
 - English default UI and a complete Arabic translation stored in a separate locale file, with RTL layout support.
 
+[1.2.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.2.0
 [1.1.1]: https://github.com/balnaimi/Loopi/releases/tag/v1.1.1
 [1.1.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.1.0
