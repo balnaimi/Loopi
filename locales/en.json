@@ -61,7 +61,8 @@
     "guide": "User guide",
     "savePortable": "Save portable copy…",
     "recentProjects": "Recent projects",
-    "relinkMissing": "Relink missing files…"
+    "relinkMissing": "Relink missing files…",
+    "commandPalette": "Command palette"
   },
   "view": {
     "loop": "Loop Lab",
@@ -102,7 +103,7 @@
     "import": "Import audio",
     "importing": "Importing…",
     "searchPlaceholder": "Search library",
-    "searchAria": "Search audio and loops",
+    "searchAria": "Search sources, loops, and tags",
     "clearSearch": "Clear search",
     "sourcesEmptyTitle": "No audio yet",
     "sourcesEmptyBody": "Import a beat or loop file to get started.",
@@ -122,7 +123,27 @@
     "tabsLabel": "Library",
     "sourceMissing": "Missing file",
     "relinkSource": "Relink missing file",
-    "exportLibrary": "Export library…"
+    "exportLibrary": "Export library…",
+    "actions": "Library actions",
+    "favoritesOnly": "Favorites",
+    "filters": "Filters",
+    "filtersAria": "Filter loops",
+    "clearFilters": "Clear filters",
+    "bpmMin": "Min BPM",
+    "bpmMax": "Max BPM",
+    "barsMin": "Min bars",
+    "barsMax": "Max bars",
+    "any": "Any",
+    "tagFilter": "Tag",
+    "allTags": "All tags",
+    "loopResults": "{shown} of {total} loops",
+    "noFilterResults": "No loops match these filters.",
+    "openSource": "Open source in Loop Lab",
+    "openLoop": "Open loop in Loop Lab",
+    "favorite": "Add to favorites",
+    "unfavorite": "Remove from favorites",
+    "editTags": "Edit tags…",
+    "addAtPlayheadShort": "Add at playhead"
   },
   "import": {
     "progress": "Importing {done}/{total}…",
@@ -208,7 +229,7 @@
     "noSourceTitle": "Choose a source",
     "noSourceBody": "Select an audio file from the library, or import a new one.",
     "emptyTitle": "Turn a beat into a loop",
-    "emptyBody": "Import a beat file, set the start and end points on the waveform, and preview it on repeat before exporting.",
+    "emptyBody": "Import a beat file, open a built-in demo, or take the welcome tour. Then set the start and end points on the waveform and preview it on repeat before exporting.",
     "emptyImport": "Import audio",
     "barPresetTitle": "Set the loop to this bar length",
     "fullFileTitle": "Use the entire audio file",
@@ -291,7 +312,10 @@
     "selectedMultiple": "{count} clips selected",
     "duplicateMultiple": "Duplicate selected",
     "deleteMultiple": "Delete selected",
-    "selectedMultipleLabel": "Selected clips"
+    "selectedMultipleLabel": "Selected clips",
+    "actions": "Clip actions",
+    "copy": "Copy selected",
+    "cut": "Cut selected"
   },
   "track": {
     "defaultName": "Track {number}",
@@ -415,7 +439,8 @@
     "keyNotDetected": "A clear key could not be detected.",
     "swingDetected": "Detected {swing}% swing with {confidence}% confidence.",
     "swingUnclear": "The swing could not be measured clearly.",
-    "sourceAudioUnavailable": "Source audio is not loaded."
+    "sourceAudioUnavailable": "Source audio is not loaded.",
+    "demoOpened": "Opened demo “{name}”."
   },
   "help": {
     "title": "Keyboard shortcuts",
@@ -443,7 +468,8 @@
     "shortcutSelectAllClips": "Select all clips",
     "shortcutCopyClips": "Copy selected clips",
     "shortcutCutClips": "Cut selected clips",
-    "shortcutPasteClips": "Paste clips at the playhead"
+    "shortcutPasteClips": "Paste clips at the playhead",
+    "shortcutCommandPalette": "Open the command palette"
   },
   "unsaved": {
     "title": "Unsaved changes",
@@ -500,8 +526,8 @@
       "faq": "Troubleshooting"
     },
     "quickStart": {
-      "intro": "Loopi turns a rhythmic audio file into reusable loops, then layers those loops into a song. Press F1 or the book button in the top bar to reopen this guide.",
-      "tip": "Fast lane: in Loop Lab, use Auto-slice to split a source into bar-length loops and save several of them at once."
+      "intro": "Loopi turns rhythmic audio into reusable loops and layers them into a song. The welcome screen offers built-in demos and a guided tour. Press F1 or the book button in the top bar to reopen this guide.",
+      "tip": "Fast lane: press Ctrl+K for the command palette, or use Auto-slice in Loop Lab to split a source into bar-length loops and save several at once."
     },
     "tempo": {
       "intro": "Loop Lab needs a tempo, a meter, and a grid origin. Loopi estimates tempo, a first beat, and a key when you import; you can correct them from the source settings and the Groove chip.",
@@ -541,7 +567,20 @@
       "selectTitle": "Select, move, and copy clips",
       "selectBody": "Shift-click a clip to add it to the selection, or drag across empty lanes to select with a rectangle. Drag any selected clip to move the whole selection; hold Alt while dragging to copy the selection. Ctrl+C, Ctrl+X, Ctrl+V, and Ctrl+D work on the selected clips, and Delete removes them.",
       "markersTitle": "Add project markers",
-      "markersBody": "Use Add marker to place Intro, Drop, Break, Outro, or custom markers at the playhead. Click a marker to jump to it, double-click its name to rename it, and use its × button to delete it. Markers are saved inside the project."
+      "markersBody": "Use Add marker to place Intro, Drop, Break, Outro, or custom markers at the playhead. Click a marker to jump to it, double-click its name to rename it, and use its × button to delete it. Markers are saved inside the project.",
+      "contextTitle": "Right-click actions",
+      "contextBody": "Right-click a clip to duplicate, copy, cut, or delete the selected clip group. Right-click a library card for favorite, tag, rename, and delete actions.",
+      "intro": "Arrangement is the song canvas. Clips reference saved loops, so changing a loop's range in Loop Lab changes how its clips sound. The arrangement canvas always runs left-to-right in every language, so time moves in the playback direction. Each clip draws a waveform preview of its loop.",
+      "addTitle": "Add loops to tracks",
+      "addBody": "Open Arrangement and drag a loop from the Loops tab onto a track, or select a track and press + on a loop to add it at the playhead. Add a new track with Add track; each project can hold up to eight tracks.",
+      "editTitle": "Move, repeat, and arrange clips",
+      "editBody": "Drag a clip to move it between tracks or positions. Drag its right edge to change the number of repeats. The inspector shows the exact repeats and gain of the selected clip and can duplicate or delete it. Delete or Backspace removes the selected clip.",
+      "mixTitle": "Mix and sync",
+      "mixBody": "Each track has Mute, Solo, and a volume slider; each clip has its own gain. Sync to project tempo time-stretches loops with a different BPM to the project BPM while preserving pitch. Use Snap to place clips on the half-beat, beat, or bar.",
+      "previewTitle": "Preview the arrangement",
+      "previewBody": "Press Play or Space to hear all audible tracks from the playhead, and use the return-to-start button to go back to bar 1. The current bar is shown under the transport time.",
+      "fadeTitle": "Fade clips",
+      "fadeBody": "Each clip has Fade in and Fade out controls. They apply in live playback and export; overlap two clips on the same track to create a crossfade."
     },
     "export": {
       "intro": "Loopi renders WAV, FLAC, MP3, and OGG audio locally. Previews use the same timing and volume settings as the export.",
@@ -570,7 +609,16 @@
       "recentTitle": "Recent projects",
       "recentBody": "The project menu lists recently saved or opened projects for quick reopening. If the current project has unsaved changes, the usual save or discard prompt appears first.",
       "relinkTitle": "Relink missing files",
-      "relinkBody": "When source audio moves, open the project and use Relink missing files. Each replacement must match the original duration; the existing loops, clips, markers, and project settings stay attached to the source."
+      "relinkBody": "When source audio moves, open the project and use Relink missing files. Each replacement must match the original duration; the existing loops, clips, markers, and project settings stay attached to the source.",
+      "libraryTitle": "Favorites, tags, and filters",
+      "libraryBody": "Saved loops show a waveform thumbnail. Right-click a loop to favorite it or edit its tags. Filter the Loops tab by favorites, tag, BPM, or bars; search also matches tags.",
+      "demosTitle": "Demos and tours",
+      "demosBody": "The welcome screen offers built-in demo projects and the guided welcome tour. The project menu and command palette can reopen the tour; demo projects are listed in the command palette.",
+      "intro": "A project keeps your session: name, BPM, sources, saved loops, tracks, and clips.",
+      "saveTitle": "Save and reopen",
+      "saveBody": "Ctrl+S saves the current .loopi project, while Save as… lets you choose a new location. Open and New project are in the project menu and top bar. If the project has unsaved changes, Loopi asks before closing, opening, or starting another project.",
+      "formatsTitle": "Importing audio",
+      "formatsBody": "Use Import audio, the drag-and-drop overlay, or the project menu. Supported files are decoded by Chromium's Web Audio decoder; if a file cannot be decoded, Loopi reports which one failed. Undo and redo cover 80 steps during the current session and are not saved in the project."
     },
     "shortcuts": {
       "note": "Shortcuts are ignored while you are typing in a field or while a dialog or menu is open. Scroll the mouse wheel over the waveform or the arrangement timeline to zoom in and out; hold Shift while scrolling to pan horizontally."
@@ -580,7 +628,25 @@
       "swingQ": "Does swing re-time my recorded loops?",
       "swingA": "No. Swing moves the editing grid, snapping positions, markers, and metronome click. It does not time-stretch the recorded audio.",
       "keyQ": "How is the key detected?",
-      "keyA": "Loopi builds a chroma profile and compares it with major and minor key profiles. Relative major/minor ambiguity is possible, so edit the key or re-detect it when needed."
+      "keyA": "Loopi builds a chroma profile and compares it with major and minor key profiles. Relative major/minor ambiguity is possible, so edit the key or re-detect it when needed.",
+      "commandsQ": "What does the command palette do?",
+      "commandsA": "Press Ctrl+K to search project commands, views, demos, and help. Type to filter, use the arrow keys, and press Enter to run.",
+      "demosQ": "Where are the demo projects and welcome tour?",
+      "demosA": "Both are on the welcome screen when the project is empty. The project menu and command palette can reopen the tour; demo projects are also in the command palette.",
+      "intro": "Quick answers to common questions.",
+      "bpmQ": "The BPM or grid sounds wrong.",
+      "bpmA": "Try halving or doubling the BPM, or use Tap tempo. Then adjust Grid offset or Align grid to loop start so the bar grid matches the audio. You can always type the BPM directly.",
+      "noSlicesQ": "Auto-slice found no loops.",
+      "noSlicesA": "The selected bars-per-loop length does not fit inside the source trim window at the grid offset. Choose fewer bars, fix the BPM or project meter if they are wrong, or adjust the source trim and grid offset.",
+      "silentQ": "A track or clip is silent.",
+      "silentA": "Check the track's Mute and Solo buttons, the track volume, and the clip's Gain. If every track is muted, song export is disabled.",
+      "libraryQ": "My saved loops are missing in a new project.",
+      "libraryA": "The Loops shelf is stored inside each .loopi project. Save and reopen that project to see its loops; they are not shared with new projects.",
+      "missingQ": "A source is missing when I open a project.",
+      "clickQ": "I can hear clicks at loop boundaries.",
+      "clickA": "Use a whole-bar loop and check the tempo and grid first. When exporting, add a small Edge fade; playback and song export use 2 ms clip-edge fades by default.",
+      "formatsQ": "Which audio files can I import?",
+      "formatsA": "WAV, MP3, FLAC, OGG/OGA, Opus, M4A/AAC, and WebM audio. Other files are ignored with a message."
     }
   },
   "transientSlice": {
@@ -628,5 +694,67 @@
     "detectHint": "Analyze “{name}” for its off-beat eighth placement.",
     "selectSourceHint": "Select a source to detect its swing.",
     "aria": "Groove: {meter}, swing {swing}%"
+  },
+  "tags": {
+    "title": "Loop tags",
+    "loopLabel": "Tags for “{name}”",
+    "inputLabel": "Loop tags",
+    "placeholder": "drums, hook, 4-bar",
+    "hint": "Separate tags with commas. Up to {count} tags.",
+    "emptyPreview": "No tags yet. Tags make loops easier to search and filter."
+  },
+  "commandPalette": {
+    "title": "Command palette",
+    "placeholder": "Search commands, views, and demos…",
+    "results": "Commands",
+    "noResults": "No matching commands.",
+    "navigate": "Navigate",
+    "select": "Select",
+    "openProject": "Open project…",
+    "switchLoop": "Switch to Loop Lab",
+    "switchArrange": "Switch to Arrangement",
+    "openGuide": "Open the user guide",
+    "openShortcuts": "Open keyboard shortcuts",
+    "openDemo": "Open demo: {name}"
+  },
+  "tour": {
+    "open": "Welcome tour",
+    "demosTitle": "Try a built-in demo",
+    "demosIntro": "Open a complete project with loops, clips, markers, favorites, and tags already in place.",
+    "demoMeta": "{bpm} BPM · {meter} · {loops} loops",
+    "demoNeonRoute": "A bright 120 BPM groove with layered drums, hats, and a melody.",
+    "demoSlowOrbit": "A 90 BPM breakbeat with a synced melody and a gentle swing grid.",
+    "demoFallbackDescription": "A ready-made project to explore Loopi.",
+    "step": "Step {current} of {total}",
+    "skip": "Skip tour",
+    "back": "Back",
+    "next": "Next",
+    "finish": "Finish",
+    "steps": {
+      "welcome": {
+        "title": "Welcome to Loopi",
+        "body": "Loopi turns rhythmic audio into clean, bar-aligned loops and layers them into a song. Take a quick look around, then import audio or open a demo."
+      },
+      "library": {
+        "title": "Your library",
+        "body": "Sources and loops live here. Saved loops show waveform thumbnails, favorites, tags, and BPM/bar filters. Right-click a card for actions."
+      },
+      "workspace": {
+        "title": "Loop Lab",
+        "body": "Trim the source work range, find the first beat, slice to bars, preview on repeat, and save loops. The loop-start assistant and transient slicing are here too."
+      },
+      "groove": {
+        "title": "Meter and swing",
+        "body": "Open Groove to choose 4/4, 3/4, or 6/8 and set or detect the swing grid. Key detection and source trim live in the tempo popover."
+      },
+      "views": {
+        "title": "Loop Lab and Arrangement",
+        "body": "Switch to Arrangement to layer loops on tracks. Right-click a clip to duplicate, copy, cut, or delete it."
+      },
+      "actions": {
+        "title": "Commands and demos",
+        "body": "Press Ctrl+K for the command palette. The project menu opens demos, the guide, this tour, and project commands. Built-in demos open with audio ready to play."
+      }
+    }
   }
 }

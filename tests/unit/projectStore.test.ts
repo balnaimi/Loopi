@@ -54,6 +54,21 @@ describe('batch clip and marker actions', () => {
     project.addLoop({ id: 'loop_1', name: 'Loop', sourceId: 'source_1', start: 0, end: 2 });
   });
 
+  it('stores loop favorites and tags with undo support', () => {
+    const project = useProjectStore.getState();
+    project.setLoopFavorite('loop_1', true);
+    project.setLoopTags('loop_1', ['  #drums ', 'hook', 'DRUMS', '', 'a'.repeat(30)]);
+    let stored = useProjectStore.getState().loops[0];
+    expect(stored?.favorite).toBe(true);
+    expect(stored?.tags).toEqual(['drums', 'hook', 'a'.repeat(24)]);
+    useProjectStore.getState().undo();
+    stored = useProjectStore.getState().loops[0];
+    expect(stored?.tags).toBeUndefined();
+    expect(stored?.favorite).toBe(true);
+    useProjectStore.getState().undo();
+    expect(useProjectStore.getState().loops[0]?.favorite).toBeUndefined();
+  });
+
   it('adds, updates, and removes clips as single undo steps', () => {
     const project = useProjectStore.getState();
     const track = project.tracks[0]!;

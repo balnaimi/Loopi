@@ -1,0 +1,30 @@
+{
+  "demos": [
+    {
+      "id": "neon-route",
+      "file": "neon-route.loopi",
+      "name": "Neon Route",
+      "descriptionKey": "tour.demoNeonRoute",
+      "bpm": 120,
+      "timeSignature": "4/4",
+      "swing": 0,
+      "sourceCount": 2,
+      "loopCount": 3,
+      "clipCount": 3,
+      "favoriteCount": 2
+    },
+    {
+      "id": "slow-orbit",
+      "file": "slow-orbit.loopi",
+      "name": "Slow Orbit",
+      "descriptionKey": "tour.demoSlowOrbit",
+      "bpm": 90,
+      "timeSignature": "4/4",
+      "swing": 30,
+      "sourceCount": 2,
+      "loopCount": 3,
+      "clipCount": 3,
+      "favoriteCount": 1
+    }
+  ]
+}

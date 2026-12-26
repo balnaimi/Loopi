@@ -36,6 +36,36 @@ describe('project file', () => {
     expect(parsed.markers).toEqual(project.markers);
   });
 
+  it('round trips loop favorites and tags', () => {
+    const project = createDefaultProject();
+    project.sources = [sourceFixture()];
+    project.loops = [
+      {
+        id: 'loop_1',
+        name: 'Favourite',
+        sourceId: 'source_1',
+        start: 0,
+        end: 2,
+        favorite: true,
+        tags: ['drums', 'hook'],
+      },
+    ];
+    const parsed = parseProjectFile(JSON.stringify(buildProjectFile(project)));
+    expect(parsed.loops[0]?.favorite).toBe(true);
+    expect(parsed.loops[0]?.tags).toEqual(['drums', 'hook']);
+  });
+
+  it('opens version 3 project files with untagged loops and 4/4 defaults', () => {
+    const project = createDefaultProject();
+    project.sources = [sourceFixture()];
+    project.loops = [{ id: 'loop_1', name: 'Loop', sourceId: 'source_1', start: 0, end: 2 }];
+    const raw = buildProjectFile(project) as unknown as Record<string, unknown>;
+    raw.version = 3;
+    const parsed = parseProjectFile(JSON.stringify(raw));
+    expect(parsed.loops[0]?.favorite).toBeUndefined();
+    expect(parsed.loops[0]?.tags).toBeUndefined();
+  });
+
   it('round trips meter, swing, and a source trim window', () => {
     const project = createDefaultProject();
     project.timeSignature = '6/8';

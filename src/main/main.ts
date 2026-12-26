@@ -8,6 +8,7 @@ import {
 } from '../shared/constants';
 import type {
   AudioOpenResult,
+  DemoProjectSummary,
   DirectoryDialogArgs,
   FileDialogArgs,
   LoadedLocale,
@@ -34,6 +35,57 @@ function localesDirectory(): string {
     return packagedLocales;
   }
   return path.join(app.getAppPath(), 'locales');
+}
+
+function demosDirectory(): string {
+  const packagedDemos = path.join(process.resourcesPath, 'demos');
+  if (app.isPackaged && existsSync(packagedDemos)) {
+    return packagedDemos;
+  }
+  return path.join(app.getAppPath(), 'resources', 'demos');
+}
+
+async function listDemoProjects(): Promise<DemoProjectSummary[]> {
+  const directory = demosDirectory();
+  try {
+    const raw = JSON.parse(
+      await fs.readFile(path.join(directory, 'index.json'), 'utf8'),
+    ) as { demos?: unknown };
+    if (!Array.isArray(raw.demos)) return [];
+    const demos: DemoProjectSummary[] = [];
+    for (const item of raw.demos) {
+      if (!item || typeof item !== 'object') continue;
+      const entry = item as Record<string, unknown>;
+      const file = typeof entry.file === 'string' ? path.basename(entry.file) : '';
+      if (!file.endsWith(`.${PROJECT_FILE_EXTENSION}`)) continue;
+      const filePath = path.join(directory, file);
+      if (!existsSync(filePath)) continue;
+      const timeSignature =
+        entry.timeSignature === '3/4' || entry.timeSignature === '6/8'
+          ? entry.timeSignature
+          : '4/4';
+      const number = (value: unknown, fallback: number): number =>
+        typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+      const text = (value: unknown, fallback: string): string =>
+        typeof value === 'string' && value.length > 0 ? value : fallback;
+      demos.push({
+        id: text(entry.id, file.slice(0, -`.${PROJECT_FILE_EXTENSION}`.length)),
+        name: text(entry.name, 'Loopi demo'),
+        path: filePath,
+        bpm: number(entry.bpm, 120),
+        timeSignature,
+        swing: number(entry.swing, 0),
+        sourceCount: Math.max(0, Math.round(number(entry.sourceCount, 0))),
+        loopCount: Math.max(0, Math.round(number(entry.loopCount, 0))),
+        clipCount: Math.max(0, Math.round(number(entry.clipCount, 0))),
+        favoriteCount: Math.max(0, Math.round(number(entry.favoriteCount, 0))),
+        descriptionKey: text(entry.descriptionKey, 'tour.demoFallbackDescription'),
+      });
+    }
+    return demos;
+  } catch {
+    return [];
+  }
 }
 
 function iconPath(): string {
@@ -305,6 +357,7 @@ function registerIpc(): void {
   });
 
   ipcMain.handle('i18n:load', async (): Promise<LoadedLocale[]> => loadLocalesFromDisk());
+  ipcMain.handle('app:list-demos', async (): Promise<DemoProjectSummary[]> => listDemoProjects());
 
   ipcMain.handle('app:get-version', async (): Promise<string> => app.getVersion());
 

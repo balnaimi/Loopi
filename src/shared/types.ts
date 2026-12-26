@@ -27,6 +27,8 @@ export interface Loop {
   sourceId: string;
   start: number;
   end: number;
+  favorite?: boolean;
+  tags?: string[];
 }
 
 export interface Track {
@@ -121,6 +123,20 @@ export interface SaveDialogArgs extends FileDialogArgs {
   purpose?: 'project' | 'audio';
 }
 
+export interface DemoProjectSummary {
+  id: string;
+  name: string;
+  path: string;
+  bpm: number;
+  timeSignature: TimeSignature;
+  swing: number;
+  sourceCount: number;
+  loopCount: number;
+  clipCount: number;
+  favoriteCount: number;
+  descriptionKey: string;
+}
+
 export interface LoopiApi {
   openAudioDialog(args: FileDialogArgs): Promise<AudioOpenResult>;
   openProjectDialog(args: FileDialogArgs): Promise<SinglePathResult>;
@@ -132,6 +148,7 @@ export interface LoopiApi {
   fileExists(path: string): Promise<boolean>;
   showItemInFolder(path: string): Promise<void>;
   loadLocales(): Promise<LoadedLocale[]>;
+  listDemoProjects(): Promise<DemoProjectSummary[]>;
   onCloseRequested(callback: () => void): () => void;
   confirmClose(): void;
   getPathForFile(file: File): string;

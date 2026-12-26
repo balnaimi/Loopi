@@ -1,14 +1,36 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { LoaderCircle, Upload } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BookOpen,
+  Compass,
+  FilePlus2,
+  FolderOpen,
+  Keyboard,
+  LayoutGrid,
+  LoaderCircle,
+  Music2,
+  Package,
+  Play,
+  Save,
+  SaveAll,
+  Undo2,
+  Redo2,
+  Upload,
+} from 'lucide-react';
 import { Arrangement } from '@/components/Arrangement';
+import {
+  CommandPalette,
+  type CommandPaletteItem,
+} from '@/components/CommandPalette';
 import { LoopLab } from '@/components/LoopLab';
 import { MissingSourcesDialog } from '@/components/MissingSourcesDialog';
 import { RecoveryDialog } from '@/components/RecoveryDialog';
 import { Sidebar } from '@/components/Sidebar';
+import { TagEditorDialog } from '@/components/TagEditorDialog';
 import { ToastHost } from '@/components/ToastHost';
 import { TopBar } from '@/components/TopBar';
 import { UserGuideDialog, type GuideChapter } from '@/components/UserGuideDialog';
 import { UnsavedDialog } from '@/components/UnsavedDialog';
+import { WelcomeTour } from '@/components/WelcomeTour';
 import {
   copySelectedClips,
   cutSelectedClips,
@@ -28,11 +50,14 @@ import {
   newProject,
   openProject,
   openProjectAtPath,
+  openDemoProjectAtPath,
   restoreAutosave,
+  savePortableProjectCopy,
   saveProject,
 } from '@/actions/projectActions';
 import { stopPlayback, toggleLoopPlayback, toggleSongPlayback } from '@/actions/playback';
 import { useI18n } from '@/i18n/I18nProvider';
+import type { DemoProjectSummary } from '@shared/types';
 import { useProjectStore } from '@/store/projectStore';
 import { useTransportStore } from '@/store/transportStore';
 import { useUiStore } from '@/store/uiStore';
@@ -41,7 +66,8 @@ type PendingIntent =
   | { kind: 'new' }
   | { kind: 'open' }
   | { kind: 'close' }
-  | { kind: 'open-recent'; path: string };
+  | { kind: 'open-recent'; path: string }
+  | { kind: 'demo'; path: string };
 
 function cleanupSelections(): void {
   const project = useProjectStore.getState();
@@ -113,6 +139,8 @@ export default function App() {
   const busy = useUiStore((state) => state.busy);
   const projectName = useProjectStore((state) => state.name);
   const dirty = useProjectStore((state) => state.dirty);
+  const canUndo = useProjectStore((state) => state.past.length > 0);
+  const canRedo = useProjectStore((state) => state.future.length > 0);
   const playingMode = useTransportStore((state) => state.playingMode);
   const [pendingIntent, setPendingIntent] = useState<PendingIntent | null>(null);
   const [guardSaving, setGuardSaving] = useState(false);
@@ -120,6 +148,15 @@ export default function App() {
   const [recoveryRecord, setRecoveryRecord] = useState<AutosaveRecord | null>(null);
   const [recoveryBusy, setRecoveryBusy] = useState(false);
   const [fileDropActive, setFileDropActive] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [tagEditorLoopId, setTagEditorLoopId] = useState<string | null>(null);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [demoProjects, setDemoProjects] = useState<DemoProjectSummary[]>([]);
+  const tagEditorLoop = useProjectStore((state) =>
+    tagEditorLoopId
+      ? state.loops.find((loop) => loop.id === tagEditorLoopId) ?? null
+      : null,
+  );
   const dragDepth = useRef(0);
 
   const executeIntent = useCallback((intent: PendingIntent) => {
@@ -129,9 +166,16 @@ export default function App() {
       void openProject();
     } else if (intent.kind === 'open-recent') {
       void openProjectAtPath(intent.path);
+    } else if (intent.kind === 'demo') {
+      void openDemoProjectAtPath(intent.path);
     } else {
       newProject();
     }
+  }, []);
+
+  const closeTour = useCallback(() => {
+    useUiStore.getState().setTourSeen(true);
+    setTourOpen(false);
   }, []);
 
   const requestGuarded = useCallback(
@@ -148,6 +192,9 @@ export default function App() {
   useEffect(() => {
     const record = readAutosave();
     if (record) setRecoveryRecord(record);
+    if (!record && !useUiStore.getState().tourSeen) {
+      setTourOpen(true);
+    }
 
     let timer: number | null = null;
     const unsubscribe = useProjectStore.subscribe((state) => {
@@ -174,6 +221,27 @@ export default function App() {
       window.removeEventListener('beforeunload', onBeforeUnload);
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    window.loopi
+      .listDemoProjects()
+      .then((demos) => {
+        if (active) setDemoProjects(demos);
+      })
+      .catch(() => {
+        if (active) setDemoProjects([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (tagEditorLoopId && !tagEditorLoop) {
+      setTagEditorLoopId(null);
+    }
+  }, [tagEditorLoopId, tagEditorLoop]);
 
   // Stop any playback when the project's audio content changes, and repair
   // selections that point at removed sources, loops, clips, or tracks.
@@ -238,7 +306,11 @@ export default function App() {
           tag === 'TEXTAREA' ||
           tag === 'SELECT' ||
           target?.isContentEditable === true);
-      if (document.querySelector('.dropdown-menu, .source-settings-popover')) {
+      if (
+        document.querySelector(
+          '.dropdown-menu, .source-settings-popover, .library-filter-popover, .context-menu',
+        )
+      ) {
         return;
       }
       const modifier = event.ctrlKey || event.metaKey;
@@ -259,6 +331,11 @@ export default function App() {
         if (key === 'n') {
           event.preventDefault();
           requestGuarded({ kind: 'new' });
+          return;
+        }
+        if (key === 'k') {
+          event.preventDefault();
+          setCommandPaletteOpen(true);
           return;
         }
         if (typing) return;
@@ -397,6 +474,137 @@ export default function App() {
     };
   }, []);
 
+  const commands = useMemo<CommandPaletteItem[]>(() => {
+    const items: CommandPaletteItem[] = [
+      {
+        id: 'import',
+        title: t('topbar.importAudio'),
+        keywords: 'import audio file',
+        icon: <Upload size={16} />,
+        onSelect: () => {
+          void importAudioWithDialog();
+        },
+      },
+      {
+        id: 'new',
+        title: t('topbar.newProject'),
+        keywords: 'new project',
+        icon: <FilePlus2 size={16} />,
+        shortcut: 'Ctrl+N',
+        onSelect: () => requestGuarded({ kind: 'new' }),
+      },
+      {
+        id: 'open',
+        title: t('commandPalette.openProject'),
+        keywords: 'open project file',
+        icon: <FolderOpen size={16} />,
+        shortcut: 'Ctrl+O',
+        onSelect: () => requestGuarded({ kind: 'open' }),
+      },
+      {
+        id: 'save',
+        title: t('topbar.save'),
+        keywords: 'save project',
+        icon: <Save size={16} />,
+        shortcut: 'Ctrl+S',
+        onSelect: () => {
+          void saveProject(false);
+        },
+      },
+      {
+        id: 'save-as',
+        title: t('topbar.saveAs'),
+        keywords: 'save project as',
+        icon: <SaveAll size={16} />,
+        shortcut: 'Ctrl+Shift+S',
+        onSelect: () => {
+          void saveProject(true);
+        },
+      },
+      {
+        id: 'save-portable',
+        title: t('topbar.savePortable'),
+        keywords: 'save portable copy embed audio',
+        icon: <Package size={16} />,
+        onSelect: () => {
+          void savePortableProjectCopy();
+        },
+      },
+      {
+        id: 'view-loop',
+        title: t('commandPalette.switchLoop'),
+        keywords: 'loop lab view workspace',
+        icon: <Music2 size={16} />,
+        onSelect: () => {
+          useTransportStore.getState().stopAll();
+          const ui = useUiStore.getState();
+          ui.setView('loop');
+          ui.setSidebarTab('sources');
+        },
+      },
+      {
+        id: 'view-arrange',
+        title: t('commandPalette.switchArrange'),
+        keywords: 'arrangement timeline mix view',
+        icon: <LayoutGrid size={16} />,
+        onSelect: () => {
+          useTransportStore.getState().stopAll();
+          const ui = useUiStore.getState();
+          ui.setView('arrange');
+          ui.setSidebarTab('loops');
+        },
+      },
+      {
+        id: 'tour',
+        title: t('tour.open'),
+        keywords: 'welcome tour onboarding help',
+        icon: <Compass size={16} />,
+        onSelect: () => setTourOpen(true),
+      },
+      {
+        id: 'guide',
+        title: t('commandPalette.openGuide'),
+        keywords: 'user guide help manual',
+        icon: <BookOpen size={16} />,
+        shortcut: 'F1',
+        onSelect: () => setGuideChapter('quickStart'),
+      },
+      {
+        id: 'shortcuts',
+        title: t('commandPalette.openShortcuts'),
+        keywords: 'keyboard shortcuts keys',
+        icon: <Keyboard size={16} />,
+        onSelect: () => setGuideChapter('shortcuts'),
+      },
+      ...demoProjects.map((demo) => ({
+        id: `demo-${demo.id}`,
+        title: t('commandPalette.openDemo', { name: demo.name }),
+        keywords: `demo example built-in ${demo.name}`,
+        icon: <Play size={16} />,
+        onSelect: () => requestGuarded({ kind: 'demo', path: demo.path }),
+      })),
+      {
+        id: 'undo',
+        title: t('topbar.undo'),
+        keywords: 'undo history',
+        icon: <Undo2 size={16} />,
+        shortcut: 'Ctrl+Z',
+        disabled: !canUndo,
+        onSelect: () => useProjectStore.getState().undo(),
+      },
+      {
+        id: 'redo',
+        title: t('topbar.redo'),
+        keywords: 'redo history',
+        icon: <Redo2 size={16} />,
+        shortcut: 'Ctrl+Y',
+        disabled: !canRedo,
+        onSelect: () => useProjectStore.getState().redo(),
+      },
+    ];
+    return items;
+  }, [canRedo, canUndo, demoProjects, requestGuarded, t]);
+
   const handleGuardSave = async () => {
     if (!pendingIntent) return;
     const intent = pendingIntent;
@@ -442,13 +650,22 @@ export default function App() {
           void importAudioWithDialog();
         }}
         onShowGuide={(chapter) => setGuideChapter(chapter)}
+        onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+        onOpenTour={() => setTourOpen(true)}
       />
 
       <div className="app-body">
-        <Sidebar />
-        <main className="workspace-host">
+        <Sidebar onEditLoopTags={setTagEditorLoopId} />
+        <main className="workspace-host" data-tour="workspace">
           {view === 'loop' ? (
-            <LoopLab onOpenGuide={() => setGuideChapter('quickStart')} />
+            <LoopLab
+              onOpenGuide={() => setGuideChapter('quickStart')}
+              onOpenTour={() => setTourOpen(true)}
+              demos={demoProjects}
+              onOpenDemo={(demo) =>
+                requestGuarded({ kind: 'demo', path: demo.path })
+              }
+            />
           ) : (
             <Arrangement />
           )}
@@ -502,6 +719,20 @@ export default function App() {
         open={guideChapter !== null}
         initialChapter={guideChapter ?? 'quickStart'}
         onClose={() => setGuideChapter(null)}
+      />
+
+      <TagEditorDialog
+        open={tagEditorLoopId !== null}
+        loop={tagEditorLoop}
+        onClose={() => setTagEditorLoopId(null)}
+      />
+
+      <WelcomeTour open={tourOpen} onClose={closeTour} />
+
+      <CommandPalette
+        open={commandPaletteOpen}
+        items={commands}
+        onClose={() => setCommandPaletteOpen(false)}
       />
 
       <ToastHost />

@@ -16,6 +16,7 @@ import {
   MAX_SWING,
   parseTimeSignature,
 } from './meter';
+import { normalizeTags } from './tags';
 import type {
   Clip,
   Loop,
@@ -116,12 +117,15 @@ function parseLoops(value: unknown, sourceById: Map<string, Source>): Loop[] {
     const end = clamp(asNumber(raw.end, 0), 0, source.duration);
     if (end - start < MIN_LOOP_SECONDS) continue;
     seen.add(id);
+    const tags = normalizeTags(Array.isArray(raw.tags) ? raw.tags : []);
     loops.push({
       id,
       name: asString(raw.name, 'Loop'),
       sourceId,
       start,
       end,
+      favorite: raw.favorite === true ? true : undefined,
+      tags: tags.length > 0 ? tags : undefined,
     });
   }
   return loops;
@@ -249,6 +253,7 @@ export function parseProjectFile(text: string): ProjectData {
   if (
     root.version !== 1 &&
     root.version !== 2 &&
+    root.version !== 3 &&
     root.version !== PROJECT_FILE_VERSION
   ) {
     throw new Error('This project uses an unsupported format version.');

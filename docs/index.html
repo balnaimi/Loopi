@@ -85,7 +85,7 @@
           <div class="hero-actions">
             <a
               class="button button-primary"
-              href="https://github.com/balnaimi/Loopi/releases/download/v1.8.0/Loopi-1.8.0-x86_64.AppImage"
+              href="https://github.com/balnaimi/Loopi/releases/download/v1.9.0/Loopi-1.9.0-x86_64.AppImage"
             >
               <span data-i18n="hero.download">Download for Linux</span>
             </a>
@@ -94,9 +94,9 @@
             </a>
           </div>
           <ul class="meta-list">
-            <li><bdi>v1.8.0</bdi></li>
+            <li><bdi>v1.9.0</bdi></li>
             <li><bdi>x86_64</bdi> <span data-i18n="hero.appImage">AppImage</span></li>
-            <li><bdi>121 MB</bdi></li>
+            <li><bdi>125 MB</bdi></li>
             <li><span data-i18n="hero.offline">Offline</span></li>
             <li><span data-i18n="hero.license">MIT license</span></li>
           </ul>
@@ -216,6 +216,41 @@
           </article>
           <article class="feature-card">
             <span class="feature-number" aria-hidden="true">08</span>
+            <h3 data-i18n="features.groove.title">Meters, swing, and the click</h3>
+            <p data-i18n="features.groove.body">
+              Choose 4/4, 3/4, or 6/8 and let bar lengths, loop slicing, snapping, markers,
+              export labels, and the metronome follow. A 0–100% swing grid can be detected from
+              the selected source; it shifts the editing grid and click without warping loop audio.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-number" aria-hidden="true">09</span>
+            <h3 data-i18n="features.key.title">Key detection and source trim</h3>
+            <p data-i18n="features.key.body">
+              Sources receive a major/minor key estimate on import and can be edited or
+              re-detected. A non-destructive trim window limits new waveform selections, default
+              loops, Auto-slice, and the loop-start assistant.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-number" aria-hidden="true">10</span>
+            <h3 data-i18n="features.organize.title">A library that stays findable</h3>
+            <p data-i18n="features.organize.body">
+              Saved loops show waveform thumbnails, favorite stars, and tags. Search matches tags,
+              and filter by favorites, tag, BPM, or bar count. Right-click a loop for favorite,
+              tag, rename, and delete actions.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-number" aria-hidden="true">11</span>
+            <h3 data-i18n="features.power.title">Commands, demos, and a guided start</h3>
+            <p data-i18n="features.power.body">
+              Press Ctrl+K for the command palette, right-click clips for duplicate/copy/cut/delete,
+              open bundled demo projects with embedded audio, and take the welcome tour on first run.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-number" aria-hidden="true">12</span>
             <h3 data-i18n="features.guide.title">A guide inside the app</h3>
             <p data-i18n="features.guide.body">
               An eight-chapter user guide in English and Arabic, available from the top bar,
@@ -361,6 +396,70 @@
           </figure>
           <figure class="shot-card">
             <img
+              src="screenshots/loop-library.png"
+              width="1628"
+              height="993"
+              loading="lazy"
+              alt="Loop library with waveform thumbnails, favorite stars, tags, and BPM and bar filters"
+              data-i18n-alt="screenshots.library.alt"
+            />
+            <figcaption>
+              <strong data-i18n="screenshots.library.title">Loop library</strong>
+              <span data-i18n="screenshots.library.body">
+                Waveform thumbnails, favorite stars, tags, and BPM/bar filters keep loops findable.
+              </span>
+            </figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img
+              src="screenshots/command-palette.png"
+              width="1628"
+              height="993"
+              loading="lazy"
+              alt="Command palette searching for demo projects"
+              data-i18n-alt="screenshots.commands.alt"
+            />
+            <figcaption>
+              <strong data-i18n="screenshots.commands.title">Command palette</strong>
+              <span data-i18n="screenshots.commands.body">
+                Press Ctrl+K to search commands, views, demos, and help.
+              </span>
+            </figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img
+              src="screenshots/welcome.png"
+              width="1628"
+              height="993"
+              loading="lazy"
+              alt="Loopi welcome screen with two built-in demo projects and a welcome tour button"
+              data-i18n-alt="screenshots.welcome.alt"
+            />
+            <figcaption>
+              <strong data-i18n="screenshots.welcome.title">Welcome screen</strong>
+              <span data-i18n="screenshots.welcome.body">
+                Start from a built-in demo, import your own audio, or take the guided tour.
+              </span>
+            </figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img
+              src="screenshots/welcome-tour.png"
+              width="1628"
+              height="993"
+              loading="lazy"
+              alt="Welcome tour highlighting the library while the onboarding screen is dimmed"
+              data-i18n-alt="screenshots.tour.alt"
+            />
+            <figcaption>
+              <strong data-i18n="screenshots.tour.title">Welcome tour</strong>
+              <span data-i18n="screenshots.tour.body">
+                A first-run tour points out the library, workspace, Groove, views, and commands.
+              </span>
+            </figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img
               src="screenshots/arrangement-arabic.png"
               width="1628"
               height="993"
@@ -384,11 +483,12 @@
           <h2 id="guide-title" data-i18n="guide.title">A complete guide inside the app.</h2>
           <p data-i18n="guide.lead">
             Open the User guide from the top bar, the welcome screen, or with F1. The guide has
-            eight chapters and follows the selected language.
+            eight chapters and follows the selected language. A guided welcome tour is also available
+            from the welcome screen and project menu.
           </p>
           <ul class="check-list">
             <li data-i18n="guide.point1">
-              Quick start, tempo, meter and swing, key detection, slicing, Auto-slice, and source trim.
+              Quick start, tempo, meter and swing, key detection, slicing, Auto-slice, source trim, favorites, tags, and filters.
             </li>
             <li data-i18n="guide.point2">
               Arrangement, preview, export, project files, shortcuts, and troubleshooting.
@@ -461,24 +561,24 @@
             <div class="hero-actions">
               <a
                 class="button button-primary"
-                href="https://github.com/balnaimi/Loopi/releases/download/v1.8.0/Loopi-1.8.0-x86_64.AppImage"
+                href="https://github.com/balnaimi/Loopi/releases/download/v1.9.0/Loopi-1.9.0-x86_64.AppImage"
               >
                 <span data-i18n="download.appImage">Download AppImage</span>
               </a>
               <a
                 class="button button-ghost"
-                href="https://github.com/balnaimi/Loopi/releases/download/v1.8.0/Loopi-1.8.0-x86_64.AppImage.sha256"
+                href="https://github.com/balnaimi/Loopi/releases/download/v1.9.0/Loopi-1.9.0-x86_64.AppImage.sha256"
               >
                 <span data-i18n="download.checksum">SHA-256</span>
               </a>
-              <a class="button button-ghost" href="https://github.com/balnaimi/Loopi/releases/tag/v1.8.0">
+              <a class="button button-ghost" href="https://github.com/balnaimi/Loopi/releases/tag/v1.9.0">
                 <span data-i18n="download.notes">Release notes</span>
               </a>
             </div>
             <dl class="download-meta">
               <div>
                 <dt data-i18n="download.version">Version</dt>
-                <dd><bdi>1.8.0</bdi></dd>
+                <dd><bdi>1.9.0</bdi></dd>
               </div>
               <div>
                 <dt data-i18n="download.platform">Platform</dt>
@@ -486,7 +586,7 @@
               </div>
               <div>
                 <dt data-i18n="download.size">Size</dt>
-                <dd><bdi>121 MB</bdi></dd>
+                <dd><bdi>125 MB</bdi></dd>
               </div>
               <div>
                 <dt data-i18n="download.license">License</dt>
@@ -499,10 +599,10 @@
               <span data-i18n="download.runLabel">Run in a terminal</span>
               <span class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></span>
             </div>
-            <pre dir="ltr"><code>chmod +x Loopi-1.8.0-x86_64.AppImage
-./Loopi-1.8.0-x86_64.AppImage</code></pre>
+            <pre dir="ltr"><code>chmod +x Loopi-1.9.0-x86_64.AppImage
+./Loopi-1.9.0-x86_64.AppImage</code></pre>
             <p class="terminal-note" data-i18n="download.fuseLabel">If FUSE 2 is unavailable:</p>
-            <pre dir="ltr"><code>APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.8.0-x86_64.AppImage</code></pre>
+            <pre dir="ltr"><code>APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.9.0-x86_64.AppImage</code></pre>
             <h3 data-i18n="download.requirementsTitle">Requirements</h3>
             <ul class="requirements">
               <li data-i18n="download.requirement1">Linux x86_64</li>

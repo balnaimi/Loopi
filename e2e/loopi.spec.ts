@@ -856,6 +856,94 @@ test.describe('Loopi desktop workflows', () => {
     await expect(page.getByRole('button', { name: 'Full file', exact: true })).toBeVisible();
   });
 
+  test('organizes the loop library with thumbnails, favorites, tags, and filters', async ({ desktop }) => {
+    const { page } = desktop;
+    await importFixtures(
+      desktop,
+      [
+        'drums_120bpm_4bars.wav',
+        'melody_120bpm_2bars.wav',
+        'percussion_100bpm_4bars.wav',
+        'breakbeat_90bpm_4bars.wav',
+      ],
+      4,
+    );
+    await saveLoop(page);
+    for (const name of [
+      'melody_120bpm_2bars.wav',
+      'percussion_100bpm_4bars.wav',
+      'breakbeat_90bpm_4bars.wav',
+    ]) {
+      await selectSource(page, name);
+      await saveLoop(page);
+    }
+
+    await page.locator('.sidebar-tab').filter({ hasText: 'Loops' }).click();
+    await expect(page.locator('.loop-card')).toHaveCount(4);
+    await expect(page.locator('.loop-card .loop-waveform path')).toHaveCount(4);
+
+    const drumsCard = page.locator('.loop-card').filter({ hasText: 'drums_120bpm_4bars' });
+    await drumsCard.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Add to favorites', exact: true }).click();
+    await expect(
+      drumsCard.getByRole('button', { name: 'Remove from favorites', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await drumsCard.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /^Edit tags/ }).click();
+    await page.getByRole('textbox', { name: 'Loop tags', exact: true }).fill('stick, groove');
+    await page.locator('.modal').getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(drumsCard).toContainText('#stick');
+    await expect(drumsCard).toContainText('#groove');
+
+    const melodyCard = page.locator('.loop-card').filter({ hasText: 'melody_120bpm_2bars' });
+    await melodyCard.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Add to favorites', exact: true }).click();
+    await melodyCard.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /^Edit tags/ }).click();
+    await page.getByRole('textbox', { name: 'Loop tags', exact: true }).fill('hook, melody');
+    await page.locator('.modal').getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(melodyCard).toContainText('#hook');
+
+    await page.getByRole('button', { name: 'Filter loops', exact: true }).click();
+    const filter = page.locator('.library-filter-popover');
+    await filter.getByLabel('Tag', { exact: true }).selectOption('stick');
+    await expect(page.locator('.loop-card')).toHaveCount(1);
+    await expect(page.locator('.library-filter-footer')).toContainText('1 of 4 loops');
+    await filter.getByRole('button', { name: 'Clear filters', exact: true }).click();
+    await filter.getByLabel('Min BPM', { exact: true }).fill('110');
+    await filter.getByLabel('Max BPM', { exact: true }).fill('200');
+    await filter.getByLabel('Min bars', { exact: true }).fill('3');
+    await expect(page.locator('.loop-card')).toHaveCount(1);
+    await expect(page.locator('.loop-card')).toContainText('drums_120bpm_4bars');
+    await filter.getByRole('button', { name: 'Clear filters', exact: true }).click();
+    await expect(page.locator('.loop-card')).toHaveCount(4);
+    await page.keyboard.press('Escape');
+    await expect(filter).toHaveCount(0);
+
+    const favoritesChip = page.getByRole('button', { name: 'Favorites', exact: true });
+    await favoritesChip.click();
+    await expect(favoritesChip).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.loop-card')).toHaveCount(2);
+    await favoritesChip.click();
+    await expect(page.locator('.loop-card')).toHaveCount(4);
+
+    await page.getByLabel('Search sources, loops, and tags', { exact: true }).fill('hook');
+    await expect(page.locator('.loop-card')).toHaveCount(1);
+    await expect(page.locator('.loop-card')).toContainText('melody_120bpm_2bars');
+    await page.getByLabel('Search sources, loops, and tags', { exact: true }).fill('');
+
+    await page.locator('.sidebar-tab').filter({ hasText: 'Sources' }).click();
+    await page
+      .locator('.source-card')
+      .filter({ hasText: 'drums_120bpm_4bars' })
+      .click({ button: 'right' });
+    await expect(
+      page.getByRole('menuitem', { name: 'Open source in Loop Lab', exact: true }),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.context-menu')).toHaveCount(0);
+  });
+
   test('saves a portable copy and reopens it from recent projects', async ({ desktop }) => {
     const { page, app, baseDir } = desktop;
     const tempSource = path.join(baseDir, 'portable-source.wav');
@@ -1100,5 +1188,63 @@ test.describe('Loopi desktop workflows', () => {
       'drums_120bpm_4bars_120bpm_1.wav',
       'melody_120bpm_2bars_120bpm_2.wav',
     ]);
+  });
+});
+
+test.describe('First-run welcome', () => {
+  test.use({ dismissWelcomeTour: false });
+
+  test('tours the app, opens demos, and switches views from the command palette', async ({ desktop }) => {
+    const { page } = desktop;
+    const tour = page.locator('.tour-layer');
+    await expect(tour).toBeVisible();
+    await expect(page.locator('.tour-count')).toHaveText('Step 1 of 6');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.tour-card h2')).toHaveText('Your library');
+    await expect(page.locator('.tour-spotlight')).toBeVisible();
+    for (let index = 0; index < 4; index += 1) {
+      await page.keyboard.press('ArrowRight');
+    }
+    await expect(page.locator('.tour-card h2')).toHaveText('Commands and demos');
+    await page.getByRole('button', { name: 'Finish', exact: true }).click();
+    await expect(tour).toHaveCount(0);
+    await page.reload();
+    await page.waitForSelector('.app');
+    await expect(page.locator('.tour-layer')).toHaveCount(0);
+    await expect(page.locator('.demo-card')).toHaveCount(2);
+
+    await page.locator('.demo-card').filter({ hasText: 'Neon Route' }).click();
+    await expect(page.locator('#project-name')).toHaveValue('Neon Route');
+    await expect(page.locator('.source-card')).toHaveCount(2, { timeout: 30_000 });
+    await expect(page.locator('.toast-message').filter({ hasText: 'Opened demo' })).toBeVisible();
+    await page.locator('.sidebar-tab').filter({ hasText: 'Loops' }).click();
+    await expect(page.locator('.loop-card')).toHaveCount(3);
+    await expect(page.locator('.loop-card .loop-waveform path')).toHaveCount(3);
+
+    await page.keyboard.press('Control+K');
+    const palette = page.locator('.command-palette');
+    await expect(palette).toBeVisible();
+    await palette
+      .getByLabel('Search commands, views, and demos…', { exact: true })
+      .fill('Slow Orbit');
+    await expect(
+      palette.getByRole('option', { name: 'Open demo: Slow Orbit', exact: true }),
+    ).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.command-palette')).toHaveCount(0);
+    await expect(page.locator('#project-name')).toHaveValue('Slow Orbit');
+    await expect(page.locator('.groove-chip')).toContainText('30%');
+
+    await page.keyboard.press('Control+K');
+    await palette
+      .getByLabel('Search commands, views, and demos…', { exact: true })
+      .fill('Switch to Arrangement');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.arrangement')).toBeVisible();
+    await expect(page.locator('.clip-block')).toHaveCount(3);
+    await page.locator('.clip-block').first().click({ button: 'right' });
+    await expect(page.getByRole('menuitem', { name: /^Duplicate loop/ })).toBeVisible();
+    await page.getByRole('menuitem', { name: /^Duplicate loop/ }).click();
+    await expect(page.locator('.clip-block')).toHaveCount(4);
   });
 });

@@ -50,6 +50,7 @@ interface UiState {
   missingSourceIds: string[];
   relinkDialogOpen: boolean;
   recentProjects: string[];
+  tourSeen: boolean;
   importing: ImportProgress | null;
   busy: BusyState | null;
 
@@ -79,6 +80,7 @@ interface UiState {
   setRelinkDialogOpen: (open: boolean) => void;
   addRecentProject: (path: string) => void;
   removeRecentProject: (path: string) => void;
+  setTourSeen: (seen: boolean) => void;
   setImporting: (progress: ImportProgress | null) => void;
   setBusy: (busy: BusyState | null) => void;
   resetForProject: (
@@ -108,6 +110,7 @@ export const useUiStore = create<UiState>()(
       missingSourceIds: [],
       relinkDialogOpen: false,
       recentProjects: [],
+      tourSeen: false,
       importing: null,
       busy: null,
 
@@ -226,6 +229,7 @@ export const useUiStore = create<UiState>()(
         set((state) => ({
           recentProjects: state.recentProjects.filter((item) => item !== path),
         })),
+      setTourSeen: (tourSeen) => set({ tourSeen }),
       setImporting: (importing) => set({ importing }),
       setBusy: (busy) => set({ busy }),
       resetForProject: (firstSource = null, firstTrackId = null) =>
@@ -256,6 +260,7 @@ export const useUiStore = create<UiState>()(
         loopPreview: state.loopPreview,
         metronome: state.metronome,
         recentProjects: state.recentProjects,
+        tourSeen: state.tourSeen,
       }),
     },
   ),

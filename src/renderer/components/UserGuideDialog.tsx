@@ -75,6 +75,7 @@ const ARRANGE_POINTS = [
   ['guide.arrange.addTitle', 'guide.arrange.addBody'],
   ['guide.arrange.editTitle', 'guide.arrange.editBody'],
   ['guide.arrange.selectTitle', 'guide.arrange.selectBody'],
+  ['guide.arrange.contextTitle', 'guide.arrange.contextBody'],
   ['guide.arrange.markersTitle', 'guide.arrange.markersBody'],
   ['guide.arrange.fadeTitle', 'guide.arrange.fadeBody'],
   ['guide.arrange.mixTitle', 'guide.arrange.mixBody'],
@@ -98,6 +99,7 @@ const PROJECT_POINTS = [
   ['guide.projects.autosaveTitle', 'guide.projects.autosaveBody'],
   ['guide.projects.recentTitle', 'guide.projects.recentBody'],
   ['guide.projects.relinkTitle', 'guide.projects.relinkBody'],
+  ['guide.projects.demosTitle', 'guide.projects.demosBody'],
   ['guide.projects.libraryTitle', 'guide.projects.libraryBody'],
   ['guide.projects.formatsTitle', 'guide.projects.formatsBody'],
 ] as const;
@@ -112,11 +114,14 @@ const FAQ_POINTS = [
   ['guide.faq.formatsQ', 'guide.faq.formatsA'],
   ['guide.faq.swingQ', 'guide.faq.swingA'],
   ['guide.faq.keyQ', 'guide.faq.keyA'],
+  ['guide.faq.commandsQ', 'guide.faq.commandsA'],
+  ['guide.faq.demosQ', 'guide.faq.demosA'],
 ] as const;
 
 const SHORTCUTS = [
   { keys: ['Space'], labelKey: 'help.shortcutPlay' },
   { keys: ['F1'], labelKey: 'help.shortcutGuide' },
+  { keys: ['Ctrl', 'K'], labelKey: 'help.shortcutCommandPalette' },
   { keys: ['Esc'], labelKey: 'help.shortcutEscape' },
   { keys: ['Ctrl', 'O'], labelKey: 'help.shortcutOpenProject' },
   { keys: ['Ctrl', 'S'], labelKey: 'help.shortcutSaveProject' },

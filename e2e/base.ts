@@ -19,8 +19,9 @@ export function fixturePath(name: string): string {
   return path.join(fixturesDir, name);
 }
 
-export const test = base.extend<{ desktop: Desktop }>({
-  desktop: async ({}, use) => {
+export const test = base.extend<{ desktop: Desktop; dismissWelcomeTour: boolean }>({
+  dismissWelcomeTour: [true, { option: true }],
+  desktop: async ({ dismissWelcomeTour }, use) => {
     const baseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'loopi-e2e-'));
     const configDir = path.join(baseDir, 'config');
     const cacheDir = path.join(baseDir, 'cache');
@@ -43,6 +44,14 @@ export const test = base.extend<{ desktop: Desktop }>({
     });
     const page = await app.firstWindow();
     await page.waitForSelector('.app', { timeout: 30_000 });
+    if (dismissWelcomeTour) {
+      const tour = page.locator('.tour-layer');
+      await tour.waitFor({ state: 'visible', timeout: 2_000 }).catch(() => undefined);
+      if ((await tour.count()) > 0) {
+        await tour.getByRole('button', { name: 'Skip tour', exact: true }).click();
+        await tour.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => undefined);
+      }
+    }
     await use({ app, page, baseDir });
 
     try {

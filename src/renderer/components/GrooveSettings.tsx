@@ -99,7 +99,7 @@ export function GrooveSettings() {
   }));
 
   return (
-    <div className="groove-settings" ref={containerRef}>
+    <div className="groove-settings" ref={containerRef} data-tour="groove">
       <button
         type="button"
         className={`chip chip-button groove-chip${open ? ' is-active' : ''}`}

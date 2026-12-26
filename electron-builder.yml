@@ -24,6 +24,11 @@ extraResources:
     to: icon.png
   - from: docs/third-party/wasm-media-encoders
     to: third-party/wasm-media-encoders
+  - from: resources/demos
+    to: demos
+    filter:
+      - "*.loopi"
+      - "index.json"
 
 asar: true
 

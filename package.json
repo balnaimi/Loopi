@@ -1,7 +1,7 @@
 {
   "name": "loopi",
   "productName": "Loopi",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "A focused Linux desktop app for slicing, previewing, and arranging rhythmic audio loops.",
   "author": "Loopi Contributors",
   "license": "MIT",
@@ -22,6 +22,7 @@
     "test:e2e": "npm run build && playwright test",
     "screenshots": "npm run build && node scripts/capture-screenshots.mjs",
     "icons": "node scripts/generate-icons.mjs",
+    "demos": "node scripts/generate-demos.mjs",
     "package": "npm run build && electron-builder --linux AppImage",
     "package:dir": "npm run build && electron-builder --linux dir"
   },

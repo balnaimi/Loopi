@@ -11,6 +11,8 @@ import {
   type RefObject,
 } from 'react';
 import {
+  Clipboard,
+  Copy,
   Download,
   Flag,
   Layers3,
@@ -21,6 +23,7 @@ import {
   Play,
   Plus,
   RotateCcw,
+  Scissors,
   Trash2,
   X,
   ZoomIn,
@@ -30,6 +33,7 @@ import clsx from 'clsx';
 import { ClipInspector } from './ClipInspector';
 import { ClipWaveform } from './ClipWaveform';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ContextMenu } from './ContextMenu';
 import { DropdownMenu, type DropdownMenuItem } from './DropdownMenu';
 import { ExportSongDialog } from './ExportSongDialog';
 import { SegmentedControl } from './SegmentedControl';
@@ -61,7 +65,14 @@ import type {
   Track,
 } from '@shared/types';
 import { clamp, formatClock, formatNumber } from '@shared/util';
-import { dropLoopAt, duplicateClipsInPlace } from '@/actions/arrangementActions';
+import {
+  copySelectedClips,
+  cutSelectedClips,
+  deleteSelectedClips,
+  dropLoopAt,
+  duplicateClipsInPlace,
+  duplicateSelectedClips,
+} from '@/actions/arrangementActions';
 import { stopPlayback, toggleMetronome, toggleSongPlayback } from '@/actions/playback';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useProjectStore } from '@/store/projectStore';
@@ -413,6 +424,11 @@ export function Arrangement() {
   const [pendingTrackDelete, setPendingTrackDelete] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [marqueeBox, setMarqueeBox] = useState<MarqueeBox | null>(null);
+  const [clipContextMenu, setClipContextMenu] = useState<{
+    x: number;
+    y: number;
+    clipId: string;
+  } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lanesRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<ClipDragState | null>(null);
@@ -1021,6 +1037,19 @@ export function Arrangement() {
     setPendingTrackDelete(null);
   };
 
+  const handleClipContextMenu = (
+    event: React.MouseEvent<HTMLDivElement>,
+    clip: Clip,
+  ) => {
+    event.preventDefault();
+    const ui = useUiStore.getState();
+    if (!ui.selectedClipIds.includes(clip.id)) {
+      setSelectedClip(clip.id);
+    }
+    setSelectedTrack(clip.trackId);
+    setClipContextMenu({ x: event.clientX, y: event.clientY, clipId: clip.id });
+  };
+
   const stopAndOpenExport = () => {
     if (clips.length === 0) return;
     stopPlayback();
@@ -1029,6 +1058,46 @@ export function Arrangement() {
 
   const hasLoops = loops.length > 0;
   const canAddTrack = tracks.length < MAX_TRACKS;
+  const multipleClips = selectedClipIds.length > 1;
+  const clipContextItems: DropdownMenuItem[] = [
+    {
+      key: 'duplicate',
+      label: multipleClips ? t('clip.duplicateMultiple') : t('clip.duplicate'),
+      icon: <Copy size={15} />,
+      shortcut: 'Ctrl+D',
+      onSelect: () => {
+        duplicateSelectedClips();
+      },
+    },
+    {
+      key: 'copy',
+      label: t('clip.copy'),
+      icon: <Clipboard size={15} />,
+      shortcut: 'Ctrl+C',
+      onSelect: () => {
+        copySelectedClips();
+      },
+    },
+    {
+      key: 'cut',
+      label: t('clip.cut'),
+      icon: <Scissors size={15} />,
+      shortcut: 'Ctrl+X',
+      onSelect: () => {
+        cutSelectedClips();
+      },
+    },
+    {
+      key: 'delete',
+      label: multipleClips ? t('clip.deleteMultiple') : t('common.delete'),
+      icon: <Trash2 size={15} />,
+      danger: true,
+      separatorBefore: true,
+      onSelect: () => {
+        deleteSelectedClips();
+      },
+    },
+  ];
 
   return (
     <div className="workspace arrangement">
@@ -1348,6 +1417,7 @@ export function Arrangement() {
                       onPointerMove={handleClipPointerMove}
                       onPointerUp={handleClipPointerEnd}
                       onPointerCancel={handleClipPointerEnd}
+                      onContextMenu={(event) => handleClipContextMenu(event, clip)}
                     >
                       <ClipWaveform
                         sourceId={source.id}
@@ -1419,6 +1489,17 @@ export function Arrangement() {
       </div>
 
       <ClipInspector />
+
+      {clipContextMenu &&
+      clips.some((clip) => clip.id === clipContextMenu.clipId) ? (
+        <ContextMenu
+          x={clipContextMenu.x}
+          y={clipContextMenu.y}
+          items={clipContextItems}
+          label={t('clip.actions')}
+          onClose={() => setClipContextMenu(null)}
+        />
+      ) : null}
 
       <ExportSongDialog open={exportOpen} onClose={() => setExportOpen(false)} />
 

@@ -12,6 +12,7 @@ const api: LoopiApi = {
   fileExists: (path) => ipcRenderer.invoke('file:exists', path),
   showItemInFolder: (path) => ipcRenderer.invoke('file:show-in-folder', path),
   loadLocales: () => ipcRenderer.invoke('i18n:load') as Promise<LoadedLocale[]>,
+  listDemoProjects: () => ipcRenderer.invoke('app:list-demos'),
   onCloseRequested: (callback) => {
     const listener = () => callback();
     ipcRenderer.on('app:close-requested', listener);

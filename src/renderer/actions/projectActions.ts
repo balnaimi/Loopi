@@ -331,6 +331,39 @@ export async function openProjectAtPath(selectedPath: string): Promise<boolean> 
   }
 }
 
+/**
+ * Open a built-in demo as a fresh unsaved project. The demo file is never
+ * modified; saving always prompts for a new project path.
+ */
+export async function openDemoProjectAtPath(demoPath: string): Promise<boolean> {
+  useTransportStore.getState().stopAll();
+  useUiStore.getState().setBusy({ messageKey: 'busy.openingProject' });
+  try {
+    const text = await window.loopi.readTextFile(demoPath);
+    const parsed = parseProjectFile(text);
+    const missing = await applyLoadedProject(parsed, null);
+    clearAutosave();
+    useUiStore.getState().setBusy(null);
+    if (missing.length > 0) {
+      toast(
+        'toast.projectMissingFiles',
+        'warning',
+        { count: missing.length, names: missingNameList(missing) },
+      );
+    } else {
+      toast('toast.demoOpened', 'success', {
+        name: parsed.name || tGlobal('project.untitled'),
+      });
+    }
+    return true;
+  } catch (error) {
+    console.error('Failed to open demo project', error);
+    useUiStore.getState().setBusy(null);
+    toast('toast.invalidProject', 'error');
+    return false;
+  }
+}
+
 export async function openProject(): Promise<boolean> {
   let selectedPath: string | null = null;
   try {

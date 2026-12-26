@@ -2,6 +2,32 @@
 
 All notable changes to Loopi are documented in this file. The project follows [Semantic Versioning](https://semver.org/) and uses a [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) style.
 
+## [1.9.0] - 2026-12-26
+
+### Added
+
+- **Loop library organization.** Saved loops gain favorite flags and tags. Each loop card renders a waveform thumbnail, favorite star, and tags; the Loops tab adds tag-aware search plus favorites, tag, BPM-range, and bar-range filters.
+- **Loop tag editor.** A Loop tags dialog edits up to six tags, with live normalized previews and undoable saving.
+- **Right-click context menus.** Source cards, loop cards, and arrangement clips open positioned context menus with keyboard navigation. Clips expose duplicate, copy, cut, and delete; loops expose preview, arrange, favorite, tags, rename, and delete; sources expose open, relink, and delete.
+- **Command palette.** Ctrl+K opens a searchable palette for project actions, view switching, demos, undo/redo, the guide, shortcuts, and the welcome tour. It is also available from the project menu.
+- **Built-in demo projects.** Neon Route (120 BPM) and Slow Orbit (90 BPM, 30% swing) ship with embedded audio, loops, favorites, tags, markers, and three arranged clips. They open from the welcome screen or command palette as unsaved copies.
+- **Welcome tour.** A first-run guided overlay highlights the library, workspace, Groove, view tabs, and top-bar actions. It also opens from the welcome screen, project menu, and command palette.
+- **Guide additions** for favorites, tags, filters, context menus, demos, the welcome tour, the command palette, and the new Ctrl+K shortcut. Previously missing legacy guide sections for Arrange, Projects, and FAQ were restored.
+
+### Changed
+
+- Project files are now format version 4 and store loop `favorite` and `tags` fields. Version 1, 2, and 3 files still open with untagged, non-favorite loops.
+- Undo history now covers loop favorite and tag edits as well as renames.
+- Search now also matches loop tags. A filter popover adds favorites-only, tag, BPM-range, and bar-range filtering with live result counts; filters remain session-only.
+- The welcome tour is shown automatically on the first launch when no recovery snapshot is pending, then can be replayed from the project menu.
+- The app remains desktop-only; the website keeps its mobile layout.
+- Website, README, guide, and screenshots cover the command palette, demo projects, welcome tour, context menus, and library organization.
+
+### Tests
+
+- Added unit coverage for loop favorite/tag history and normalization, project-file v4 round trips, legacy v3 defaults, and bundled demo-project validity.
+- Added end-to-end coverage for thumbnails, favorites, tags, tag/BPM/bar filters, library and clip context menus, bundled demo opening from the welcome screen and command palette, the first-run welcome tour, and Ctrl+K view switching.
+
 ## [1.8.0] - 2026-12-26
 
 ### Added
@@ -216,6 +242,7 @@ All notable changes to Loopi are documented in this file. The project follows [S
 - Versioned `.loopi` project files, 80-step in-session undo/redo, unsaved-changes guards, and missing-source handling.
 - English default UI and a complete Arabic translation stored in a separate locale file, with RTL layout support.
 
+[1.9.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.9.0
 [1.8.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.8.0
 [1.7.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.7.0
 [1.6.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.6.0

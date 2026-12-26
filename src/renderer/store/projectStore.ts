@@ -21,6 +21,7 @@ import type {
 import type { TimeSignature } from '@shared/types';
 import { MAX_SWING } from '@shared/meter';
 import { clamp, makeId } from '@shared/util';
+import { normalizeTags } from '@shared/tags';
 
 const MAX_HISTORY = 80;
 const COALESCE_WINDOW_MS = 700;
@@ -73,6 +74,8 @@ interface ProjectState extends ProjectData {
   addLoop: (loop: Loop) => void;
   addLoops: (loops: Loop[]) => void;
   renameLoop: (id: string, name: string) => void;
+  setLoopFavorite: (id: string, favorite: boolean) => void;
+  setLoopTags: (id: string, tags: string[]) => void;
   removeLoop: (id: string) => void;
   addTrack: () => string | null;
   updateTrack: (
@@ -406,6 +409,45 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     set({
       ...history,
       loops: state.loops.map((loop) => (loop.id === id ? { ...loop, name } : loop)),
+      dirty: true,
+    });
+  },
+
+  setLoopFavorite: (id, favorite) => {
+    const state = get();
+    const existing = state.loops.find((loop) => loop.id === id);
+    if (!existing) return;
+    const nextFavorite = favorite ? true : undefined;
+    if (existing.favorite === nextFavorite) return;
+    const history = historyFor(state, `loop-favorite:${id}`);
+    set({
+      ...history,
+      loops: state.loops.map((loop) =>
+        loop.id === id ? { ...loop, favorite: nextFavorite } : loop,
+      ),
+      dirty: true,
+    });
+  },
+
+  setLoopTags: (id, tags) => {
+    const state = get();
+    const existing = state.loops.find((loop) => loop.id === id);
+    if (!existing) return;
+    const nextTags = normalizeTags(tags);
+    const normalized = nextTags.length > 0 ? nextTags : undefined;
+    const current = existing.tags ?? [];
+    if (
+      current.length === (normalized?.length ?? 0) &&
+      current.every((tag, index) => tag === normalized?.[index])
+    ) {
+      return;
+    }
+    const history = historyFor(state, `loop-tags:${id}`);
+    set({
+      ...history,
+      loops: state.loops.map((loop) =>
+        loop.id === id ? { ...loop, tags: normalized } : loop,
+      ),
       dirty: true,
     });
   },

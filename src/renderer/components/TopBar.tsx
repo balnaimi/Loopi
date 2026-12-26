@@ -1,5 +1,7 @@
 import {
   BookOpen,
+  Command,
+  Compass,
   FilePlus2,
   FolderOpen,
   History,
@@ -32,6 +34,8 @@ interface TopBarProps {
   onOpenRecent: (path: string) => void;
   onImportAudio: () => void;
   onShowGuide: (chapter: GuideChapter) => void;
+  onOpenCommandPalette: () => void;
+  onOpenTour: () => void;
 }
 
 export function TopBar({
@@ -40,6 +44,8 @@ export function TopBar({
   onOpenRecent,
   onImportAudio,
   onShowGuide,
+  onOpenCommandPalette,
+  onOpenTour,
 }: TopBarProps) {
   const { t, languages, language, setLanguage } = useI18n();
   const projectName = useProjectStore((state) => state.name);
@@ -104,6 +110,14 @@ export function TopBar({
       icon: <Upload size={16} />,
       onSelect: onImportAudio,
     },
+    {
+      key: 'commands',
+      label: t('topbar.commandPalette'),
+      icon: <Command size={16} />,
+      shortcut: 'Ctrl+K',
+      separatorBefore: true,
+      onSelect: onOpenCommandPalette,
+    },
     ...(recentProjects.length > 0
       ? [
           {
@@ -140,6 +154,12 @@ export function TopBar({
       shortcut: 'F1',
       separatorBefore: true,
       onSelect: () => onShowGuide('quickStart'),
+    },
+    {
+      key: 'welcome-tour',
+      label: t('tour.open'),
+      icon: <Compass size={16} />,
+      onSelect: onOpenTour,
     },
     {
       key: 'shortcuts',
@@ -180,7 +200,7 @@ export function TopBar({
         />
       </div>
 
-      <div className="view-tabs" role="tablist" aria-label={t('topbar.viewTabsLabel')}>
+      <div className="view-tabs" role="tablist" aria-label={t('topbar.viewTabsLabel')} data-tour="views">
         <button
           type="button"
           role="tab"
@@ -220,7 +240,7 @@ export function TopBar({
 
       <div className="topbar-spacer" />
 
-      <div className="topbar-actions">
+      <div className="topbar-actions" data-tour="actions">
         <div className="topbar-history">
           <button
             type="button"

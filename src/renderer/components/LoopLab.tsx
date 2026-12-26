@@ -5,6 +5,7 @@ import {
   AudioLines,
   BookOpen,
   Check,
+  Compass,
   Clock,
   Crosshair,
   Download,
@@ -48,7 +49,7 @@ import {
   sourceTrimBounds,
 } from '@shared/grid';
 import { MAX_LOOP_ZOOM, MIN_LOOP_SECONDS, MIN_LOOP_ZOOM } from '@shared/constants';
-import type { Region, SnapMode } from '@shared/types';
+import type { DemoProjectSummary, Region, SnapMode } from '@shared/types';
 import {
   clamp,
   fileStem,
@@ -66,6 +67,9 @@ import { useUiStore } from '@/store/uiStore';
 
 interface LoopLabProps {
   onOpenGuide: () => void;
+  onOpenTour: () => void;
+  demos: DemoProjectSummary[];
+  onOpenDemo: (demo: DemoProjectSummary) => void;
 }
 
 function LoopClock() {
@@ -77,7 +81,7 @@ function LoopClock() {
   );
 }
 
-export function LoopLab({ onOpenGuide }: LoopLabProps) {
+export function LoopLab({ onOpenGuide, onOpenTour, demos, onOpenDemo }: LoopLabProps) {
   const { t } = useI18n();
   const selectedSourceId = useUiStore((state) => state.selectedSourceId);
   const selectedLoopId = useUiStore((state) => state.selectedLoopId);
@@ -173,7 +177,50 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
                 <BookOpen size={17} />
                 {t('guide.open')}
               </button>
+              <button
+                type="button"
+                className="button button-ghost button-large"
+                onClick={onOpenTour}
+                disabled={importing !== null}
+              >
+                <Compass size={17} />
+                {t('tour.open')}
+              </button>
             </div>
+            {demos.length > 0 ? (
+              <section className="onboarding-demos" aria-labelledby="onboarding-demos-title">
+                <div className="onboarding-demos-head">
+                  <h3 id="onboarding-demos-title">{t('tour.demosTitle')}</h3>
+                  <p>{t('tour.demosIntro')}</p>
+                </div>
+                <div className="demo-grid">
+                  {demos.map((demo) => (
+                    <button
+                      key={demo.id}
+                      type="button"
+                      className="demo-card"
+                      onClick={() => onOpenDemo(demo)}
+                      disabled={importing !== null}
+                    >
+                      <span className="demo-card-head">
+                        <strong>{demo.name}</strong>
+                        <Play size={15} />
+                      </span>
+                      <span className="demo-card-meta">
+                        {t('tour.demoMeta', {
+                          bpm: demo.bpm,
+                          meter: demo.timeSignature,
+                          loops: demo.loopCount,
+                        })}
+                      </span>
+                      <span className="demo-card-description">
+                        {t(demo.descriptionKey)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ) : null}
             <div className="onboarding-steps">
               <div className="onboarding-step">
                 <span className="onboarding-number">1</span>

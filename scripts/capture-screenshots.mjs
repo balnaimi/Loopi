@@ -35,6 +35,18 @@ const page = await app.firstWindow();
 page.on('pageerror', (error) => console.error('Renderer error:', error.message));
 await page.waitForSelector('.app');
 await page.evaluate(() => document.fonts.ready);
+const initialTour = page.locator('.tour-layer');
+await initialTour.waitFor({ state: 'visible', timeout: 2_000 }).catch(() => undefined);
+if ((await initialTour.count()) > 0) {
+  await initialTour.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(output, 'welcome-tour.png') });
+  await initialTour.getByRole('button', { name: 'Skip tour', exact: true }).click();
+  await initialTour.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => undefined);
+}
+await page.locator('.demo-card').first().waitFor({ timeout: 5_000 }).catch(() => undefined);
+await page.waitForTimeout(250);
+await page.screenshot({ path: path.join(output, 'welcome.png') });
 
 const closeToasts = async () => {
   const closeButtons = page.locator('.toast-close');
@@ -211,6 +223,46 @@ try {
   await page.waitForTimeout(350);
   await blur();
   await page.screenshot({ path: path.join(output, 'arrangement-arabic.png') });
+
+  const english = JSON.parse(fs.readFileSync(path.join(root, 'locales', 'en.json'), 'utf8'));
+  await page.locator('.topbar-language').click();
+  await page.locator('.dropdown-menu').waitFor();
+  await page
+    .locator('.dropdown-menu')
+    .getByRole('menuitem', { name: english.meta.languageName, exact: true })
+    .click();
+  await page.waitForFunction(() => document.documentElement.dir === 'ltr');
+  await page.waitForTimeout(300);
+  await closeToasts();
+  await blur();
+
+  await page.keyboard.press('Control+K');
+  const palette = page.locator('.command-palette');
+  await palette.waitFor();
+  await palette
+    .getByLabel(english.commandPalette.placeholder, { exact: true })
+    .fill('demo');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(output, 'command-palette.png') });
+  await page.keyboard.press('Enter');
+  const unsaved = page.locator('.modal').filter({ hasText: english.unsaved.title });
+  await unsaved.waitFor();
+  await unsaved.getByRole('button', { name: english.common.discard, exact: true }).click();
+  await page.waitForFunction(
+    () => document.querySelector('#project-name')?.value === 'Neon Route',
+    { timeout: 30_000 },
+  );
+  await page.waitForFunction(() => document.querySelectorAll('.source-card').length === 2, {
+    timeout: 30_000,
+  });
+  await closeToasts();
+  await page.locator('.sidebar-tab').filter({ hasText: english.sidebar.loops }).click();
+  await page.waitForFunction(() => document.querySelectorAll('.loop-card').length === 3, {
+    timeout: 10_000,
+  });
+  await page.waitForTimeout(400);
+  await blur();
+  await page.screenshot({ path: path.join(output, 'loop-library.png') });
 
   console.log('Saved screenshots to', output);
   console.log(fs.readdirSync(output).sort().join('\n'));
