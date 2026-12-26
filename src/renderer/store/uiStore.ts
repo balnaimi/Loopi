@@ -29,6 +29,7 @@ interface UiState {
   selectedSourceId: string | null;
   selectedLoopId: string | null;
   selectedClipId: string | null;
+  selectedClipIds: string[];
   selectedTrackId: string | null;
   regions: Record<string, Region>;
   snap: SnapMode;
@@ -46,7 +47,11 @@ interface UiState {
   setSearch: (search: string) => void;
   activateSource: (source: Source) => void;
   activateLoop: (loop: Loop, source: Source) => void;
-  setSelectedClip: (id: string | null) => void;
+  setSelectedClip: (
+    id: string | null,
+    options?: { additive?: boolean },
+  ) => void;
+  setSelectedClips: (ids: string[]) => void;
   setSelectedTrack: (id: string | null) => void;
   setSelectedSourceId: (id: string | null) => void;
   setSelectedLoopId: (id: string | null) => void;
@@ -72,6 +77,7 @@ export const useUiStore = create<UiState>()(
       selectedSourceId: null,
       selectedLoopId: null,
       selectedClipId: null,
+      selectedClipIds: [],
       selectedTrackId: null,
       regions: {},
       snap: 'bar',
@@ -114,7 +120,28 @@ export const useUiStore = create<UiState>()(
         }));
       },
 
-      setSelectedClip: (selectedClipId) => set({ selectedClipId }),
+      setSelectedClip: (id, options) =>
+        set((state) => {
+          if (id === null) {
+            return { selectedClipId: null, selectedClipIds: [] };
+          }
+          if (options?.additive) {
+            const selectedClipIds = state.selectedClipIds.includes(id)
+              ? state.selectedClipIds.filter((item) => item !== id)
+              : [...state.selectedClipIds, id];
+            const selectedClipId = selectedClipIds.includes(state.selectedClipId ?? '')
+              ? state.selectedClipId
+              : selectedClipIds[selectedClipIds.length - 1] ?? null;
+            return { selectedClipIds, selectedClipId };
+          }
+          return { selectedClipId: id, selectedClipIds: [id] };
+        }),
+      setSelectedClips: (selectedClipIds) =>
+        set({
+          selectedClipIds,
+          selectedClipId:
+            selectedClipIds[selectedClipIds.length - 1] ?? null,
+        }),
       setSelectedTrack: (selectedTrackId) => set({ selectedTrackId }),
       setSelectedSourceId: (selectedSourceId) => set({ selectedSourceId }),
       setSelectedLoopId: (selectedLoopId) => set({ selectedLoopId }),
@@ -151,6 +178,7 @@ export const useUiStore = create<UiState>()(
           selectedSourceId: firstSource?.id ?? null,
           selectedLoopId: null,
           selectedClipId: null,
+          selectedClipIds: [],
           selectedTrackId: firstTrackId,
           regions: firstSource ? { [firstSource.id]: defaultLoopRegion(firstSource) } : {},
           importing: null,

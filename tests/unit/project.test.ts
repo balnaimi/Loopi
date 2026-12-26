@@ -22,6 +22,7 @@ describe('project file', () => {
         fadeOutMs: 24,
       },
     ];
+    project.markers = [{ id: 'marker_1', name: 'Drop', beat: 8 }];
     const file = buildProjectFile(project);
     const parsed = parseProjectFile(JSON.stringify(file));
     expect(parsed.name).toBe('Test Song');
@@ -30,6 +31,7 @@ describe('project file', () => {
     expect(parsed.loops).toEqual(project.loops);
     expect(parsed.clips).toEqual(project.clips);
     expect(parsed.tracks).toEqual(project.tracks);
+    expect(parsed.markers).toEqual(project.markers);
   });
 
   it('drops references to missing sources, loops, and tracks', () => {
@@ -100,6 +102,7 @@ describe('project file', () => {
     const parsed = parseProjectFile(JSON.stringify(raw));
     expect(parsed.clips[0]?.fadeInMs).toBe(2);
     expect(parsed.clips[0]?.fadeOutMs).toBe(2);
+    expect(parsed.markers).toEqual([]);
   });
 
   it('rejects unrelated or corrupt files', () => {

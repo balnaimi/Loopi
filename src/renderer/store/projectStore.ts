@@ -3,6 +3,7 @@ import {
   MAX_BPM,
   MAX_CLIP_FADE_MS,
   MAX_CLIP_REPEATS,
+  MAX_MARKERS,
   MAX_TRACKS,
   MIN_BPM,
   TRACK_COLORS,
@@ -11,6 +12,7 @@ import { createDefaultProject } from '@shared/projectFile';
 import type {
   Clip,
   Loop,
+  Marker,
   ProjectData,
   Source,
   Track,
@@ -22,7 +24,14 @@ const COALESCE_WINDOW_MS = 700;
 
 type ProjectSnapshot = Pick<
   ProjectData,
-  'name' | 'bpm' | 'syncToTempo' | 'sources' | 'loops' | 'tracks' | 'clips'
+  'name' | 'bpm' | 'syncToTempo' | 'sources' | 'loops' | 'tracks' | 'clips' | 'markers'
+>;
+
+type ClipPatch = Partial<
+  Pick<
+    Clip,
+    'trackId' | 'startBeats' | 'repeats' | 'gainDb' | 'fadeInMs' | 'fadeOutMs'
+  >
 >;
 
 interface ProjectState extends ProjectData {
@@ -53,17 +62,25 @@ interface ProjectState extends ProjectData {
   ) => void;
   removeTrack: (id: string) => void;
   addClip: (clip: Clip) => void;
+  addClips: (clips: Clip[], historyKey?: string) => void;
   updateClip: (
     id: string,
-    patch: Partial<
-      Pick<
-        Clip,
-        'trackId' | 'startBeats' | 'repeats' | 'gainDb' | 'fadeInMs' | 'fadeOutMs'
-      >
-    >,
+    patch: ClipPatch,
+    historyKey?: string,
+  ) => void;
+  updateClips: (
+    updates: Array<{ id: string; patch: ClipPatch }>,
     historyKey?: string,
   ) => void;
   removeClip: (id: string) => void;
+  removeClips: (ids: string[], historyKey?: string) => void;
+  addMarker: (name: string, beat: number) => string | null;
+  updateMarker: (
+    id: string,
+    patch: Partial<Pick<Marker, 'name' | 'beat'>>,
+    historyKey?: string,
+  ) => void;
+  removeMarker: (id: string) => void;
   loadProject: (data: ProjectData, path: string | null) => void;
   newProject: () => void;
   markSaved: (path: string) => void;
@@ -84,6 +101,7 @@ function snapshotOf(state: ProjectData): ProjectSnapshot {
     loops: state.loops,
     tracks: state.tracks,
     clips: state.clips,
+    markers: state.markers,
   };
 }
 
@@ -96,6 +114,21 @@ function audioDataChanged(a: ProjectSnapshot, b: ProjectSnapshot): boolean {
     a.tracks !== b.tracks ||
     a.clips !== b.clips
   );
+}
+
+function clipWithPatch(existing: Clip, patch: ClipPatch): Clip {
+  const next: Clip = {
+    ...existing,
+    ...patch,
+    startBeats: Math.max(0, patch.startBeats ?? existing.startBeats),
+    repeats: Math.round(
+      clamp(patch.repeats ?? existing.repeats, 1, MAX_CLIP_REPEATS),
+    ),
+    gainDb: clamp(patch.gainDb ?? existing.gainDb, -60, 24),
+    fadeInMs: clamp(patch.fadeInMs ?? existing.fadeInMs, 0, MAX_CLIP_FADE_MS),
+    fadeOutMs: clamp(patch.fadeOutMs ?? existing.fadeOutMs, 0, MAX_CLIP_FADE_MS),
+  };
+  return next;
 }
 
 function historyFor(
@@ -371,6 +404,35 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     });
   },
 
+  addClips: (clips, historyKey) => {
+    const state = get();
+    const loopIds = new Set(state.loops.map((loop) => loop.id));
+    const trackIds = new Set(state.tracks.map((track) => track.id));
+    const existingIds = new Set(state.clips.map((clip) => clip.id));
+    const additions: Clip[] = [];
+    for (const clip of clips) {
+      if (existingIds.has(clip.id)) continue;
+      if (!loopIds.has(clip.loopId) || !trackIds.has(clip.trackId)) continue;
+      existingIds.add(clip.id);
+      additions.push({
+        ...clip,
+        startBeats: Math.max(0, clip.startBeats),
+        repeats: Math.round(clamp(clip.repeats, 1, MAX_CLIP_REPEATS)),
+        gainDb: clamp(clip.gainDb, -60, 24),
+        fadeInMs: clamp(clip.fadeInMs, 0, MAX_CLIP_FADE_MS),
+        fadeOutMs: clamp(clip.fadeOutMs, 0, MAX_CLIP_FADE_MS),
+      });
+    }
+    if (additions.length === 0) return;
+    const history = historyFor(state, historyKey ?? null);
+    set({
+      ...history,
+      clips: [...state.clips, ...additions],
+      dirty: true,
+      audioRevision: state.audioRevision + 1,
+    });
+  },
+
   updateClip: (id, patch, historyKey) => {
     const state = get();
     const existing = state.clips.find((clip) => clip.id === id);
@@ -378,25 +440,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     if (patch.trackId && !state.tracks.some((track) => track.id === patch.trackId)) {
       return;
     }
-    const next: Clip = {
-      ...existing,
-      ...patch,
-      startBeats: Math.max(0, patch.startBeats ?? existing.startBeats),
-      repeats: Math.round(
-        clamp(patch.repeats ?? existing.repeats, 1, MAX_CLIP_REPEATS),
-      ),
-      gainDb: clamp(patch.gainDb ?? existing.gainDb, -60, 24),
-      fadeInMs: clamp(
-        patch.fadeInMs ?? existing.fadeInMs,
-        0,
-        MAX_CLIP_FADE_MS,
-      ),
-      fadeOutMs: clamp(
-        patch.fadeOutMs ?? existing.fadeOutMs,
-        0,
-        MAX_CLIP_FADE_MS,
-      ),
-    };
+    const next = clipWithPatch(existing, patch);
     if (
       next.trackId === existing.trackId &&
       next.startBeats === existing.startBeats &&
@@ -417,6 +461,41 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     });
   },
 
+  updateClips: (updates, historyKey) => {
+    const state = get();
+    const byId = new Map(state.clips.map((clip) => [clip.id, clip]));
+    const changed = new Map<string, Clip>();
+    for (const update of updates) {
+      const existing = byId.get(update.id);
+      if (!existing) continue;
+      if (
+        update.patch.trackId &&
+        !state.tracks.some((track) => track.id === update.patch.trackId)
+      ) {
+        continue;
+      }
+      const next = clipWithPatch(existing, update.patch);
+      if (
+        next.trackId !== existing.trackId ||
+        next.startBeats !== existing.startBeats ||
+        next.repeats !== existing.repeats ||
+        next.gainDb !== existing.gainDb ||
+        next.fadeInMs !== existing.fadeInMs ||
+        next.fadeOutMs !== existing.fadeOutMs
+      ) {
+        changed.set(update.id, next);
+      }
+    }
+    if (changed.size === 0) return;
+    const history = historyFor(state, historyKey ?? null);
+    set({
+      ...history,
+      clips: state.clips.map((clip) => changed.get(clip.id) ?? clip),
+      dirty: true,
+      audioRevision: state.audioRevision + 1,
+    });
+  },
+
   removeClip: (id) => {
     const state = get();
     if (!state.clips.some((clip) => clip.id === id)) return;
@@ -426,6 +505,73 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       clips: state.clips.filter((clip) => clip.id !== id),
       dirty: true,
       audioRevision: state.audioRevision + 1,
+    });
+  },
+
+  removeClips: (ids, historyKey) => {
+    const state = get();
+    const remove = new Set(ids);
+    if (!state.clips.some((clip) => remove.has(clip.id))) return;
+    const history = historyFor(state, historyKey ?? null);
+    set({
+      ...history,
+      clips: state.clips.filter((clip) => !remove.has(clip.id)),
+      dirty: true,
+      audioRevision: state.audioRevision + 1,
+    });
+  },
+
+  addMarker: (name, beat) => {
+    const state = get();
+    if (state.markers.length >= MAX_MARKERS || !Number.isFinite(beat)) {
+      return null;
+    }
+    const nextBeat = Math.max(0, beat);
+    if (state.markers.some((marker) => Math.abs(marker.beat - nextBeat) < 0.001)) {
+      return null;
+    }
+    const id = makeId('marker');
+    const marker: Marker = {
+      id,
+      name: name.trim() || 'Marker',
+      beat: nextBeat,
+    };
+    const history = historyFor(state, null);
+    set({
+      ...history,
+      markers: [...state.markers, marker],
+      dirty: true,
+    });
+    return id;
+  },
+
+  updateMarker: (id, patch, historyKey) => {
+    const state = get();
+    const existing = state.markers.find((marker) => marker.id === id);
+    if (!existing) return;
+    const next: Marker = {
+      ...existing,
+      ...patch,
+      name: (patch.name ?? existing.name).trim() || existing.name,
+      beat: Math.max(0, patch.beat ?? existing.beat),
+    };
+    if (next.name === existing.name && next.beat === existing.beat) return;
+    const history = historyFor(state, historyKey ?? `marker:${id}`);
+    set({
+      ...history,
+      markers: state.markers.map((marker) => (marker.id === id ? next : marker)),
+      dirty: true,
+    });
+  },
+
+  removeMarker: (id) => {
+    const state = get();
+    if (!state.markers.some((marker) => marker.id === id)) return;
+    const history = historyFor(state, null);
+    set({
+      ...history,
+      markers: state.markers.filter((marker) => marker.id !== id),
+      dirty: true,
     });
   },
 

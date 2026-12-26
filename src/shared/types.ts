@@ -46,6 +46,13 @@ export interface Clip {
   fadeOutMs: number;
 }
 
+export interface Marker {
+  id: string;
+  name: string;
+  /** Position on the project beat grid. */
+  beat: number;
+}
+
 export interface ProjectData {
   name: string;
   bpm: number;
@@ -54,6 +61,7 @@ export interface ProjectData {
   loops: Loop[];
   tracks: Track[];
   clips: Clip[];
+  markers: Marker[];
 }
 
 export interface LoopiProjectFile extends ProjectData {

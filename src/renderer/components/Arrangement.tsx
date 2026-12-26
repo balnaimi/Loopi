@@ -12,6 +12,7 @@ import {
 } from 'react';
 import {
   Download,
+  Flag,
   Layers3,
   LoaderCircle,
   Metronome,
@@ -21,6 +22,7 @@ import {
   Plus,
   RotateCcw,
   Trash2,
+  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -28,6 +30,7 @@ import clsx from 'clsx';
 import { ClipInspector } from './ClipInspector';
 import { ClipWaveform } from './ClipWaveform';
 import { ConfirmDialog } from './ConfirmDialog';
+import { DropdownMenu, type DropdownMenuItem } from './DropdownMenu';
 import { ExportSongDialog } from './ExportSongDialog';
 import { SegmentedControl } from './SegmentedControl';
 import {
@@ -38,17 +41,19 @@ import {
 } from '@audio/arrangement';
 import {
   LOOP_DRAG_MIME,
+  MAX_MARKERS,
   MAX_TIMELINE_ZOOM,
   MAX_TRACKS,
   MIN_TIMELINE_ZOOM,
 } from '@shared/constants';
 import { snapToBeatOrBar } from '@shared/grid';
-import type { Clip, ProjectData, SnapMode, Track } from '@shared/types';
+import type { Clip, Marker, ProjectData, SnapMode, Track } from '@shared/types';
 import { clamp, formatClock, formatNumber } from '@shared/util';
-import { dropLoopAt } from '@/actions/arrangementActions';
+import { dropLoopAt, duplicateClipsInPlace } from '@/actions/arrangementActions';
 import { stopPlayback, toggleMetronome, toggleSongPlayback } from '@/actions/playback';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useProjectStore } from '@/store/projectStore';
+import { useToastStore } from '@/store/toastStore';
 import { useTransportStore } from '@/store/transportStore';
 import { useUiStore } from '@/store/uiStore';
 import {
@@ -58,6 +63,7 @@ import {
 } from '@/utils/wheelZoom';
 
 const LANE_HEIGHT = 52;
+const MARKER_LANE_HEIGHT = 26;
 const RULER_HEIGHT = 28;
 const CLIP_HEIGHT = 36;
 const CLIP_TOP = (LANE_HEIGHT - CLIP_HEIGHT) / 2;
@@ -227,21 +233,123 @@ function TrackHeader({
   );
 }
 
+function TimelineMarker({
+  marker,
+  left,
+  bpm,
+  onRename,
+  onDelete,
+}: {
+  marker: Marker;
+  left: number;
+  bpm: number;
+  onRename: (name: string) => void;
+  onDelete: () => void;
+}) {
+  const { t } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(marker.name);
+
+  const startEditing = () => {
+    setDraft(marker.name);
+    setEditing(true);
+  };
+  const commit = () => {
+    const name = draft.trim();
+    if (name && name !== marker.name) {
+      onRename(name);
+    }
+    setEditing(false);
+  };
+
+  return (
+    <div className="timeline-marker" style={{ left: `${left}px` }}>
+      <span className="timeline-marker-pin" aria-hidden="true" />
+      {editing ? (
+        <input
+          className="marker-name-input"
+          value={draft}
+          autoFocus
+          maxLength={32}
+          aria-label={t('arrangement.markerRename', { name: marker.name })}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              commit();
+            } else if (event.key === 'Escape') {
+              event.preventDefault();
+              setDraft(marker.name);
+              setEditing(false);
+            }
+          }}
+        />
+      ) : (
+        <button
+          type="button"
+          className="marker-flag"
+          title={t('arrangement.markerSeekHint', { name: marker.name })}
+          onClick={() =>
+            useTransportStore.getState().seekSong((marker.beat * 60) / bpm)
+          }
+          onDoubleClick={(event) => {
+            event.preventDefault();
+            startEditing();
+          }}
+        >
+          <span dir="auto">{marker.name}</span>
+        </button>
+      )}
+      <button
+        type="button"
+        className="marker-remove"
+        title={t('arrangement.markerDelete', { name: marker.name })}
+        aria-label={t('arrangement.markerDelete', { name: marker.name })}
+        onClick={onDelete}
+      >
+        <X size={10} />
+      </button>
+    </div>
+  );
+}
+
 interface ClipDragState {
   pointerId: number;
   clipId: string;
   mode: 'move' | 'resize';
   startClientX: number;
   startClientY: number;
-  originalStartBeat: number;
-  originalTrackId: string;
+  primaryStartBeat: number;
+  primaryTrackIndex: number;
   loopBeatLength: number;
   moved: boolean;
+  items: Array<{ id: string; startBeats: number; trackIndex: number }>;
+  altCopy: boolean;
+  copied: boolean;
+  collapseOnClick: boolean;
+  historyKey: string;
 }
 
 interface DropPreview {
   trackIndex: number;
   startBeat: number;
+}
+
+interface MarqueeDrag {
+  pointerId: number;
+  startClientX: number;
+  startClientY: number;
+  downClientX: number;
+  additive: boolean;
+  moved: boolean;
+}
+
+interface MarqueeBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
 }
 
 export function Arrangement() {
@@ -257,14 +365,19 @@ export function Arrangement() {
   const removeTrack = useProjectStore((state) => state.removeTrack);
   const updateTrack = useProjectStore((state) => state.updateTrack);
   const updateClip = useProjectStore((state) => state.updateClip);
+  const updateClips = useProjectStore((state) => state.updateClips);
+  const markers = useProjectStore((state) => state.markers);
+  const updateMarker = useProjectStore((state) => state.updateMarker);
+  const removeMarker = useProjectStore((state) => state.removeMarker);
   const snap = useUiStore((state) => state.snap);
   const setSnap = useUiStore((state) => state.setSnap);
   const timelineZoom = useUiStore((state) => state.timelineZoom);
   const setTimelineZoom = useUiStore((state) => state.setTimelineZoom);
   const selectedTrackId = useUiStore((state) => state.selectedTrackId);
-  const selectedClipId = useUiStore((state) => state.selectedClipId);
+  const selectedClipIds = useUiStore((state) => state.selectedClipIds);
   const setSelectedTrack = useUiStore((state) => state.setSelectedTrack);
   const setSelectedClip = useUiStore((state) => state.setSelectedClip);
+  const setSelectedClips = useUiStore((state) => state.setSelectedClips);
   const metronome = useUiStore((state) => state.metronome);
   const playingMode = useTransportStore((state) => state.playingMode);
   const preparingSong = useTransportStore((state) => state.preparingSong);
@@ -272,9 +385,11 @@ export function Arrangement() {
   const [dropPreview, setDropPreview] = useState<DropPreview | null>(null);
   const [pendingTrackDelete, setPendingTrackDelete] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [marqueeBox, setMarqueeBox] = useState<MarqueeBox | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lanesRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<ClipDragState | null>(null);
+  const marqueeRef = useRef<MarqueeDrag | null>(null);
   const rulerDragRef = useRef<{ pointerId: number } | null>(null);
   const prevZoomRef = useRef(timelineZoom);
   const pendingWheelZoomRef = useRef<{ beat: number; pointerX: number } | null>(null);
@@ -288,12 +403,17 @@ export function Arrangement() {
       loops,
       tracks,
       clips,
+      markers,
     }),
-    [bpm, syncToTempo, sources, loops, tracks, clips],
+    [bpm, syncToTempo, sources, loops, tracks, clips, markers],
   );
   const index = useMemo(() => buildArrangementIndex(projectData), [projectData]);
   const songEnd = useMemo(() => songEndBeats(projectData), [projectData]);
   const songEndBars = Math.ceil(songEnd / 4);
+  const sortedMarkers = useMemo(
+    () => [...markers].sort((a, b) => a.beat - b.beat),
+    [markers],
+  );
   const barWidth = timelineZoom * 4;
   const beatWidth = timelineZoom;
   const barGrid = laneGridStyle(barWidth, beatWidth);
@@ -301,10 +421,24 @@ export function Arrangement() {
   const pxPerSec = (timelineZoom * bpm) / 60;
   const contentWidth = useMemo(() => {
     if (viewWidth <= 0) return 0;
-    if (clips.length === 0) return viewWidth;
-    return Math.max(viewWidth, (songEndBars + 4) * barWidth);
-  }, [barWidth, clips.length, songEndBars, viewWidth]);
-  const timelineHeight = RULER_HEIGHT + tracks.length * LANE_HEIGHT;
+    if (clips.length === 0 && markers.length === 0) return viewWidth;
+    const markerBars = sortedMarkers.length
+      ? Math.ceil((sortedMarkers[sortedMarkers.length - 1]?.beat ?? 0) / 4)
+      : 0;
+    return Math.max(
+      viewWidth,
+      (Math.max(songEndBars, markerBars) + 4) * barWidth,
+    );
+  }, [
+    barWidth,
+    clips.length,
+    markers.length,
+    sortedMarkers,
+    songEndBars,
+    viewWidth,
+  ]);
+  const timelineHeight =
+    MARKER_LANE_HEIGHT + RULER_HEIGHT + tracks.length * LANE_HEIGHT;
   const labelEvery = barWidth >= 72 ? 1 : barWidth >= 44 ? 2 : barWidth >= 24 ? 4 : 8;
   const rulerBars = useMemo(() => {
     const result: number[] = [];
@@ -322,6 +456,64 @@ export function Arrangement() {
 
   const trackDisplayName = (track: Track, trackIndex: number) =>
     track.name || t('arrangement.trackDefault', { number: trackIndex + 1 });
+
+  const addMarkerAtPlayhead = (name: string) => {
+    const project = useProjectStore.getState();
+    const transport = useTransportStore.getState();
+    const beat = snapToBeatOrBar(
+      (transport.songPosition * project.bpm) / 60,
+      useUiStore.getState().snap,
+    );
+    const id = useProjectStore.getState().addMarker(name, beat);
+    if (!id) {
+      useToastStore.getState().push({
+        messageKey: 'toast.markerExists',
+        tone: 'warning',
+      });
+    }
+  };
+
+  const markerItems: DropdownMenuItem[] = [
+    {
+      key: 'marker-intro',
+      label: t('arrangement.markerIntro'),
+      icon: <Flag size={14} />,
+      disabled: markers.length >= MAX_MARKERS,
+      onSelect: () => addMarkerAtPlayhead(t('arrangement.markerIntro')),
+    },
+    {
+      key: 'marker-drop',
+      label: t('arrangement.markerDrop'),
+      icon: <Flag size={14} />,
+      disabled: markers.length >= MAX_MARKERS,
+      onSelect: () => addMarkerAtPlayhead(t('arrangement.markerDrop')),
+    },
+    {
+      key: 'marker-break',
+      label: t('arrangement.markerBreak'),
+      icon: <Flag size={14} />,
+      disabled: markers.length >= MAX_MARKERS,
+      onSelect: () => addMarkerAtPlayhead(t('arrangement.markerBreak')),
+    },
+    {
+      key: 'marker-outro',
+      label: t('arrangement.markerOutro'),
+      icon: <Flag size={14} />,
+      disabled: markers.length >= MAX_MARKERS,
+      onSelect: () => addMarkerAtPlayhead(t('arrangement.markerOutro')),
+    },
+    {
+      key: 'marker-custom',
+      label: t('arrangement.markerCustom', { number: markers.length + 1 }),
+      icon: <Plus size={14} />,
+      disabled: markers.length >= MAX_MARKERS,
+      separatorBefore: true,
+      onSelect: () =>
+        addMarkerAtPlayhead(
+          t('arrangement.markerCustom', { number: markers.length + 1 }),
+        ),
+    },
+  ];
 
   useEffect(() => {
     const element = scrollRef.current;
@@ -429,11 +621,136 @@ export function Arrangement() {
     }
   };
 
-  const handleLanePointerDown = (event: ReactPointerEvent<HTMLDivElement>, trackId: string) => {
+  const marqueeRect = (
+    drag: MarqueeDrag,
+    clientX: number,
+    clientY: number,
+  ): MarqueeBox | null => {
+    const element = lanesRef.current;
+    if (!element) return null;
+    const rect = element.getBoundingClientRect();
+    const left = clamp(
+      Math.min(drag.startClientX, clientX) - rect.left,
+      0,
+      rect.width,
+    );
+    const right = clamp(
+      Math.max(drag.startClientX, clientX) - rect.left,
+      0,
+      rect.width,
+    );
+    const top = clamp(
+      Math.min(drag.startClientY, clientY) - rect.top,
+      0,
+      rect.height,
+    );
+    const bottom = clamp(
+      Math.max(drag.startClientY, clientY) - rect.top,
+      0,
+      rect.height,
+    );
+    return {
+      left,
+      top,
+      width: Math.max(0, right - left),
+      height: Math.max(0, bottom - top),
+    };
+  };
+
+  const handleLanePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
-    setSelectedTrack(trackId);
-    setSelectedClip(null);
-    seekFromClientX(event.clientX);
+    event.preventDefault();
+    const lanesElement = lanesRef.current;
+    if (!lanesElement) return;
+    const lanesRect = lanesElement.getBoundingClientRect();
+    const trackIndex = clamp(
+      Math.floor((event.clientY - lanesRect.top) / LANE_HEIGHT),
+      0,
+      tracks.length - 1,
+    );
+    const track = tracks[trackIndex];
+    if (!track) return;
+    setSelectedTrack(track.id);
+    if (!event.shiftKey) {
+      setSelectedClips([]);
+    }
+    marqueeRef.current = {
+      pointerId: event.pointerId,
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+      downClientX: event.clientX,
+      additive: event.shiftKey,
+      moved: false,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handleLanePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = marqueeRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (
+      !drag.moved &&
+      Math.abs(event.clientX - drag.startClientX) < 3 &&
+      Math.abs(event.clientY - drag.startClientY) < 3
+    ) {
+      return;
+    }
+    drag.moved = true;
+    const box = marqueeRect(drag, event.clientX, event.clientY);
+    if (box) setMarqueeBox(box);
+  };
+
+  const handleLanePointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = marqueeRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    marqueeRef.current = null;
+    setMarqueeBox(null);
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture may already have been released.
+    }
+    if (!drag.moved) {
+      if (!drag.additive) setSelectedClips([]);
+      seekFromClientX(drag.downClientX);
+      return;
+    }
+    const lanesElement = lanesRef.current;
+    const box = marqueeRect(drag, event.clientX, event.clientY);
+    if (!lanesElement || !box) return;
+    const matches = Array.from(
+      lanesElement.querySelectorAll<HTMLElement>('.clip-block'),
+    )
+      .filter((element) => {
+        const left = element.offsetLeft;
+        const top = element.offsetTop;
+        const right = left + element.offsetWidth;
+        const bottom = top + element.offsetHeight;
+        return (
+          left < box.left + box.width &&
+          right > box.left &&
+          top < box.top + box.height &&
+          bottom > box.top
+        );
+      })
+      .map((element) => element.dataset.clipId)
+      .filter((id): id is string => Boolean(id));
+    const current = useUiStore.getState().selectedClipIds;
+    const nextIds = drag.additive
+      ? Array.from(new Set([...current, ...matches]))
+      : matches;
+    setSelectedClips(nextIds);
+  };
+
+  const handleLanePointerCancel = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (marqueeRef.current?.pointerId !== event.pointerId) return;
+    marqueeRef.current = null;
+    setMarqueeBox(null);
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture may already have been released.
+    }
   };
 
   const handleClipPointerDown = (event: ReactPointerEvent<HTMLDivElement>, clip: Clip) => {
@@ -446,18 +763,45 @@ export function Arrangement() {
     const loopBeatLength = (loopProjectDuration(loop, source, bpm, syncToTempo) * bpm) / 60;
     if (!Number.isFinite(loopBeatLength) || loopBeatLength <= 0) return;
     const wantsResize = (event.target as HTMLElement).closest('[data-clip-resize]') !== null;
-    setSelectedClip(clip.id);
+    if (event.shiftKey && !wantsResize) {
+      setSelectedClip(clip.id, { additive: true });
+      setSelectedTrack(clip.trackId);
+      return;
+    }
+    const currentUi = useUiStore.getState();
+    const alreadySelected = currentUi.selectedClipIds.includes(clip.id);
+    const preserveGroup =
+      !wantsResize && alreadySelected && currentUi.selectedClipIds.length > 1;
+    if (!preserveGroup) {
+      setSelectedClip(clip.id);
+    }
     setSelectedTrack(clip.trackId);
+    const ids = preserveGroup ? currentUi.selectedClipIds : [clip.id];
+    const dragItems = clips
+      .filter((item) => ids.includes(item.id))
+      .map((item) => ({
+        id: item.id,
+        startBeats: item.startBeats,
+        trackIndex: tracks.findIndex((track) => track.id === item.trackId),
+      }))
+      .filter((item) => item.trackIndex >= 0);
+    const primary = dragItems.find((item) => item.id === clip.id);
+    if (!primary) return;
     dragRef.current = {
       pointerId: event.pointerId,
       clipId: clip.id,
       mode: wantsResize ? 'resize' : 'move',
       startClientX: event.clientX,
       startClientY: event.clientY,
-      originalStartBeat: clip.startBeats,
-      originalTrackId: clip.trackId,
+      primaryStartBeat: clip.startBeats,
+      primaryTrackIndex: primary.trackIndex,
       loopBeatLength,
       moved: false,
+      items: dragItems,
+      altCopy: event.altKey,
+      copied: false,
+      collapseOnClick: preserveGroup,
+      historyKey: `clip-drag:${ids.slice().sort().join(',')}`,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
@@ -471,37 +815,87 @@ export function Arrangement() {
       if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
       drag.moved = true;
       stopPlayback();
+      if (drag.mode === 'move' && drag.altCopy && !drag.copied) {
+        const copy = duplicateClipsInPlace(
+          drag.items.map((item) => item.id),
+          drag.historyKey,
+        );
+        if (copy) {
+          drag.copied = true;
+          drag.items = drag.items.map((item) => ({
+            ...item,
+            id: copy.byOriginalId.get(item.id) ?? item.id,
+          }));
+          drag.clipId = copy.byOriginalId.get(drag.clipId) ?? drag.clipId;
+          setSelectedClips(drag.items.map((item) => item.id));
+        }
+      }
     }
     event.preventDefault();
     if (drag.mode === 'move') {
-      const rawStart = drag.originalStartBeat + (event.clientX - drag.startClientX) / timelineZoom;
-      const nextStart = Math.max(0, snapToBeatOrBar(rawStart, snap));
       const lanesElement = lanesRef.current;
       if (!lanesElement) return;
       const lanesRect = lanesElement.getBoundingClientRect();
-      const trackIndex = clamp(
+      const pointerTrackIndex = clamp(
         Math.floor((event.clientY - lanesRect.top) / LANE_HEIGHT),
         0,
         tracks.length - 1,
       );
-      const nextTrack = tracks[trackIndex];
-      if (nextTrack) {
-        updateClip(drag.clipId, { startBeats: nextStart, trackId: nextTrack.id });
+      const minimumTrack = Math.min(...drag.items.map((item) => item.trackIndex));
+      const maximumTrack = Math.max(...drag.items.map((item) => item.trackIndex));
+      const trackDelta = clamp(
+        pointerTrackIndex - drag.primaryTrackIndex,
+        -minimumTrack,
+        tracks.length - 1 - maximumTrack,
+      );
+      const rawStart =
+        drag.primaryStartBeat +
+        (event.clientX - drag.startClientX) / timelineZoom;
+      const snappedStart = Math.max(0, snapToBeatOrBar(rawStart, snap));
+      let beatDelta = snappedStart - drag.primaryStartBeat;
+      const minimumStart = Math.min(...drag.items.map((item) => item.startBeats));
+      if (beatDelta < -minimumStart) beatDelta = -minimumStart;
+      const updates = drag.items
+        .map((item) => {
+          const track = tracks[item.trackIndex + trackDelta];
+          if (!track) return null;
+          return {
+            id: item.id,
+            patch: {
+              startBeats: item.startBeats + beatDelta,
+              trackId: track.id,
+            },
+          };
+        })
+        .filter(
+          (
+            update,
+          ): update is {
+            id: string;
+            patch: { startBeats: number; trackId: string };
+          } => update !== null,
+        );
+      if (updates.length > 0) {
+        updateClips(updates, drag.historyKey);
       }
     } else {
       const rawEnd = beatFromClientX(event.clientX);
       const endBeat = snapToBeatOrBar(rawEnd, snap);
       const repeats = clamp(
-        Math.round((endBeat - drag.originalStartBeat) / drag.loopBeatLength),
+        Math.round((endBeat - drag.primaryStartBeat) / drag.loopBeatLength),
         1,
         999,
       );
-      updateClip(drag.clipId, { repeats });
+      updateClip(drag.clipId, { repeats }, drag.historyKey);
     }
   };
 
   const handleClipPointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (dragRef.current?.pointerId !== event.pointerId) return;
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (drag.collapseOnClick && !drag.moved && !drag.copied) {
+      setSelectedClip(drag.clipId);
+    }
     dragRef.current = null;
     try {
       event.currentTarget.releasePointerCapture(event.pointerId);
@@ -723,6 +1117,17 @@ export function Arrangement() {
           <span>{t('transport.metronome')}</span>
         </button>
         <div className="toolbar-spacer" />
+        <DropdownMenu
+          items={markerItems}
+          triggerContent={
+            <>
+              <Flag size={14} />
+              <span>{t('arrangement.addMarker')}</span>
+            </>
+          }
+          triggerLabel={t('arrangement.addMarker')}
+          triggerClassName="button button-secondary toolbar-marker-button"
+        />
         <button
           type="button"
           className="button button-secondary toolbar-add-track"
@@ -748,7 +1153,10 @@ export function Arrangement() {
           left-to-right in every language, including RTL locales. */}
       <div className="arrange-body" dir="ltr">
         <div className="track-header-column">
-          <div className="track-header-spacer">{t('arrangement.tracksHeader')}</div>
+          <div className="track-header-spacer">
+            <span>{t('arrangement.markersHeader')}</span>
+            <span>{t('arrangement.tracksHeader')}</span>
+          </div>
           {tracks.map((track, trackIndex) => (
             <TrackHeader
               key={track.id}
@@ -782,6 +1190,24 @@ export function Arrangement() {
             aria-label={t('arrangement.timelineAria')}
           >
             <div
+              className="timeline-markers"
+              style={{ height: `${MARKER_LANE_HEIGHT}px` }}
+              role="group"
+              aria-label={t('arrangement.markerLaneLabel')}
+            >
+              {sortedMarkers.map((marker) => (
+                <TimelineMarker
+                  key={marker.id}
+                  marker={marker}
+                  left={marker.beat * timelineZoom}
+                  bpm={bpm}
+                  onRename={(name) => updateMarker(marker.id, { name })}
+                  onDelete={() => removeMarker(marker.id)}
+                />
+              ))}
+            </div>
+
+            <div
               className="timeline-ruler"
               style={{ ...rulerGrid, height: `${RULER_HEIGHT}px` }}
               onPointerDown={handleRulerPointerDown}
@@ -804,6 +1230,10 @@ export function Arrangement() {
               className="timeline-lanes"
               ref={lanesRef}
               style={{ height: `${tracks.length * LANE_HEIGHT}px` }}
+              onPointerDown={handleLanePointerDown}
+              onPointerMove={handleLanePointerMove}
+              onPointerUp={handleLanePointerEnd}
+              onPointerCancel={handleLanePointerCancel}
             >
               {tracks.map((track, trackIndex) => (
                 <div
@@ -815,10 +1245,16 @@ export function Arrangement() {
                     track.muted && 'is-muted',
                   )}
                   style={{ ...barGrid, height: `${LANE_HEIGHT}px` }}
-                  onPointerDown={(event) =>
-                    handleLanePointerDown(event, track.id)
-                  }
                   data-track-index={trackIndex}
+                />
+              ))}
+
+              {sortedMarkers.map((marker) => (
+                <span
+                  key={`marker-line-${marker.id}`}
+                  className="timeline-marker-line"
+                  style={{ left: `${marker.beat * timelineZoom}px` }}
+                  aria-hidden="true"
                 />
               ))}
 
@@ -838,7 +1274,7 @@ export function Arrangement() {
                   );
                   const width = Math.max(8, duration * pxPerSec);
                   const left = clip.startBeats * timelineZoom;
-                  const selected = selectedClipId === clip.id;
+                  const selected = selectedClipIds.includes(clip.id);
                   const fadeInWidth = Math.min(
                     width / 2,
                     (clip.fadeInMs / 1000) * pxPerSec,
@@ -900,6 +1336,19 @@ export function Arrangement() {
                   );
                 })}
               </div>
+
+              {marqueeBox ? (
+                <div
+                  className="marquee-selection"
+                  style={{
+                    left: `${marqueeBox.left}px`,
+                    top: `${marqueeBox.top}px`,
+                    width: `${marqueeBox.width}px`,
+                    height: `${marqueeBox.height}px`,
+                  }}
+                  aria-hidden="true"
+                />
+              ) : null}
 
               {dropPreview ? (
                 <div

@@ -4,17 +4,68 @@ import { formatNumber } from '@shared/util';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useProjectStore } from '@/store/projectStore';
 import { useUiStore } from '@/store/uiStore';
-import { deleteClip, duplicateClip } from '@/actions/arrangementActions';
+import {
+  deleteClip,
+  deleteSelectedClips,
+  duplicateClip,
+  duplicateSelectedClips,
+} from '@/actions/arrangementActions';
 
 export function ClipInspector() {
   const { t } = useI18n();
   const selectedClipId = useUiStore((state) => state.selectedClipId);
+  const selectedClipIds = useUiStore((state) => state.selectedClipIds);
   const clips = useProjectStore((state) => state.clips);
   const loops = useProjectStore((state) => state.loops);
   const sources = useProjectStore((state) => state.sources);
   const tracks = useProjectStore((state) => state.tracks);
   const updateClip = useProjectStore((state) => state.updateClip);
   const clip = clips.find((item) => item.id === selectedClipId);
+  const selectedClips = clips.filter((item) => selectedClipIds.includes(item.id));
+  if (selectedClips.length > 1) {
+    return (
+      <div
+        className="clip-inspector is-multi"
+        role="region"
+        aria-label={t('clip.selectedMultipleLabel')}
+        style={{ '--track-color': 'var(--accent)' } as React.CSSProperties}
+      >
+        <div className="clip-inspector-info">
+          <div className="clip-inspector-title">
+            <span className="clip-color-dot" aria-hidden="true" />
+            <div>
+              <span className="clip-inspector-label">
+                {t('clip.selectedMultipleLabel')}
+              </span>
+              <span className="clip-inspector-name">
+                {t('clip.selectedMultiple', { count: selectedClips.length })}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div className="clip-inspector-buttons">
+          <button
+            type="button"
+            className="button button-ghost button-small"
+            onClick={() => duplicateSelectedClips()}
+            title={t('clip.duplicateMultiple')}
+          >
+            <Copy size={14} />
+            {t('clip.duplicateMultiple')}
+          </button>
+          <button
+            type="button"
+            className="button button-ghost button-small clip-delete-button"
+            onClick={() => deleteSelectedClips()}
+            title={t('clip.deleteMultiple')}
+          >
+            <Trash2 size={14} />
+            {t('clip.deleteMultiple')}
+          </button>
+        </div>
+      </div>
+    );
+  }
   if (!clip) {
     return null;
   }

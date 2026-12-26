@@ -45,3 +45,81 @@ describe('batch loop actions', () => {
     expect(useProjectStore.getState().past).toHaveLength(2);
   });
 });
+
+describe('batch clip and marker actions', () => {
+  beforeEach(() => {
+    useProjectStore.getState().newProject();
+    const project = useProjectStore.getState();
+    project.addSource(sourceFixture({ id: 'source_1' }));
+    project.addLoop({ id: 'loop_1', name: 'Loop', sourceId: 'source_1', start: 0, end: 2 });
+  });
+
+  it('adds, updates, and removes clips as single undo steps', () => {
+    const project = useProjectStore.getState();
+    const track = project.tracks[0]!;
+    const clips = [
+      {
+        id: 'clip_1',
+        loopId: 'loop_1',
+        trackId: track.id,
+        startBeats: 0,
+        repeats: 1,
+        gainDb: 0,
+        fadeInMs: 2,
+        fadeOutMs: 2,
+      },
+      {
+        id: 'clip_2',
+        loopId: 'loop_1',
+        trackId: track.id,
+        startBeats: 4,
+        repeats: 1,
+        gainDb: 0,
+        fadeInMs: 2,
+        fadeOutMs: 2,
+      },
+    ];
+    const before = useProjectStore.getState().past.length;
+    useProjectStore.getState().addClips(clips);
+    expect(useProjectStore.getState().clips).toHaveLength(2);
+    expect(useProjectStore.getState().past.length).toBe(before + 1);
+
+    useProjectStore
+      .getState()
+      .updateClips([
+        { id: 'clip_1', patch: { startBeats: 8 } },
+        { id: 'clip_2', patch: { fadeInMs: 40 } },
+      ]);
+    expect(useProjectStore.getState().clips[0]?.startBeats).toBe(8);
+    expect(useProjectStore.getState().clips[1]?.fadeInMs).toBe(40);
+
+    useProjectStore.getState().removeClips(['clip_1', 'clip_2']);
+    expect(useProjectStore.getState().clips).toHaveLength(0);
+    useProjectStore.getState().undo();
+    expect(useProjectStore.getState().clips).toHaveLength(2);
+    useProjectStore.getState().undo();
+    expect(useProjectStore.getState().clips[0]?.startBeats).toBe(0);
+    useProjectStore.getState().undo();
+    expect(useProjectStore.getState().clips).toHaveLength(0);
+  });
+
+  it('adds, renames, deletes, and undoes markers', () => {
+    const id = useProjectStore.getState().addMarker('Intro', 4);
+    expect(id).not.toBeNull();
+    expect(useProjectStore.getState().markers[0]).toMatchObject({
+      name: 'Intro',
+      beat: 4,
+    });
+    const markerId = id!;
+    expect(useProjectStore.getState().addMarker('Duplicate', 4)).toBeNull();
+    useProjectStore.getState().updateMarker(markerId, { name: 'Drop', beat: 8 });
+    expect(useProjectStore.getState().markers[0]).toMatchObject({
+      name: 'Drop',
+      beat: 8,
+    });
+    useProjectStore.getState().removeMarker(markerId);
+    expect(useProjectStore.getState().markers).toHaveLength(0);
+    useProjectStore.getState().undo();
+    expect(useProjectStore.getState().markers[0]?.name).toBe('Drop');
+  });
+});

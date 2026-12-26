@@ -142,6 +142,15 @@ try {
     .dragTo(page.locator('.timeline-lane').nth(2), { targetPosition: { x: 246, y: 18 } });
   await page.waitForFunction(() => document.querySelectorAll('.clip-block').length === 3);
   await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Add marker', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Intro', exact: true }).click();
+  const rulerBox = await page.locator('.timeline-ruler').boundingBox();
+  if (rulerBox) {
+    await page.mouse.click(rulerBox.x + 480, rulerBox.y + 10);
+    await page.getByRole('button', { name: 'Add marker', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Drop', exact: true }).click();
+  }
+  await page.waitForTimeout(300);
   await closeToasts();
   await blur();
   await page.screenshot({ path: path.join(output, 'arrangement.png') });

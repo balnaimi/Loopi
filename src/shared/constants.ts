@@ -7,6 +7,7 @@ export const MAX_BPM = 300;
 export const BEATS_PER_BAR = 4;
 export const MIN_LOOP_SECONDS = 0.02;
 export const MAX_TRACKS = 8;
+export const MAX_MARKERS = 64;
 export const MAX_AUTO_SLICES = 64;
 export const DEFAULT_TRACKS = 4;
 export const MAX_CLIP_REPEATS = 999;

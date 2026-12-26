@@ -2,6 +2,26 @@
 
 All notable changes to Loopi are documented in this file. The project follows [Semantic Versioning](https://semver.org/) and uses a [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) style.
 
+## [1.5.0] - 2026-12-26
+
+### Added
+
+- **Multi-selection in Arrangement.** Shift-click toggles clips in the selection, and dragging on empty lanes draws a selection rectangle. Selected clips move together, keep their relative track/beat layout, and show a group inspector with batch Duplicate and Delete actions.
+- **Clipboard and copy shortcuts.** Copy, cut, and paste clips with Ctrl+C, Ctrl+X, and Ctrl+V. Paste places the copied group at the playhead on the selected track, preserving relative track and beat offsets.
+- **Alt-drag copies.** Hold Alt while dragging a clip to leave the originals behind and move a duplicate group.
+- **Project markers.** Add Intro, Drop, Break, Outro, or custom markers at the playhead. Markers appear in a dedicated lane and as vertical guides; click one to seek to it, double-click its label to rename it, and use its × button to delete it. Markers are saved with the project.
+- **Selection shortcuts.** Ctrl+A selects all clips, Ctrl+D duplicates the selected clips, and Delete/Backspace removes the selected batch. The guide and README shortcuts table document the new keys.
+
+### Changed
+
+- Project markers are stored in `.loopi` version 2 files. Existing version 1 and version 2 projects open with no markers.
+- The website and README describe the arrangement selection, clipboard, and marker workflows.
+
+### Tests
+
+- Added unit coverage for batch clip add/update/remove, marker add/rename/delete, undo behavior, clipboard copy/cut/paste, and group duplication.
+- Added end-to-end coverage for marquee and Shift selection, group movement, Ctrl+C/V/X, Alt-drag copies, Ctrl+A, batch delete, and marker add/rename/delete.
+
 ## [1.4.0] - 2026-12-26
 
 ### Added
@@ -127,6 +147,7 @@ All notable changes to Loopi are documented in this file. The project follows [S
 - Versioned `.loopi` project files, 80-step in-session undo/redo, unsaved-changes guards, and missing-source handling.
 - English default UI and a complete Arabic translation stored in a separate locale file, with RTL layout support.
 
+[1.5.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.5.0
 [1.4.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.4.0
 [1.3.1]: https://github.com/balnaimi/Loopi/releases/tag/v1.3.1
 [1.3.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.3.0

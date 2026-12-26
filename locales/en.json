@@ -237,7 +237,18 @@
     "noClips": "Add at least one loop clip to the arrangement first.",
     "trackDefault": "Track {number}",
     "tracksHeader": "Tracks",
-    "lastTrack": "At least one track is required."
+    "lastTrack": "At least one track is required.",
+    "addMarker": "Add marker",
+    "markerIntro": "Intro",
+    "markerDrop": "Drop",
+    "markerBreak": "Break",
+    "markerOutro": "Outro",
+    "markerCustom": "Marker {number}",
+    "markersHeader": "Markers",
+    "markerLaneLabel": "Project markers",
+    "markerRename": "Rename marker {name}",
+    "markerSeekHint": "Jump to {name}. Double-click to rename.",
+    "markerDelete": "Delete marker {name}"
   },
   "clip": {
     "selected": "Selected loop",
@@ -249,7 +260,11 @@
     "duplicate": "Duplicate loop",
     "delete": "Delete loop",
     "fadeIn": "Fade in",
-    "fadeOut": "Fade out"
+    "fadeOut": "Fade out",
+    "selectedMultiple": "{count} clips selected",
+    "duplicateMultiple": "Duplicate selected",
+    "deleteMultiple": "Delete selected",
+    "selectedMultipleLabel": "Selected clips"
   },
   "track": {
     "defaultName": "Track {number}",
@@ -311,7 +326,8 @@
     "songExported": "Song exported to {name}",
     "exportFailed": "The export could not be completed.",
     "showInFolder": "Show in folder",
-    "tempoDetectionFailed": "Could not detect the tempo. Enter it manually or tap the beat."
+    "tempoDetectionFailed": "Could not detect the tempo. Enter it manually or tap the beat.",
+    "markerExists": "A marker already exists at this position."
   },
   "help": {
     "title": "Keyboard shortcuts",
@@ -330,12 +346,16 @@
     "shortcutNewProject": "New project",
     "shortcutUndo": "Undo",
     "shortcutRedo": "Redo",
-    "shortcutDeleteClip": "Delete the selected clip",
-    "shortcutDuplicateClip": "Duplicate the selected clip",
+    "shortcutDeleteClip": "Delete selected clips",
+    "shortcutDuplicateClip": "Duplicate selected clips",
     "shortcutEscape": "Close a dialog or stop playback",
     "localOnly": "All audio is processed locally on this computer.",
     "version": "Version {version}",
-    "shortcutGuide": "Open the user guide"
+    "shortcutGuide": "Open the user guide",
+    "shortcutSelectAllClips": "Select all clips",
+    "shortcutCopyClips": "Copy selected clips",
+    "shortcutCutClips": "Cut selected clips",
+    "shortcutPasteClips": "Paste clips at the playhead"
   },
   "unsaved": {
     "title": "Unsaved changes",
@@ -422,17 +442,10 @@
       "transientsBody": "Transient slice finds rhythmic onsets inside the current selection and shows them on the waveform. Review the sections between the detected markers and save the ones you want as named loops."
     },
     "arrange": {
-      "intro": "Arrangement is the song canvas. Clips reference saved loops, so changing a loop's range in Loop Lab changes how its clips sound. The arrangement canvas always runs left-to-right in every language, so time moves in the playback direction. Each clip draws a waveform preview of its loop.",
-      "addTitle": "Add loops to tracks",
-      "addBody": "Open Arrangement and drag a loop from the Loops tab onto a track, or select a track and press + on a loop to add it at the playhead. Add a new track with Add track; each project can hold up to eight tracks.",
-      "editTitle": "Move, repeat, and arrange clips",
-      "editBody": "Drag a clip to move it between tracks or positions. Drag its right edge to change the number of repeats. The inspector shows the exact repeats and gain of the selected clip and can duplicate or delete it. Delete or Backspace removes the selected clip.",
-      "mixTitle": "Mix and sync",
-      "mixBody": "Each track has Mute, Solo, and a volume slider; each clip has its own gain. Sync to project tempo time-stretches loops with a different BPM to the project BPM while preserving pitch. Use Snap to place clips on the beat or bar.",
-      "previewTitle": "Preview the arrangement",
-      "previewBody": "Press Play or Space to hear all audible tracks from the playhead, and use the return-to-start button to go back to bar 1. The current bar is shown under the transport time.",
-      "fadeTitle": "Fade clips",
-      "fadeBody": "Each clip has Fade in and Fade out controls. They apply in live playback and export; overlap two clips on the same track to create a crossfade."
+      "selectTitle": "Select, move, and copy clips",
+      "selectBody": "Shift-click a clip to add it to the selection, or drag across empty lanes to select with a rectangle. Drag any selected clip to move the whole selection; hold Alt while dragging to copy the selection. Ctrl+C, Ctrl+X, Ctrl+V, and Ctrl+D work on the selected clips, and Delete removes them.",
+      "markersTitle": "Add project markers",
+      "markersBody": "Use Add marker to place Intro, Drop, Break, Outro, or custom markers at the playhead. Click a marker to jump to it, double-click its name to rename it, and use its × button to delete it. Markers are saved inside the project."
     },
     "export": {
       "intro": "Loopi renders WAV files locally. Previews use the same timing and volume settings as the export.",

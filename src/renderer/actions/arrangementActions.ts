@@ -12,6 +12,18 @@ import { useProjectStore } from '@/store/projectStore';
 import { useTransportStore } from '@/store/transportStore';
 import { useUiStore } from '@/store/uiStore';
 
+interface ClipClipboardItem {
+  loopId: string;
+  trackOffset: number;
+  startOffsetBeats: number;
+  repeats: number;
+  gainDb: number;
+  fadeInMs: number;
+  fadeOutMs: number;
+}
+
+let clipClipboard: ClipClipboardItem[] | null = null;
+
 function loopParts(project: ProjectData, loopId: string): { loop: Loop; source: Source } | null {
   const index = buildArrangementIndex(project);
   const loop = index.loopById.get(loopId);
@@ -142,9 +154,183 @@ export function duplicateClip(clipId: string): Clip | null {
 }
 
 export function deleteClip(clipId: string): void {
+  const project = useProjectStore.getState();
+  if (!project.clips.some((clip) => clip.id === clipId)) return;
   const ui = useUiStore.getState();
   useProjectStore.getState().removeClip(clipId);
-  if (ui.selectedClipId === clipId) {
+  if (ui.selectedClipIds.includes(clipId)) {
+    const remaining = ui.selectedClipIds.filter((id) => id !== clipId);
+    ui.setSelectedClips(remaining);
+  } else if (ui.selectedClipId === clipId) {
     ui.setSelectedClip(null);
   }
+}
+
+export function duplicateSelectedClips(): Clip[] {
+  const project = useProjectStore.getState();
+  const ui = useUiStore.getState();
+  const ids = ui.selectedClipIds.filter((id) =>
+    project.clips.some((clip) => clip.id === id),
+  );
+  if (ids.length === 0) return [];
+  if (ids.length === 1) {
+    const duplicate = duplicateClip(ids[0]!);
+    return duplicate ? [duplicate] : [];
+  }
+  const index = buildArrangementIndex(project);
+  const sourceClips = project.clips.filter((clip) => ids.includes(clip.id));
+  const bounds = sourceClips
+    .map((clip) => {
+      const loop = index.loopById.get(clip.loopId);
+      const source = loop ? index.sourceById.get(loop.sourceId) : undefined;
+      if (!loop || !source) return null;
+      return {
+        start: clip.startBeats,
+        end: clipEndBeats(clip, loop, source, project.bpm, project.syncToTempo),
+      };
+    })
+    .filter((item): item is { start: number; end: number } => item !== null);
+  if (bounds.length === 0) return [];
+  const start = Math.min(...bounds.map((item) => item.start));
+  const end = Math.max(...bounds.map((item) => item.end));
+  const span = end - start;
+  if (!Number.isFinite(span) || span <= 0) return [];
+  const additions = sourceClips.map((clip) => ({
+    ...clip,
+    id: makeId('clip'),
+    startBeats: clip.startBeats + span,
+  }));
+  useProjectStore.getState().addClips(additions);
+  ui.setSelectedClips(additions.map((clip) => clip.id));
+  ui.setSelectedTrack(additions[0]?.trackId ?? ui.selectedTrackId);
+  return additions;
+}
+
+export function deleteSelectedClips(): void {
+  const project = useProjectStore.getState();
+  const ui = useUiStore.getState();
+  const ids = ui.selectedClipIds.filter((id) =>
+    project.clips.some((clip) => clip.id === id),
+  );
+  if (ids.length === 0) return;
+  useProjectStore.getState().removeClips(ids);
+  ui.setSelectedClips([]);
+}
+
+export function selectAllClips(): void {
+  const project = useProjectStore.getState();
+  useUiStore
+    .getState()
+    .setSelectedClips(project.clips.map((clip) => clip.id));
+}
+
+/** Clone clips in place, preserving positions and tracks. */
+export function duplicateClipsInPlace(
+  ids: string[],
+  historyKey?: string,
+): {
+  clips: Clip[];
+  byOriginalId: Map<string, string>;
+} | null {
+  const project = useProjectStore.getState();
+  const selected = new Set(ids);
+  const originals = project.clips.filter((clip) => selected.has(clip.id));
+  if (originals.length === 0) return null;
+  const additions = originals.map((clip) => ({
+    ...clip,
+    id: makeId('clip'),
+  }));
+  useProjectStore.getState().addClips(additions, historyKey);
+  const byOriginalId = new Map<string, string>();
+  originals.forEach((clip, index) => {
+    const copy = additions[index];
+    if (copy) byOriginalId.set(clip.id, copy.id);
+  });
+  return { clips: additions, byOriginalId };
+}
+
+/**
+ * Copy selected clips plus their relative track/beat layout. The clipboard is
+ * intentionally session-only and is validated again when pasted.
+ */
+export function copySelectedClips(): boolean {
+  const project = useProjectStore.getState();
+  const ui = useUiStore.getState();
+  const ids = ui.selectedClipIds;
+  const selected = project.clips.filter((clip) => ids.includes(clip.id));
+  if (selected.length === 0) return false;
+  const trackIndexById = new Map(
+    project.tracks.map((track, index) => [track.id, index]),
+  );
+  const positions = selected
+    .map((clip) => ({
+      clip,
+      trackIndex: trackIndexById.get(clip.trackId),
+    }))
+    .filter(
+      (item): item is { clip: Clip; trackIndex: number } =>
+        item.trackIndex !== undefined,
+    );
+  if (positions.length === 0) return false;
+  const minTrack = Math.min(...positions.map((item) => item.trackIndex));
+  const minStart = Math.min(...positions.map((item) => item.clip.startBeats));
+  clipClipboard = positions.map(({ clip, trackIndex }) => ({
+    loopId: clip.loopId,
+    trackOffset: trackIndex - minTrack,
+    startOffsetBeats: clip.startBeats - minStart,
+    repeats: clip.repeats,
+    gainDb: clip.gainDb,
+    fadeInMs: clip.fadeInMs,
+    fadeOutMs: clip.fadeOutMs,
+  }));
+  return true;
+}
+
+export function cutSelectedClips(): boolean {
+  if (!copySelectedClips()) return false;
+  deleteSelectedClips();
+  return true;
+}
+
+export function pasteClipsAtPlayhead(): Clip[] {
+  if (!clipClipboard || clipClipboard.length === 0) return [];
+  const project = useProjectStore.getState();
+  const ui = useUiStore.getState();
+  const loopIds = new Set(project.loops.map((loop) => loop.id));
+  const targetTrackIndex = project.tracks.findIndex(
+    (track) => track.id === ui.selectedTrackId,
+  );
+  const baseTrackIndex = targetTrackIndex >= 0 ? targetTrackIndex : 0;
+  const playheadBeats =
+    (useTransportStore.getState().songPosition * project.bpm) / 60;
+  const baseBeat = snapToBeatOrBar(playheadBeats, ui.snap);
+  const additions: Clip[] = [];
+  for (const item of clipClipboard) {
+    if (!loopIds.has(item.loopId)) continue;
+    const trackIndex = Math.min(
+      project.tracks.length - 1,
+      baseTrackIndex + item.trackOffset,
+    );
+    const track = project.tracks[trackIndex];
+    if (!track) continue;
+    additions.push({
+      id: makeId('clip'),
+      loopId: item.loopId,
+      trackId: track.id,
+      startBeats: Math.max(0, baseBeat + item.startOffsetBeats),
+      repeats: item.repeats,
+      gainDb: item.gainDb,
+      fadeInMs: item.fadeInMs,
+      fadeOutMs: item.fadeOutMs,
+    });
+  }
+  if (additions.length === 0) return [];
+  useProjectStore.getState().addClips(additions);
+  ui.setSelectedClips(additions.map((clip) => clip.id));
+  ui.setSelectedTrack(additions[0]?.trackId ?? ui.selectedTrackId);
+  return additions;
+}
+
+export function clearClipClipboard(): void {
+  clipClipboard = null;
 }

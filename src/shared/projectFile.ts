@@ -5,6 +5,7 @@ import {
   MAX_BPM,
   MAX_CLIP_FADE_MS,
   MAX_CLIP_REPEATS,
+  MAX_MARKERS,
   MAX_TRACKS,
   MIN_BPM,
   MIN_LOOP_SECONDS,
@@ -15,6 +16,7 @@ import type {
   Clip,
   Loop,
   LoopiProjectFile,
+  Marker,
   ProjectData,
   Source,
   Track,
@@ -186,6 +188,30 @@ function parseClips(
   return clips;
 }
 
+function parseMarkers(value: unknown): Marker[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const seen = new Set<string>();
+  const markers: Marker[] = [];
+  for (const item of value) {
+    const raw = asRecord(item);
+    if (!raw) continue;
+    const id = asId(raw.id);
+    if (!id || seen.has(id)) continue;
+    const beat = Math.max(0, asNumber(raw.beat, 0));
+    if (!Number.isFinite(beat)) continue;
+    seen.add(id);
+    markers.push({
+      id,
+      name: asString(raw.name, ''),
+      beat,
+    });
+    if (markers.length >= MAX_MARKERS) break;
+  }
+  return markers;
+}
+
 export function parseProjectFile(text: string): ProjectData {
   let raw: unknown;
   try {
@@ -211,6 +237,7 @@ export function parseProjectFile(text: string): ProjectData {
   const loopIds = new Set(loops.map((loop) => loop.id));
   const trackIds = new Set(tracks.map((track) => track.id));
   const clips = parseClips(root.clips, loopIds, trackIds);
+  const markers = parseMarkers(root.markers);
 
   return {
     name: asString(root.name, ''),
@@ -220,6 +247,7 @@ export function parseProjectFile(text: string): ProjectData {
     loops,
     tracks,
     clips,
+    markers,
   };
 }
 
@@ -235,6 +263,7 @@ export function buildProjectFile(project: ProjectData): LoopiProjectFile {
     loops: project.loops,
     tracks: project.tracks,
     clips: project.clips,
+    markers: project.markers,
   };
 }
 
@@ -255,5 +284,6 @@ export function createDefaultProject(): ProjectData {
     loops: [],
     tracks,
     clips: [],
+    markers: [],
   };
 }

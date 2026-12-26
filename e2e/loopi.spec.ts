@@ -261,6 +261,136 @@ test.describe('Loopi desktop workflows', () => {
     await expect(page.locator('.clip-block')).toHaveCount(1);
   });
 
+  test('multi-selects, moves, and copies clips with shortcuts', async ({ desktop }) => {
+    const { page } = desktop;
+    await importFixtures(desktop, ['drums_120bpm_4bars.wav'], 1);
+    await saveLoop(page);
+    await openArrangement(page);
+
+    const loopCard = page.locator('.loop-card').first();
+    await loopCard.dragTo(page.locator('.timeline-lane').nth(0), {
+      targetPosition: { x: 10, y: 20 },
+    });
+    await loopCard.dragTo(page.locator('.timeline-lane').nth(1), {
+      targetPosition: { x: 10, y: 20 },
+    });
+    const clips = page.locator('.clip-block');
+    await expect(clips).toHaveCount(2);
+
+    const laneBoxes = await page.locator('.timeline-lane').evaluateAll((elements) =>
+      elements.map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+      }),
+    );
+    const clipBoxes = await clips.evaluateAll((elements) =>
+      elements.map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+      }),
+    );
+    const firstClipBox = clipBoxes[0];
+    const topLane = laneBoxes[0];
+    const bottomLane = laneBoxes[3];
+    if (!firstClipBox || !topLane || !bottomLane) return;
+
+    await page.mouse.move(firstClipBox.x + 20, bottomLane.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(firstClipBox.x + 80, topLane.y + 10, { steps: 10 });
+    await page.mouse.up();
+    await expect(page.locator('.clip-inspector')).toContainText('2 clips selected');
+
+    const ids = await clips.evaluateAll((elements) =>
+      elements.map((element) => (element as HTMLElement).dataset.clipId ?? ''),
+    );
+    const leftsBefore = await page.evaluate(() =>
+      Object.fromEntries(
+        Array.from(document.querySelectorAll<HTMLElement>('.clip-block')).map((element) => [
+          element.dataset.clipId,
+          element.offsetLeft,
+        ]),
+      ),
+    );
+    const groupBox = await clips.first().boundingBox();
+    if (!groupBox) return;
+    await page.mouse.move(groupBox.x + groupBox.width / 2, groupBox.y + groupBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(groupBox.x + groupBox.width / 2 + 130, groupBox.y + groupBox.height / 2, {
+      steps: 10,
+    });
+    await page.mouse.up();
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          Object.fromEntries(
+            Array.from(document.querySelectorAll<HTMLElement>('.clip-block')).map((element) => [
+              element.dataset.clipId,
+              element.offsetLeft,
+            ]),
+          ),
+        ),
+      )
+      .toEqual(
+        Object.fromEntries(ids.map((id) => [id, (leftsBefore[id] ?? 0) + 120])),
+      );
+
+    await page.keyboard.press('Control+c');
+    await page.keyboard.press('Control+v');
+    await expect(clips).toHaveCount(4);
+    await page.keyboard.press('Control+x');
+    await expect(clips).toHaveCount(2);
+
+    const remaining = await page.locator('.clip-block').first().boundingBox();
+    if (!remaining) return;
+    await page.keyboard.down('Alt');
+    await page.mouse.move(remaining.x + remaining.width / 2, remaining.y + remaining.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(
+      remaining.x + remaining.width / 2 + 130,
+      remaining.y + remaining.height / 2,
+      { steps: 8 },
+    );
+    await page.mouse.up();
+    await page.keyboard.up('Alt');
+    await expect(clips).toHaveCount(3);
+
+    await page.keyboard.press('Control+a');
+    await expect(page.locator('.clip-inspector')).toContainText('3 clips selected');
+    await page.keyboard.press('Delete');
+    await expect(clips).toHaveCount(0);
+  });
+
+  test('adds, renames, and deletes project markers', async ({ desktop }) => {
+    const { page } = desktop;
+    await importFixtures(desktop, ['drums_120bpm_4bars.wav'], 1);
+    await saveLoop(page);
+    await openArrangement(page);
+
+    await page.getByRole('button', { name: 'Add marker', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Intro', exact: true }).click();
+    await expect(page.locator('.timeline-marker')).toHaveCount(1);
+    await expect(page.locator('.marker-flag')).toHaveText('Intro');
+
+    const rulerBox = await page.locator('.timeline-ruler').boundingBox();
+    expect(rulerBox).not.toBeNull();
+    if (!rulerBox) return;
+    await page.mouse.click(rulerBox.x + 240, rulerBox.y + 10);
+    await page.getByRole('button', { name: 'Add marker', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Drop', exact: true }).click();
+    await expect(page.locator('.timeline-marker')).toHaveCount(2);
+
+    await page.locator('.marker-flag').first().dblclick();
+    const rename = page.locator('.marker-name-input');
+    await expect(rename).toBeVisible();
+    await rename.fill('Verse');
+    await rename.press('Enter');
+    await expect(page.locator('.marker-flag').first()).toHaveText('Verse');
+
+    await page.locator('.marker-remove').first().click();
+    await expect(page.locator('.timeline-marker')).toHaveCount(1);
+    await expect(page.locator('.marker-flag')).toHaveText('Drop');
+  });
+
 
   test('auto-slices a source into reviewed bar loops and batch-saves them', async ({ desktop }) => {
     const { page } = desktop;

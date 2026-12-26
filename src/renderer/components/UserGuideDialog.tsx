@@ -71,6 +71,8 @@ const SLICE_POINTS = [
 const ARRANGE_POINTS = [
   ['guide.arrange.addTitle', 'guide.arrange.addBody'],
   ['guide.arrange.editTitle', 'guide.arrange.editBody'],
+  ['guide.arrange.selectTitle', 'guide.arrange.selectBody'],
+  ['guide.arrange.markersTitle', 'guide.arrange.markersBody'],
   ['guide.arrange.fadeTitle', 'guide.arrange.fadeBody'],
   ['guide.arrange.mixTitle', 'guide.arrange.mixBody'],
   ['guide.arrange.previewTitle', 'guide.arrange.previewBody'],
@@ -110,6 +112,10 @@ const SHORTCUTS = [
   { keys: ['Ctrl', 'N'], labelKey: 'help.shortcutNewProject' },
   { keys: ['Ctrl', 'Z'], labelKey: 'help.shortcutUndo' },
   { keys: ['Ctrl', 'Y'], labelKey: 'help.shortcutRedo' },
+  { keys: ['Ctrl', 'A'], labelKey: 'help.shortcutSelectAllClips' },
+  { keys: ['Ctrl', 'C'], labelKey: 'help.shortcutCopyClips' },
+  { keys: ['Ctrl', 'X'], labelKey: 'help.shortcutCutClips' },
+  { keys: ['Ctrl', 'V'], labelKey: 'help.shortcutPasteClips' },
   { keys: ['Ctrl', 'D'], labelKey: 'help.shortcutDuplicateClip' },
   { keys: ['Delete', 'Backspace'], labelKey: 'help.shortcutDeleteClip' },
 ] as const;

@@ -2479,14 +2479,30 @@ input[type='range']:focus-visible {
 
 .track-header-spacer {
   display: flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 10px;
+  flex-direction: column;
+  align-items: stretch;
+  height: 54px;
   color: var(--faint);
   font-size: 10px;
   font-weight: 650;
   letter-spacing: 0.09em;
   text-transform: uppercase;
+}
+
+.track-header-spacer span {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.track-header-spacer span:first-child {
+  height: 26px;
+  border-bottom: 1px solid var(--line);
+}
+
+.track-header-spacer span:last-child {
+  height: 28px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -2655,6 +2671,102 @@ input[type='range']:focus-visible {
   border-bottom: 1px solid var(--line);
 }
 
+.timeline-markers {
+  position: relative;
+  z-index: 4;
+  background: #0d151d;
+  border-bottom: 1px solid var(--line);
+}
+
+.timeline-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 220px;
+}
+
+.timeline-marker-pin {
+  flex-shrink: 0;
+  width: 1px;
+  height: 100%;
+  background: rgba(115, 185, 255, 0.8);
+}
+
+.marker-flag {
+  max-width: 150px;
+  height: 20px;
+  padding: 0 6px;
+  margin-inline-start: 2px;
+  overflow: hidden;
+  color: #d9efff;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  background: rgba(115, 185, 255, 0.16);
+  border: 1px solid rgba(115, 185, 255, 0.32);
+  border-radius: 5px;
+}
+
+.marker-flag:hover {
+  background: rgba(115, 185, 255, 0.25);
+  border-color: rgba(115, 185, 255, 0.55);
+}
+
+.marker-name-input {
+  width: 112px;
+  height: 20px;
+  padding: 0 5px;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--text);
+  background: var(--bg-0);
+  border: 1px solid var(--blue);
+  border-radius: 5px;
+  outline: none;
+}
+
+.marker-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 18px;
+  padding: 0;
+  color: var(--faint);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  opacity: 0.6;
+}
+
+.timeline-marker:hover .marker-remove,
+.marker-remove:focus-visible {
+  color: var(--text);
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.timeline-marker-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 1px;
+  pointer-events: none;
+  background: rgba(115, 185, 255, 0.26);
+  border-left: 1px dashed rgba(115, 185, 255, 0.18);
+}
+
 .ruler-bar-label {
   position: absolute;
   top: 0;
@@ -2673,6 +2785,7 @@ input[type='range']:focus-visible {
 .timeline-lanes {
   position: relative;
   overflow: hidden;
+  user-select: none;
 }
 
 .timeline-lane {
@@ -2700,6 +2813,16 @@ input[type='range']:focus-visible {
   inset: 0;
   z-index: 2;
   pointer-events: none;
+}
+
+.marquee-selection {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  background: rgba(182, 243, 106, 0.09);
+  border: 1px solid rgba(182, 243, 106, 0.65);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(182, 243, 106, 0.09);
 }
 
 .clip-block {

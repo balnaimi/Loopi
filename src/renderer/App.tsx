@@ -7,7 +7,14 @@ import { ToastHost } from '@/components/ToastHost';
 import { TopBar } from '@/components/TopBar';
 import { UserGuideDialog, type GuideChapter } from '@/components/UserGuideDialog';
 import { UnsavedDialog } from '@/components/UnsavedDialog';
-import { deleteClip, duplicateClip } from '@/actions/arrangementActions';
+import {
+  copySelectedClips,
+  cutSelectedClips,
+  deleteSelectedClips,
+  duplicateSelectedClips,
+  pasteClipsAtPlayhead,
+  selectAllClips,
+} from '@/actions/arrangementActions';
 import { importAudioWithDialog, importDroppedFiles } from '@/actions/importAudio';
 import { newProject, openProject, saveProject } from '@/actions/projectActions';
 import { stopPlayback, toggleLoopPlayback, toggleSongPlayback } from '@/actions/playback';
@@ -25,6 +32,7 @@ function cleanupSelections(): void {
     selectedSourceId?: string | null;
     selectedLoopId?: string | null;
     selectedClipId?: string | null;
+    selectedClipIds?: string[];
     selectedTrackId?: string | null;
   } = {};
   const firstSource = project.sources[0] ?? null;
@@ -43,8 +51,24 @@ function cleanupSelections(): void {
   if (ui.selectedLoopId && !project.loops.some((loop) => loop.id === ui.selectedLoopId)) {
     patch.selectedLoopId = null;
   }
-  if (ui.selectedClipId && !project.clips.some((clip) => clip.id === ui.selectedClipId)) {
-    patch.selectedClipId = null;
+  const validClipIds = new Set(project.clips.map((clip) => clip.id));
+  const nextClipIds = ui.selectedClipIds.filter((id) => validClipIds.has(id));
+  if (
+    ui.selectedClipId &&
+    validClipIds.has(ui.selectedClipId) &&
+    !nextClipIds.includes(ui.selectedClipId)
+  ) {
+    nextClipIds.push(ui.selectedClipId);
+  }
+  const nextPrimaryClipId =
+    ui.selectedClipId && validClipIds.has(ui.selectedClipId)
+      ? ui.selectedClipId
+      : nextClipIds[nextClipIds.length - 1] ?? null;
+  if (nextClipIds.length !== ui.selectedClipIds.length) {
+    patch.selectedClipIds = nextClipIds;
+  }
+  if (nextPrimaryClipId !== ui.selectedClipId) {
+    patch.selectedClipId = nextPrimaryClipId;
   }
   const firstTrack = project.tracks[0] ?? null;
   const trackStillExists = ui.selectedTrackId
@@ -200,11 +224,35 @@ export default function App() {
           useProjectStore.getState().redo();
           return;
         }
+        if (key === 'a') {
+          if (useUiStore.getState().view !== 'arrange') return;
+          event.preventDefault();
+          selectAllClips();
+          return;
+        }
+        if (key === 'c') {
+          if (useUiStore.getState().view !== 'arrange') return;
+          event.preventDefault();
+          copySelectedClips();
+          return;
+        }
+        if (key === 'x') {
+          if (useUiStore.getState().view !== 'arrange') return;
+          event.preventDefault();
+          cutSelectedClips();
+          return;
+        }
+        if (key === 'v') {
+          if (useUiStore.getState().view !== 'arrange') return;
+          event.preventDefault();
+          pasteClipsAtPlayhead();
+          return;
+        }
         if (key === 'd') {
           const ui = useUiStore.getState();
-          if (ui.view === 'arrange' && ui.selectedClipId) {
+          if (ui.view === 'arrange' && ui.selectedClipIds.length > 0) {
             event.preventDefault();
-            duplicateClip(ui.selectedClipId);
+            duplicateSelectedClips();
           }
           return;
         }
@@ -243,9 +291,9 @@ export default function App() {
 
       if (event.key === 'Delete' || event.key === 'Backspace') {
         const ui = useUiStore.getState();
-        if (ui.view === 'arrange' && ui.selectedClipId) {
+        if (ui.view === 'arrange' && ui.selectedClipIds.length > 0) {
           event.preventDefault();
-          deleteClip(ui.selectedClipId);
+          deleteSelectedClips();
         }
       }
     };
