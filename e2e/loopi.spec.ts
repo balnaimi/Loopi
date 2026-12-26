@@ -223,7 +223,7 @@ test.describe('Loopi desktop workflows', () => {
     await muteModal.getByRole('button', { name: 'Cancel', exact: true }).click();
   });
 
-  test('drags a loop to a track, resizes it, and duplicates and deletes clips', async ({
+  test('drags a loop to a track, repeats it, and duplicates and deletes clips', async ({
     desktop,
   }) => {
     const { page } = desktop;
@@ -247,11 +247,21 @@ test.describe('Loopi desktop workflows', () => {
     const clipBox = await clip.boundingBox();
     expect(clipBox).not.toBeNull();
     if (!clipBox) return;
-    await page.mouse.move(clipBox.x + clipBox.width - 3, clipBox.y + clipBox.height / 2);
+    const repeatHandle = clip.locator('.clip-repeat-handle');
+    await clip.hover();
+    const handleBox = await repeatHandle.boundingBox();
+    expect(handleBox).not.toBeNull();
+    if (!handleBox) return;
+    await page.mouse.move(
+      handleBox.x + handleBox.width / 2,
+      handleBox.y + handleBox.height / 2,
+    );
     await page.mouse.down();
-    await page.mouse.move(clipBox.x + clipBox.width - 3 + clipBox.width, clipBox.y + clipBox.height / 2, {
-      steps: 12,
-    });
+    await page.mouse.move(
+      handleBox.x + handleBox.width / 2 + clipBox.width,
+      handleBox.y + handleBox.height / 2,
+      { steps: 12 },
+    );
     await page.mouse.up();
     await expect(page.locator('.stepper-value')).toHaveText('2');
 
@@ -259,6 +269,74 @@ test.describe('Loopi desktop workflows', () => {
     await expect(page.locator('.clip-block')).toHaveCount(2);
     await page.keyboard.press('Delete');
     await expect(page.locator('.clip-block')).toHaveCount(1);
+  });
+
+  test('trims a clip from both edges to part of its loop', async ({ desktop }) => {
+    const { page } = desktop;
+    await importFixtures(desktop, ['drums_120bpm_4bars.wav'], 1);
+    await saveLoop(page);
+    await openArrangement(page);
+    await addLoopAtPlayhead(page, 'drums');
+    const clip = page.locator('.clip-block').first();
+    await expect(clip).toHaveCount(1);
+    const initialBox = await clip.boundingBox();
+    expect(initialBox).not.toBeNull();
+    if (!initialBox) return;
+
+    const startHandle = clip.locator('.clip-trim-start');
+    const startBox = await startHandle.boundingBox();
+    expect(startBox).not.toBeNull();
+    if (!startBox) return;
+    await page.mouse.move(
+      startBox.x + startBox.width / 2,
+      startBox.y + startBox.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      startBox.x + startBox.width / 2 + 120,
+      startBox.y + startBox.height / 2,
+      { steps: 12 },
+    );
+    await page.mouse.up();
+    await expect(page.getByLabel('Trim start', { exact: true })).toHaveValue('2.000');
+    await expect(page.getByLabel('Trim end', { exact: true })).toHaveValue('8.000');
+    await expect(page.locator('.clip-inspector-position')).toContainText('Starts at bar 2');
+
+    const endHandle = clip.locator('.clip-trim-end');
+    const endBox = await endHandle.boundingBox();
+    expect(endBox).not.toBeNull();
+    if (!endBox) return;
+    await page.mouse.move(
+      endBox.x + endBox.width / 2,
+      endBox.y + endBox.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      endBox.x + endBox.width / 2 - 120,
+      endBox.y + endBox.height / 2,
+      { steps: 12 },
+    );
+    await page.mouse.up();
+    await expect(page.getByLabel('Trim start', { exact: true })).toHaveValue('2.000');
+    await expect(page.getByLabel('Trim end', { exact: true })).toHaveValue('6.000');
+    const trimmedBox = await clip.boundingBox();
+    expect(trimmedBox).not.toBeNull();
+    if (trimmedBox) {
+      expect(trimmedBox.width).toBeLessThan(initialBox.width - 100);
+    }
+
+    await page.getByRole('button', { name: 'Export song', exact: true }).click();
+    const modal = page.locator('.modal');
+    await expect(modal).toBeVisible();
+    await expect(modal.locator('.summary-card')).toContainText('0:06.000');
+    await modal.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(modal).toHaveCount(0);
+
+    await clip.click({ button: 'right' });
+    await expect(page.getByRole('menuitem', { name: 'Reset trim', exact: true })).toBeVisible();
+    await page.getByRole('menuitem', { name: 'Reset trim', exact: true }).click();
+    await expect(page.getByLabel('Trim start', { exact: true })).toHaveValue('0.000');
+    await expect(page.getByLabel('Trim end', { exact: true })).toHaveValue('8.000');
   });
 
   test('multi-selects, moves, and copies clips with shortcuts', async ({ desktop }) => {

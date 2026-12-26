@@ -315,7 +315,15 @@
     "selectedMultipleLabel": "Selected clips",
     "actions": "Clip actions",
     "copy": "Copy selected",
-    "cut": "Cut selected"
+    "cut": "Cut selected",
+    "trim": "Loop trim",
+    "trimStart": "Trim start",
+    "trimEnd": "Trim end",
+    "resetTrim": "Reset trim",
+    "trimStartHandle": "Drag to trim the loop start",
+    "trimEndHandle": "Drag to trim the loop end",
+    "repeatDragHint": "Drag to change repeats",
+    "trimRange": "Loop trim"
   },
   "track": {
     "defaultName": "Track {number}",
@@ -569,18 +577,20 @@
       "markersTitle": "Add project markers",
       "markersBody": "Use Add marker to place Intro, Drop, Break, Outro, or custom markers at the playhead. Click a marker to jump to it, double-click its name to rename it, and use its × button to delete it. Markers are saved inside the project.",
       "contextTitle": "Right-click actions",
-      "contextBody": "Right-click a clip to duplicate, copy, cut, or delete the selected clip group. Right-click a library card for favorite, tag, rename, and delete actions.",
+      "contextBody": "Right-click a clip to duplicate, copy, cut, reset trim, or delete the selected clip group. Right-click a library card for favorite, tag, rename, and delete actions.",
       "intro": "Arrangement is the song canvas. Clips reference saved loops, so changing a loop's range in Loop Lab changes how its clips sound. The arrangement canvas always runs left-to-right in every language, so time moves in the playback direction. Each clip draws a waveform preview of its loop.",
       "addTitle": "Add loops to tracks",
       "addBody": "Open Arrangement and drag a loop from the Loops tab onto a track, or select a track and press + on a loop to add it at the playhead. Add a new track with Add track; each project can hold up to eight tracks.",
-      "editTitle": "Move, repeat, and arrange clips",
-      "editBody": "Drag a clip to move it between tracks or positions. Drag its right edge to change the number of repeats. The inspector shows the exact repeats and gain of the selected clip and can duplicate or delete it. Delete or Backspace removes the selected clip.",
+      "editTitle": "Move and repeat clips",
+      "editBody": "Drag a clip to move it between tracks or positions. Drag the small grip at the bottom of the selected clip to change repeats. The inspector shows the exact loop range, repeats, and gain of the selected clip and can duplicate or delete it. Delete or Backspace removes the selected clip.",
       "mixTitle": "Mix and sync",
       "mixBody": "Each track has Mute, Solo, and a volume slider; each clip has its own gain. Sync to project tempo time-stretches loops with a different BPM to the project BPM while preserving pitch. Use Snap to place clips on the half-beat, beat, or bar.",
       "previewTitle": "Preview the arrangement",
       "previewBody": "Press Play or Space to hear all audible tracks from the playhead, and use the return-to-start button to go back to bar 1. The current bar is shown under the transport time.",
       "fadeTitle": "Fade clips",
-      "fadeBody": "Each clip has Fade in and Fade out controls. They apply in live playback and export; overlap two clips on the same track to create a crossfade."
+      "fadeBody": "Each clip has Fade in and Fade out controls. They apply in live playback and export; overlap two clips on the same track to create a crossfade.",
+      "trimTitle": "Choose part of a loop",
+      "trimBody": "Drag the left or right edge of a clip to play only that part of its saved loop. Trimming the start moves the clip start; trimming the end keeps the start fixed. Snap applies to the edge you drag. Repeats play the chosen part, and the trim is stored per clip without changing the saved loop or source audio. Right-click the clip or use Reset trim in the inspector to play the whole loop again."
     },
     "export": {
       "intro": "Loopi renders WAV, FLAC, MP3, and OGG audio locally. Previews use the same timing and volume settings as the export.",

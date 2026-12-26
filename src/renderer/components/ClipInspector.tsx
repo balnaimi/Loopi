@@ -1,10 +1,12 @@
 import { Copy, Minus, Plus, Trash2 } from 'lucide-react';
-import { MAX_CLIP_FADE_MS } from '@shared/constants';
+import { MAX_CLIP_FADE_MS, MIN_CLIP_TRIM_SECONDS } from '@shared/constants';
 import { formatNumber } from '@shared/util';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useProjectStore } from '@/store/projectStore';
 import { quarterBeatsPerBar } from '@shared/meter';
+import { clipLoopSegment, loopRawDuration } from '@audio/arrangement';
 import { useUiStore } from '@/store/uiStore';
+import { NumberField } from './NumberField';
 import {
   deleteClip,
   deleteSelectedClips,
@@ -22,6 +24,7 @@ export function ClipInspector() {
   const tracks = useProjectStore((state) => state.tracks);
   const timeSignature = useProjectStore((state) => state.timeSignature);
   const updateClip = useProjectStore((state) => state.updateClip);
+  const resetClipTrim = useProjectStore((state) => state.resetClipTrim);
   const clip = clips.find((item) => item.id === selectedClipId);
   const selectedClips = clips.filter((item) => selectedClipIds.includes(item.id));
   if (selectedClips.length > 1) {
@@ -75,6 +78,8 @@ export function ClipInspector() {
   const source = loop ? sources.find((item) => item.id === loop.sourceId) : undefined;
   const track = tracks.find((item) => item.id === clip.trackId);
   const name = loop?.name ?? t('common.unknown');
+  const segment = loop ? clipLoopSegment(clip, loop) : null;
+  const rawLoop = loop ? loopRawDuration(loop) : 0;
   const bar = Math.floor(clip.startBeats / quarterBeatsPerBar(timeSignature)) + 1;
 
   return (
@@ -130,6 +135,58 @@ export function ClipInspector() {
             </button>
           </div>
         </div>
+
+        {segment && loop && rawLoop > 0 ? (
+          <div className="clip-control clip-trim-control">
+            <span className="clip-control-label">{t('clip.trim')}</span>
+            <div className="clip-trim-pair">
+              <label className="clip-trim-field">
+                <span>{t('clip.trimStart')}</span>
+                <NumberField
+                  value={segment.start}
+                  min={0}
+                  max={Math.max(0, segment.end - MIN_CLIP_TRIM_SECONDS)}
+                  step={0.01}
+                  format={(value) => value.toFixed(3)}
+                  onCommit={(value) => {
+                    updateClip(clip.id, {
+                      trimStart: value,
+                      trimEnd: segment.end,
+                    });
+                  }}
+                  ariaLabel={t('clip.trimStart')}
+                  className="clip-trim-input"
+                />
+              </label>
+              <label className="clip-trim-field">
+                <span>{t('clip.trimEnd')}</span>
+                <NumberField
+                  value={segment.end}
+                  min={Math.min(rawLoop, segment.start + MIN_CLIP_TRIM_SECONDS)}
+                  max={rawLoop}
+                  step={0.01}
+                  format={(value) => value.toFixed(3)}
+                  onCommit={(value) => {
+                    updateClip(clip.id, {
+                      trimStart: segment.start,
+                      trimEnd: value,
+                    });
+                  }}
+                  ariaLabel={t('clip.trimEnd')}
+                  className="clip-trim-input"
+                />
+              </label>
+            </div>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => resetClipTrim(clip.id)}
+              disabled={!segment.trimmed}
+            >
+              {t('clip.resetTrim')}
+            </button>
+          </div>
+        ) : null}
 
         <div className="clip-control clip-gain-control">
           <label className="clip-control-label" htmlFor={`clip-gain-${clip.id}`}>

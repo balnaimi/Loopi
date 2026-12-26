@@ -40,7 +40,9 @@ import { SegmentedControl } from './SegmentedControl';
 import {
   buildArrangementIndex,
   clipDurationSeconds,
-  loopProjectDuration,
+  clipLoopSegment,
+  loopProjectBeatsPerSecond,
+  loopRawDuration,
   songEndBeats,
 } from '@audio/arrangement';
 import {
@@ -48,6 +50,7 @@ import {
   MAX_MARKERS,
   MAX_TIMELINE_ZOOM,
   MAX_TRACKS,
+  MIN_CLIP_TRIM_SECONDS,
   MIN_TIMELINE_ZOOM,
 } from '@shared/constants';
 import { snapToBeatOrBar } from '@shared/grid';
@@ -353,12 +356,17 @@ function TimelineMarker({
 interface ClipDragState {
   pointerId: number;
   clipId: string;
-  mode: 'move' | 'resize';
+  mode: 'move' | 'trim-start' | 'trim-end' | 'repeat';
   startClientX: number;
   startClientY: number;
   primaryStartBeat: number;
   primaryTrackIndex: number;
-  loopBeatLength: number;
+  primaryRepeats: number;
+  primaryTrimStart: number;
+  primaryTrimEnd: number;
+  loopRawDuration: number;
+  loopBeatsPerSecond: number;
+  segmentBeatLength: number;
   moved: boolean;
   items: Array<{ id: string; startBeats: number; trackIndex: number }>;
   altCopy: boolean;
@@ -403,6 +411,7 @@ export function Arrangement() {
   const removeTrack = useProjectStore((state) => state.removeTrack);
   const updateTrack = useProjectStore((state) => state.updateTrack);
   const updateClip = useProjectStore((state) => state.updateClip);
+  const resetClipTrim = useProjectStore((state) => state.resetClipTrim);
   const updateClips = useProjectStore((state) => state.updateClips);
   const markers = useProjectStore((state) => state.markers);
   const updateMarker = useProjectStore((state) => state.updateMarker);
@@ -819,10 +828,29 @@ export function Arrangement() {
     const loop = index.loopById.get(clip.loopId);
     const source = loop ? index.sourceById.get(loop.sourceId) : undefined;
     if (!loop || !source) return;
-    const loopBeatLength = (loopProjectDuration(loop, source, bpm, syncToTempo) * bpm) / 60;
-    if (!Number.isFinite(loopBeatLength) || loopBeatLength <= 0) return;
-    const wantsResize = (event.target as HTMLElement).closest('[data-clip-resize]') !== null;
-    if (event.shiftKey && !wantsResize) {
+    const segment = clipLoopSegment(clip, loop);
+    const rawLoop = loopRawDuration(loop);
+    const beatsPerSecond = loopProjectBeatsPerSecond(source.bpm, bpm, syncToTempo);
+    const segmentBeatLength = segment.duration * beatsPerSecond;
+    if (
+      rawLoop <= 0 ||
+      !Number.isFinite(segmentBeatLength) ||
+      segmentBeatLength <= 0
+    ) {
+      return;
+    }
+    const target = event.target as HTMLElement;
+    const trimHandle = target.closest<HTMLElement>('[data-clip-trim]')?.dataset.clipTrim;
+    const isRepeatHandle = target.closest<HTMLElement>('[data-clip-repeat]') !== null;
+    const mode: ClipDragState['mode'] =
+      trimHandle === 'start'
+        ? 'trim-start'
+        : trimHandle === 'end'
+          ? 'trim-end'
+          : isRepeatHandle
+            ? 'repeat'
+            : 'move';
+    if (event.shiftKey && mode === 'move') {
       setSelectedClip(clip.id, { additive: true });
       setSelectedTrack(clip.trackId);
       return;
@@ -830,7 +858,7 @@ export function Arrangement() {
     const currentUi = useUiStore.getState();
     const alreadySelected = currentUi.selectedClipIds.includes(clip.id);
     const preserveGroup =
-      !wantsResize && alreadySelected && currentUi.selectedClipIds.length > 1;
+      mode === 'move' && alreadySelected && currentUi.selectedClipIds.length > 1;
     if (!preserveGroup) {
       setSelectedClip(clip.id);
     }
@@ -849,18 +877,26 @@ export function Arrangement() {
     dragRef.current = {
       pointerId: event.pointerId,
       clipId: clip.id,
-      mode: wantsResize ? 'resize' : 'move',
+      mode,
       startClientX: event.clientX,
       startClientY: event.clientY,
       primaryStartBeat: clip.startBeats,
       primaryTrackIndex: primary.trackIndex,
-      loopBeatLength,
+      primaryRepeats: clip.repeats,
+      primaryTrimStart: segment.start,
+      primaryTrimEnd: segment.end,
+      loopRawDuration: rawLoop,
+      loopBeatsPerSecond: beatsPerSecond,
+      segmentBeatLength,
       moved: false,
       items: dragItems,
       altCopy: event.altKey,
       copied: false,
       collapseOnClick: preserveGroup,
-      historyKey: `clip-drag:${ids.slice().sort().join(',')}`,
+      historyKey:
+        mode === 'move'
+          ? `clip-drag:${ids.slice().sort().join(',')}`
+          : `clip-${mode}:${clip.id}`,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
@@ -937,15 +973,88 @@ export function Arrangement() {
       if (updates.length > 0) {
         updateClips(updates, drag.historyKey);
       }
-    } else {
-      const rawEnd = beatFromClientX(event.clientX);
-      const endBeat = snapToBeatOrBar(rawEnd, snap, timeSignature, swing);
+    } else if (drag.mode === 'repeat') {
+      const endBeat =
+        drag.primaryStartBeat + drag.primaryRepeats * drag.segmentBeatLength;
+      const targetEnd = snapToBeatOrBar(
+        endBeat + (event.clientX - drag.startClientX) / timelineZoom,
+        snap,
+        timeSignature,
+        swing,
+      );
       const repeats = clamp(
-        Math.round((endBeat - drag.primaryStartBeat) / drag.loopBeatLength),
+        Math.round((targetEnd - drag.primaryStartBeat) / drag.segmentBeatLength),
         1,
         999,
       );
       updateClip(drag.clipId, { repeats }, drag.historyKey);
+    } else {
+      const endBeat =
+        drag.primaryStartBeat + drag.primaryRepeats * drag.segmentBeatLength;
+      const deltaBeats = (event.clientX - drag.startClientX) / timelineZoom;
+      const minSegmentBeats =
+        drag.primaryRepeats * MIN_CLIP_TRIM_SECONDS * drag.loopBeatsPerSecond;
+      if (drag.mode === 'trim-start') {
+        const maximumSegmentBeats =
+          drag.primaryRepeats * drag.primaryTrimEnd * drag.loopBeatsPerSecond;
+        const minStart = Math.max(0, endBeat - maximumSegmentBeats);
+        const maxStart = Math.max(minStart, endBeat - minSegmentBeats);
+        const targetStart = clamp(
+          snapToBeatOrBar(
+            drag.primaryStartBeat + deltaBeats,
+            snap,
+            timeSignature,
+            swing,
+          ),
+          minStart,
+          maxStart,
+        );
+        const newSegmentSeconds =
+          (endBeat - targetStart) /
+          Math.max(1e-9, drag.primaryRepeats * drag.loopBeatsPerSecond);
+        const newTrimStart = clamp(
+          drag.primaryTrimEnd - newSegmentSeconds,
+          0,
+          Math.max(0, drag.primaryTrimEnd - MIN_CLIP_TRIM_SECONDS),
+        );
+        updateClip(
+          drag.clipId,
+          {
+            startBeats: targetStart,
+            trimStart: newTrimStart,
+            trimEnd: drag.primaryTrimEnd,
+          },
+          drag.historyKey,
+        );
+      } else {
+        const maximumSegmentBeats =
+          drag.primaryRepeats *
+          Math.max(0, drag.loopRawDuration - drag.primaryTrimStart) *
+          drag.loopBeatsPerSecond;
+        const minEnd = drag.primaryStartBeat + minSegmentBeats;
+        const maxEnd = drag.primaryStartBeat + maximumSegmentBeats;
+        const targetEnd = clamp(
+          snapToBeatOrBar(endBeat + deltaBeats, snap, timeSignature, swing),
+          minEnd,
+          maxEnd,
+        );
+        const newSegmentSeconds =
+          (targetEnd - drag.primaryStartBeat) /
+          Math.max(1e-9, drag.primaryRepeats * drag.loopBeatsPerSecond);
+        const newTrimEnd = clamp(
+          drag.primaryTrimStart + newSegmentSeconds,
+          0,
+          drag.loopRawDuration,
+        );
+        updateClip(
+          drag.clipId,
+          {
+            trimStart: drag.primaryTrimStart,
+            trimEnd: newTrimEnd,
+          },
+          drag.historyKey,
+        );
+      }
     }
   };
 
@@ -1059,6 +1168,16 @@ export function Arrangement() {
   const hasLoops = loops.length > 0;
   const canAddTrack = tracks.length < MAX_TRACKS;
   const multipleClips = selectedClipIds.length > 1;
+  const contextClip = clipContextMenu
+    ? clips.find((clip) => clip.id === clipContextMenu.clipId)
+    : undefined;
+  const contextClipLoop = contextClip
+    ? index.loopById.get(contextClip.loopId)
+    : undefined;
+  const contextClipTrimmed =
+    contextClip && contextClipLoop
+      ? clipLoopSegment(contextClip, contextClipLoop).trimmed
+      : false;
   const clipContextItems: DropdownMenuItem[] = [
     {
       key: 'duplicate',
@@ -1087,6 +1206,16 @@ export function Arrangement() {
         cutSelectedClips();
       },
     },
+    ...(contextClipTrimmed && !multipleClips && contextClip
+      ? [
+          {
+            key: 'reset-trim',
+            label: t('clip.resetTrim'),
+            icon: <RotateCcw size={15} />,
+            onSelect: () => resetClipTrim(contextClip.id),
+          },
+        ]
+      : []),
     {
       key: 'delete',
       label: multipleClips ? t('clip.deleteMultiple') : t('common.delete'),
@@ -1385,6 +1514,7 @@ export function Arrangement() {
                     bpm,
                     syncToTempo,
                   );
+                  const segment = clipLoopSegment(clip, loop);
                   const width = Math.max(8, duration * pxPerSec);
                   const left = clip.startBeats * timelineZoom;
                   const selected = selectedClipIds.includes(clip.id);
@@ -1403,7 +1533,11 @@ export function Arrangement() {
                       data-clip-id={clip.id}
                       role="group"
                       aria-label={loop.name}
-                      title={`${loop.name} · ${t('clip.repeats')}: ${clip.repeats} · ${t('clip.gain')}: ${formatNumber(clip.gainDb, 1)} ${t('units.db')}`}
+                      title={`${loop.name} · ${t('clip.repeats')}: ${clip.repeats} · ${t('clip.gain')}: ${formatNumber(clip.gainDb, 1)} ${t('units.db')}${
+                        segment.trimmed
+                          ? ` · ${t('clip.trimRange')}: ${formatNumber(segment.start, 3)}–${formatNumber(segment.end, 3)} ${t('units.seconds')}`
+                          : ''
+                      }`}
                       style={
                         {
                           left: `${left}px`,
@@ -1421,8 +1555,8 @@ export function Arrangement() {
                     >
                       <ClipWaveform
                         sourceId={source.id}
-                        loopStart={loop.start}
-                        loopEnd={loop.end}
+                        loopStart={loop.start + segment.start}
+                        loopEnd={loop.start + segment.end}
                         repeats={clip.repeats}
                         width={width}
                         height={CLIP_HEIGHT}
@@ -1445,7 +1579,24 @@ export function Arrangement() {
                         {loop.name}
                       </span>
                       {clip.repeats > 1 ? <span className="clip-repeat">×{clip.repeats}</span> : null}
-                      <span className="clip-resize" data-clip-resize="true" aria-hidden="true" />
+                      <span
+                        className="clip-trim-handle clip-trim-start"
+                        data-clip-trim="start"
+                        title={t('clip.trimStartHandle')}
+                        aria-hidden="true"
+                      />
+                      <span
+                        className="clip-trim-handle clip-trim-end"
+                        data-clip-trim="end"
+                        title={t('clip.trimEndHandle')}
+                        aria-hidden="true"
+                      />
+                      <span
+                        className="clip-repeat-handle"
+                        data-clip-repeat="true"
+                        title={t('clip.repeatDragHint')}
+                        aria-hidden="true"
+                      />
                     </div>
                   );
                 })}

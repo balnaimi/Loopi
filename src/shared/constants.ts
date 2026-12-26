@@ -1,11 +1,12 @@
 export const APP_NAME = 'Loopi';
-export const PROJECT_FILE_VERSION = 4;
+export const PROJECT_FILE_VERSION = 5;
 export const PROJECT_FILE_EXTENSION = 'loopi';
 
 export const MIN_BPM = 30;
 export const MAX_BPM = 300;
 export const BEATS_PER_BAR = 4;
 export const MIN_LOOP_SECONDS = 0.02;
+export const MIN_CLIP_TRIM_SECONDS = 0.02;
 export const MAX_TRACKS = 8;
 export const MAX_MARKERS = 64;
 export const MAX_AUTO_SLICES = 64;

@@ -52,6 +52,12 @@ export interface Clip {
   fadeInMs: number;
   /** Clip-edge fade-out in milliseconds. */
   fadeOutMs: number;
+  /**
+   * Optional loop-relative trim window in source seconds. Both values are
+   * offsets from the referenced loop's start; absent means the whole loop.
+   */
+  trimStart?: number;
+  trimEnd?: number;
 }
 
 export interface Marker {

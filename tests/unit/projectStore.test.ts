@@ -69,6 +69,31 @@ describe('batch clip and marker actions', () => {
     expect(useProjectStore.getState().loops[0]?.favorite).toBeUndefined();
   });
 
+  it('updates and resets clip trims with undo support', () => {
+    const project = useProjectStore.getState();
+    project.addClip({
+      id: 'clip_trim',
+      loopId: 'loop_1',
+      trackId: project.tracks[0]!.id,
+      startBeats: 0,
+      repeats: 1,
+      gainDb: 0,
+      fadeInMs: 2,
+      fadeOutMs: 2,
+    });
+    const clip = useProjectStore.getState().clips[0]!;
+    project.updateClip(clip.id, { trimStart: 1, trimEnd: 3 });
+    expect(useProjectStore.getState().clips[0]?.trimStart).toBe(1);
+    expect(useProjectStore.getState().clips[0]?.trimEnd).toBe(3);
+    useProjectStore.getState().resetClipTrim(clip.id);
+    expect(useProjectStore.getState().clips[0]?.trimStart).toBeUndefined();
+    expect(useProjectStore.getState().clips[0]?.trimEnd).toBeUndefined();
+    useProjectStore.getState().undo();
+    expect(useProjectStore.getState().clips[0]?.trimStart).toBe(1);
+    useProjectStore.getState().undo();
+    expect(useProjectStore.getState().clips[0]?.trimStart).toBeUndefined();
+  });
+
   it('adds, updates, and removes clips as single undo steps', () => {
     const project = useProjectStore.getState();
     const track = project.tracks[0]!;

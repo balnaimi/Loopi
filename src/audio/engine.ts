@@ -9,7 +9,9 @@ import {
   clipFadeDurations,
   clipDurationSeconds,
   clipLinearGain,
+  clipLoopSegment,
   clipStartSeconds,
+  loopRawDuration,
   songEndSeconds,
 } from './arrangement';
 import { computePeaks, type PeakData } from './peaks';
@@ -835,6 +837,13 @@ export class AudioEngine {
       if (gainValue <= 0) continue;
       const loopBuffer = loopBuffers.get(loop.id);
       if (!loopBuffer || loopBuffer.duration <= 0) continue;
+      const segment = clipLoopSegment(clip, loop);
+      const rawLoop = loopRawDuration(loop);
+      const bufferScale = rawLoop > 0 ? loopBuffer.duration / rawLoop : 1;
+      const trimmedLoopStart = segment.start * bufferScale;
+      const trimmedLoopEnd = segment.end * bufferScale;
+      const trimmedLoopDuration = trimmedLoopEnd - trimmedLoopStart;
+      if (trimmedLoopDuration <= 0.0001) continue;
       const clipStart = clipStartSeconds(clip, project.bpm);
       const clipDuration = clipDurationSeconds(
         clip,
@@ -860,15 +869,17 @@ export class AudioEngine {
         segmentStart <= clipStart + 0.0001,
         clipEnd <= clipLimit + 0.0001,
       );
-      let bufferOffset = 0;
+      let bufferOffset = trimmedLoopStart;
       if (segmentStart > clipStart) {
-        bufferOffset = (segmentStart - clipStart) % loopBuffer.duration;
+        bufferOffset =
+          trimmedLoopStart +
+          ((segmentStart - clipStart) % trimmedLoopDuration);
       }
       const node = context.createBufferSource();
       node.buffer = loopBuffer;
       node.loop = true;
-      node.loopStart = 0;
-      node.loopEnd = loopBuffer.duration;
+      node.loopStart = trimmedLoopStart;
+      node.loopEnd = trimmedLoopEnd;
       const gainNode = context.createGain();
       if (fadeIn > 0) {
         gainNode.gain.setValueAtTime(0, when);

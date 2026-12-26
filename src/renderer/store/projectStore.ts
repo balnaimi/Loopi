@@ -43,7 +43,14 @@ type ProjectSnapshot = Pick<
 type ClipPatch = Partial<
   Pick<
     Clip,
-    'trackId' | 'startBeats' | 'repeats' | 'gainDb' | 'fadeInMs' | 'fadeOutMs'
+    | 'trackId'
+    | 'startBeats'
+    | 'repeats'
+    | 'gainDb'
+    | 'fadeInMs'
+    | 'fadeOutMs'
+    | 'trimStart'
+    | 'trimEnd'
   >
 >;
 
@@ -86,6 +93,7 @@ interface ProjectState extends ProjectData {
   removeTrack: (id: string) => void;
   addClip: (clip: Clip) => void;
   addClips: (clips: Clip[], historyKey?: string) => void;
+  resetClipTrim: (id: string) => void;
   updateClip: (
     id: string,
     patch: ClipPatch,
@@ -154,6 +162,12 @@ function clipWithPatch(existing: Clip, patch: ClipPatch): Clip {
     gainDb: clamp(patch.gainDb ?? existing.gainDb, -60, 24),
     fadeInMs: clamp(patch.fadeInMs ?? existing.fadeInMs, 0, MAX_CLIP_FADE_MS),
     fadeOutMs: clamp(patch.fadeOutMs ?? existing.fadeOutMs, 0, MAX_CLIP_FADE_MS),
+    trimStart:
+      patch.trimStart !== undefined
+        ? Math.max(0, patch.trimStart)
+        : existing.trimStart,
+    trimEnd:
+      patch.trimEnd !== undefined ? Math.max(0, patch.trimEnd) : existing.trimEnd,
   };
   return next;
 }
@@ -572,6 +586,23 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     });
   },
 
+  resetClipTrim: (id) => {
+    const state = get();
+    const existing = state.clips.find((clip) => clip.id === id);
+    if (!existing || (existing.trimStart === undefined && existing.trimEnd === undefined)) {
+      return;
+    }
+    const history = historyFor(state, `clip-trim-reset:${id}`);
+    set({
+      ...history,
+      clips: state.clips.map((clip) =>
+        clip.id === id ? { ...clip, trimStart: undefined, trimEnd: undefined } : clip,
+      ),
+      dirty: true,
+      audioRevision: state.audioRevision + 1,
+    });
+  },
+
   updateClip: (id, patch, historyKey) => {
     const state = get();
     const existing = state.clips.find((clip) => clip.id === id);
@@ -586,7 +617,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       next.repeats === existing.repeats &&
       next.gainDb === existing.gainDb &&
       next.fadeInMs === existing.fadeInMs &&
-      next.fadeOutMs === existing.fadeOutMs
+      next.fadeOutMs === existing.fadeOutMs &&
+      next.trimStart === existing.trimStart &&
+      next.trimEnd === existing.trimEnd
     ) {
       return;
     }
@@ -620,7 +653,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         next.repeats !== existing.repeats ||
         next.gainDb !== existing.gainDb ||
         next.fadeInMs !== existing.fadeInMs ||
-        next.fadeOutMs !== existing.fadeOutMs
+        next.fadeOutMs !== existing.fadeOutMs ||
+        next.trimStart !== existing.trimStart ||
+        next.trimEnd !== existing.trimEnd
       ) {
         changed.set(update.id, next);
       }

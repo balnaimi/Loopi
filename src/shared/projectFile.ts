@@ -8,6 +8,7 @@ import {
   MAX_MARKERS,
   MAX_TRACKS,
   MIN_BPM,
+  MIN_CLIP_TRIM_SECONDS,
   MIN_LOOP_SECONDS,
   PROJECT_FILE_VERSION,
   TRACK_COLORS,
@@ -170,7 +171,7 @@ function parseTracks(value: unknown): Track[] {
 
 function parseClips(
   value: unknown,
-  loopIds: Set<string>,
+  loopById: Map<string, Loop>,
   trackIds: Set<string>,
 ): Clip[] {
   if (!Array.isArray(value)) {
@@ -185,10 +186,25 @@ function parseClips(
     const loopId = asId(raw.loopId);
     const trackId = asId(raw.trackId);
     if (!id || !loopId || !trackId || seen.has(id)) continue;
-    if (!loopIds.has(loopId) || !trackIds.has(trackId)) continue;
+    const loop = loopById.get(loopId);
+    if (!loop || !trackIds.has(trackId)) continue;
     const startBeats = asNumber(raw.startBeats, 0);
     if (startBeats < 0) continue;
     const repeats = Math.round(clamp(asNumber(raw.repeats, 1), 1, MAX_CLIP_REPEATS));
+    const rawLoop = Math.max(0, loop.end - loop.start);
+    let trimStart: number | undefined;
+    let trimEnd: number | undefined;
+    if (raw.trimStart !== undefined || raw.trimEnd !== undefined) {
+      const start = clamp(asNumber(raw.trimStart, 0), 0, rawLoop);
+      const end = clamp(asNumber(raw.trimEnd, rawLoop), 0, rawLoop);
+      if (
+        end - start >= MIN_CLIP_TRIM_SECONDS &&
+        (start > 0.0001 || end < rawLoop - 0.0001)
+      ) {
+        trimStart = start;
+        trimEnd = end;
+      }
+    }
     seen.add(id);
     clips.push({
       id,
@@ -207,6 +223,8 @@ function parseClips(
         0,
         MAX_CLIP_FADE_MS,
       ),
+      trimStart,
+      trimEnd,
     });
   }
   return clips;
@@ -254,6 +272,7 @@ export function parseProjectFile(text: string): ProjectData {
     root.version !== 1 &&
     root.version !== 2 &&
     root.version !== 3 &&
+    root.version !== 4 &&
     root.version !== PROJECT_FILE_VERSION
   ) {
     throw new Error('This project uses an unsupported format version.');
@@ -263,9 +282,9 @@ export function parseProjectFile(text: string): ProjectData {
   const sourceById = new Map(sources.map((source) => [source.id, source]));
   const loops = parseLoops(root.loops, sourceById);
   const tracks = parseTracks(root.tracks);
-  const loopIds = new Set(loops.map((loop) => loop.id));
+  const loopById = new Map(loops.map((loop) => [loop.id, loop]));
   const trackIds = new Set(tracks.map((track) => track.id));
-  const clips = parseClips(root.clips, loopIds, trackIds);
+  const clips = parseClips(root.clips, loopById, trackIds);
   const markers = parseMarkers(root.markers);
 
   return {

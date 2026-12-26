@@ -74,6 +74,7 @@ const SLICE_POINTS = [
 const ARRANGE_POINTS = [
   ['guide.arrange.addTitle', 'guide.arrange.addBody'],
   ['guide.arrange.editTitle', 'guide.arrange.editBody'],
+  ['guide.arrange.trimTitle', 'guide.arrange.trimBody'],
   ['guide.arrange.selectTitle', 'guide.arrange.selectBody'],
   ['guide.arrange.contextTitle', 'guide.arrange.contextBody'],
   ['guide.arrange.markersTitle', 'guide.arrange.markersBody'],

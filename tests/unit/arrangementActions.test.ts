@@ -100,6 +100,14 @@ describe('arrangement clip clipboard and batch selection', () => {
     expect(useUiStore.getState().selectedClipIds).toHaveLength(4);
   });
 
+  it('preserves clip loop trims when copying and pasting', () => {
+    useProjectStore.getState().updateClip('clip_a', { trimStart: 0.5, trimEnd: 1.5 });
+    expect(copySelectedClips()).toBe(true);
+    const pasted = pasteClipsAtPlayhead();
+    expect(pasted[0]?.trimStart).toBe(0.5);
+    expect(pasted[0]?.trimEnd).toBe(1.5);
+  });
+
   it('clones clips in place and deletes the selected batch', () => {
     const result = duplicateClipsInPlace(['clip_a']);
     expect(result).not.toBeNull();

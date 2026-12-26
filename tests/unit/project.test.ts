@@ -55,6 +55,46 @@ describe('project file', () => {
     expect(parsed.loops[0]?.tags).toEqual(['drums', 'hook']);
   });
 
+  it('round trips clip trim windows and accepts version 4 files', () => {
+    const project = createDefaultProject();
+    project.sources = [sourceFixture()];
+    project.loops = [{ id: 'loop_1', name: 'Loop', sourceId: 'source_1', start: 0, end: 8 }];
+    project.clips = [
+      {
+        id: 'clip_1',
+        loopId: 'loop_1',
+        trackId: project.tracks[0].id,
+        startBeats: 0,
+        repeats: 2,
+        gainDb: 0,
+        fadeInMs: 2,
+        fadeOutMs: 2,
+        trimStart: 1.5,
+        trimEnd: 6,
+      },
+      {
+        id: 'clip_2',
+        loopId: 'loop_1',
+        trackId: project.tracks[0].id,
+        startBeats: 8,
+        repeats: 1,
+        gainDb: 0,
+        fadeInMs: 2,
+        fadeOutMs: 2,
+      },
+    ];
+    const parsed = parseProjectFile(JSON.stringify(buildProjectFile(project)));
+    expect(parsed.clips[0]?.trimStart).toBe(1.5);
+    expect(parsed.clips[0]?.trimEnd).toBe(6);
+    expect(parsed.clips[1]?.trimStart).toBeUndefined();
+    expect(parsed.clips[1]?.trimEnd).toBeUndefined();
+
+    const legacy = buildProjectFile(project) as unknown as Record<string, unknown>;
+    legacy.version = 4;
+    const parsedLegacy = parseProjectFile(JSON.stringify(legacy));
+    expect(parsedLegacy.clips[0]?.trimStart).toBe(1.5);
+  });
+
   it('opens version 3 project files with untagged loops and 4/4 defaults', () => {
     const project = createDefaultProject();
     project.sources = [sourceFixture()];

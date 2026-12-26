@@ -1,4 +1,4 @@
-import { CLIP_EDGE_FADE_SECONDS } from '@shared/constants';
+import { CLIP_EDGE_FADE_SECONDS, MIN_CLIP_TRIM_SECONDS } from '@shared/constants';
 import type { Clip, Loop, ProjectData, Source, Track } from '@shared/types';
 import { clamp } from '@shared/util';
 
@@ -29,6 +29,62 @@ export function loopProjectDuration(
   return raw * (source.bpm / projectBpm);
 }
 
+export interface ClipLoopSegment {
+  /** Seconds from loop.start. */
+  start: number;
+  /** Seconds from loop.start. */
+  end: number;
+  duration: number;
+  trimmed: boolean;
+}
+
+/** Resolve a clip's loop-relative trim window, falling back to the whole loop. */
+export function clipLoopSegment(
+  clip: Pick<Clip, 'trimStart' | 'trimEnd'>,
+  loop: Pick<Loop, 'start' | 'end'>,
+): ClipLoopSegment {
+  const raw = loopRawDuration(loop);
+  if (raw <= 0) {
+    return { start: 0, end: 0, duration: 0, trimmed: false };
+  }
+  const start = clamp(clip.trimStart ?? 0, 0, raw);
+  const end = clamp(clip.trimEnd ?? raw, 0, raw);
+  if (end - start < MIN_CLIP_TRIM_SECONDS) {
+    return { start: 0, end: raw, duration: raw, trimmed: false };
+  }
+  return {
+    start,
+    end,
+    duration: end - start,
+    trimmed: start > 0.0001 || end < raw - 0.0001,
+  };
+}
+
+/** Project-tempo beats produced by one source-second of loop time. */
+export function loopProjectBeatsPerSecond(
+  sourceBpm: number,
+  projectBpm: number,
+  syncToTempo: boolean,
+): number {
+  if (syncToTempo) {
+    return sourceBpm > 0 ? sourceBpm / 60 : 0;
+  }
+  return projectBpm > 0 ? projectBpm / 60 : 0;
+}
+
+export function clipLoopProjectDuration(
+  clip: Pick<Clip, 'trimStart' | 'trimEnd'>,
+  loop: Loop,
+  source: Source,
+  projectBpm: number,
+  syncToTempo: boolean,
+): number {
+  const raw = loopRawDuration(loop);
+  if (raw <= 0) return 0;
+  const segment = clipLoopSegment(clip, loop).duration;
+  return loopProjectDuration(loop, source, projectBpm, syncToTempo) * (segment / raw);
+}
+
 export function clipStartSeconds(clip: Clip, projectBpm: number): number {
   return (clip.startBeats * 60) / projectBpm;
 }
@@ -44,7 +100,10 @@ export function clipDurationSeconds(
   projectBpm: number,
   syncToTempo: boolean,
 ): number {
-  return Math.max(0, clip.repeats) * loopProjectDuration(loop, source, projectBpm, syncToTempo);
+  return (
+    Math.max(0, clip.repeats) *
+    clipLoopProjectDuration(clip, loop, source, projectBpm, syncToTempo)
+  );
 }
 
 export function clipEndSeconds(

@@ -212,6 +212,23 @@ try {
     await page.getByRole('menuitem', { name: 'Drop', exact: true }).click();
   }
   await page.waitForTimeout(300);
+  const selectedClip = page.locator('.clip-block.is-selected');
+  const trimEndHandle = selectedClip.locator('.clip-trim-end');
+  const trimEndBox = await trimEndHandle.boundingBox();
+  if (trimEndBox) {
+    await page.mouse.move(
+      trimEndBox.x + trimEndBox.width / 2,
+      trimEndBox.y + trimEndBox.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      trimEndBox.x + trimEndBox.width / 2 - 120,
+      trimEndBox.y + trimEndBox.height / 2,
+      { steps: 12 },
+    );
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+  }
   await closeToasts();
   await blur();
   await page.screenshot({ path: path.join(output, 'arrangement.png') });

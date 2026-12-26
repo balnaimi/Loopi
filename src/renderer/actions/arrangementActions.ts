@@ -20,6 +20,8 @@ interface ClipClipboardItem {
   gainDb: number;
   fadeInMs: number;
   fadeOutMs: number;
+  trimStart?: number;
+  trimEnd?: number;
 }
 
 let clipClipboard: ClipClipboardItem[] | null = null;
@@ -287,6 +289,8 @@ export function copySelectedClips(): boolean {
     gainDb: clip.gainDb,
     fadeInMs: clip.fadeInMs,
     fadeOutMs: clip.fadeOutMs,
+    trimStart: clip.trimStart,
+    trimEnd: clip.trimEnd,
   }));
   return true;
 }
@@ -332,6 +336,8 @@ export function pasteClipsAtPlayhead(): Clip[] {
       gainDb: item.gainDb,
       fadeInMs: item.fadeInMs,
       fadeOutMs: item.fadeOutMs,
+      trimStart: item.trimStart,
+      trimEnd: item.trimEnd,
     });
   }
   if (additions.length === 0) return [];

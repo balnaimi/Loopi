@@ -6,12 +6,15 @@ import {
   clipDurationSeconds,
   clipEndBeats,
   clipEndSeconds,
+  clipLoopProjectDuration,
+  clipLoopSegment,
   clipFadeDurations,
   clipLinearGain,
   clipStartSeconds,
   countAudibleClips,
   isTrackAudible,
   loopNativeBeats,
+  loopProjectBeatsPerSecond,
   loopProjectDuration,
   loopRawDuration,
   songEndBeats,
@@ -47,6 +50,34 @@ describe('arrangement timing', () => {
     expect(clipDurationSeconds(clip, loop, source, 100, true)).toBeCloseTo(19.2, 10);
     expect(clipEndSeconds(clip, loop, source, 100, true)).toBeCloseTo(21.6, 10);
     expect(clipEndBeats(clip, loop, source, 100, true)).toBeCloseTo(36, 10);
+  });
+
+  it('trims a clip to part of its loop and keeps repeats and sync intact', () => {
+    const trimmed = { ...clip, trimStart: 2, trimEnd: 6 };
+    expect(clipLoopSegment(trimmed, loop)).toEqual({
+      start: 2,
+      end: 6,
+      duration: 4,
+      trimmed: true,
+    });
+    expect(clipLoopSegment({ trimStart: undefined, trimEnd: undefined }, loop)).toEqual({
+      start: 0,
+      end: 8,
+      duration: 8,
+      trimmed: false,
+    });
+    expect(clipLoopSegment({ trimStart: 4, trimEnd: 4 }, loop)).toEqual({
+      start: 0,
+      end: 8,
+      duration: 8,
+      trimmed: false,
+    });
+    expect(clipLoopProjectDuration(trimmed, loop, source, 100, true)).toBeCloseTo(4.8, 10);
+    expect(clipLoopProjectDuration(trimmed, loop, source, 100, false)).toBeCloseTo(4, 10);
+    expect(clipDurationSeconds(trimmed, loop, source, 100, true)).toBeCloseTo(9.6, 10);
+    expect(clipEndBeats(trimmed, loop, source, 100, true)).toBeCloseTo(20, 10);
+    expect(loopProjectBeatsPerSecond(120, 100, true)).toBe(2);
+    expect(loopProjectBeatsPerSecond(120, 100, false)).toBeCloseTo(100 / 60, 10);
   });
 
   it('finds the song end from the last clip', () => {

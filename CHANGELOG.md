@@ -2,6 +2,27 @@
 
 All notable changes to Loopi are documented in this file. The project follows [Semantic Versioning](https://semver.org/) and uses a [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) style.
 
+## [1.10.0] - 2026-12-26
+
+### Added
+
+- **Per-clip loop trimming.** After placing a loop in Arrangement, drag either edge of its clip to choose the part of the saved loop that plays. The left edge moves the clip start while the right edge keeps it fixed, the current Snap setting shapes the edge, and clip waveform previews, playback, song/stem export, song length, duplicate placement, and overlap checks all use the trimmed section. Repeats play the selected section.
+- **Trim controls.** The clip inspector gains Trim start and Trim end fields plus Reset trim; the clip context menu also offers Reset trim. Trim windows are kept by duplicate, copy/paste, and Alt-drag copies.
+- **Repeat grip.** The selected clip shows a bottom-center grip for dragging the repeat count, alongside the existing Repeat stepper.
+- Trim handles and the repeat grip have localized tooltips and guide coverage.
+
+### Changed
+
+- Dragging a clip's right edge now trims the end of its loop section; changing repeats by dragging is done with the new bottom-center grip. The inspector's repeats controls are unchanged.
+- Project files are now format version 5 and store optional per-clip `trimStart` and `trimEnd` offsets. Version 1–4 files still open with untrimmed clips.
+- The arrangement clip waveform, fade widths, inspector range, and timeline geometry follow the trimmed loop section.
+- README, website, user guide, and screenshots describe clip trimming and the repeat grip.
+
+### Tests
+
+- Added unit coverage for loop trim timing with tempo sync, project-file v5 round trips, version 4 compatibility, trim undo/reset, and clipboard trim preservation.
+- Added end-to-end coverage for trimming both clip edges with bar snapping, inspector values, song-length export after trimming, and Reset trim from the clip context menu.
+
 ## [1.9.0] - 2026-12-26
 
 ### Added
@@ -242,6 +263,7 @@ All notable changes to Loopi are documented in this file. The project follows [S
 - Versioned `.loopi` project files, 80-step in-session undo/redo, unsaved-changes guards, and missing-source handling.
 - English default UI and a complete Arabic translation stored in a separate locale file, with RTL layout support.
 
+[1.10.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.10.0
 [1.9.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.9.0
 [1.8.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.8.0
 [1.7.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.7.0
