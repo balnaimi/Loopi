@@ -1013,6 +1013,61 @@ input[type='range']:focus-visible {
   letter-spacing: 0.06em;
 }
 
+.groove-settings {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.groove-chip {
+  height: 34px;
+}
+
+.groove-settings-popover {
+  width: 336px;
+}
+
+.groove-swing-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.groove-swing-value {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.groove-swing-range {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.groove-swing-actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.groove-swing-actions .form-hint {
+  margin: 0;
+}
+
+.groove-swing-actions .text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.groove-detect {
+  justify-content: center;
+  width: 100%;
+}
+
 .topbar-spacer {
   flex: 1;
   min-width: 4px;
@@ -1695,6 +1750,45 @@ input[type='range']:focus-visible {
 .popover .form-row + .form-row {
   padding-top: 11px;
   border-top: 1px dashed var(--line);
+}
+
+.trim-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.trim-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.trim-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.key-editor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.key-editor .text-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.key-editor .button {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .start-assistant {

@@ -1,5 +1,5 @@
 export const APP_NAME = 'Loopi';
-export const PROJECT_FILE_VERSION = 2;
+export const PROJECT_FILE_VERSION = 3;
 export const PROJECT_FILE_EXTENSION = 'loopi';
 
 export const MIN_BPM = 30;

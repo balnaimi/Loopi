@@ -85,7 +85,7 @@
           <div class="hero-actions">
             <a
               class="button button-primary"
-              href="https://github.com/balnaimi/Loopi/releases/download/v1.7.0/Loopi-1.7.0-x86_64.AppImage"
+              href="https://github.com/balnaimi/Loopi/releases/download/v1.8.0/Loopi-1.8.0-x86_64.AppImage"
             >
               <span data-i18n="hero.download">Download for Linux</span>
             </a>
@@ -94,7 +94,7 @@
             </a>
           </div>
           <ul class="meta-list">
-            <li><bdi>v1.7.0</bdi></li>
+            <li><bdi>v1.8.0</bdi></li>
             <li><bdi>x86_64</bdi> <span data-i18n="hero.appImage">AppImage</span></li>
             <li><bdi>121 MB</bdi></li>
             <li><span data-i18n="hero.offline">Offline</span></li>
@@ -157,26 +157,28 @@
             <span class="feature-number" aria-hidden="true">01</span>
             <h3 data-i18n="features.auto.title">Auto-slice to bars</h3>
             <p data-i18n="features.auto.body">
-              Split a whole source into 1, 2, 4, or 8-bar loops in one pass, or slice the
-              current loop at detected transients. Review the list, uncheck what you do not
-              need, and save the rest as one undoable batch.
+              Split the source work range into 1, 2, 4, or 8-bar loops following the project
+              meter in one pass, or slice the current loop at detected transients. Review the
+              list, uncheck what you do not need, and save the rest as one undoable batch.
             </p>
           </article>
           <article class="feature-card">
             <span class="feature-number" aria-hidden="true">02</span>
-            <h3 data-i18n="features.tempo.title">Tempo and grid awareness</h3>
+            <h3 data-i18n="features.tempo.title">Tempo, meter, and key awareness</h3>
             <p data-i18n="features.tempo.body">
-              BPM and first-beat detection, x2 and /2 controls, tap tempo, re-detect, a
-              visible grid offset, and first-beat suggestions keep every slice on the beat.
+              BPM, first-beat, key, and swing analysis, x2 and /2 controls, tap tempo,
+              re-detect, a visible grid offset, 4/4, 3/4, and 6/8 meters, and first-beat
+              suggestions keep every slice on the beat.
             </p>
           </article>
           <article class="feature-card">
             <span class="feature-number" aria-hidden="true">03</span>
             <h3 data-i18n="features.slice.title">Precise, non-destructive slicing</h3>
             <p data-i18n="features.slice.body">
-              Drag handles or type exact seconds, snap to beat or bar, and use bar-length
-              presets. Check Loop health for clipping, DC offset, and loop-edge clicks, then
-              snap the edges to zero crossings. The source audio is never changed.
+              Drag handles or type exact seconds, snap to half-beat, beat, or bar, and use
+              bar-length presets. Trim the source work range without touching the audio,
+              check Loop health for clipping, DC offset, and loop-edge clicks, then snap the
+              edges to zero crossings. The source audio is never changed.
             </p>
           </article>
           <article class="feature-card">
@@ -327,6 +329,38 @@
           </figure>
           <figure class="shot-card">
             <img
+              src="screenshots/groove.png"
+              width="1628"
+              height="993"
+              loading="lazy"
+              alt="Groove panel showing time signatures, swing, and a key-detected source"
+              data-i18n-alt="screenshots.groove.alt"
+            />
+            <figcaption>
+              <strong data-i18n="screenshots.groove.title">Meter, swing, and key</strong>
+              <span data-i18n="screenshots.groove.body">
+                Choose 4/4, 3/4, or 6/8, set or detect swing, and keep an editable key label.
+              </span>
+            </figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img
+              src="screenshots/source-trim.png"
+              width="1628"
+              height="993"
+              loading="lazy"
+              alt="Source settings with trim fields, key detection, and the waveform shaded outside the trim window"
+              data-i18n-alt="screenshots.sourceTrim.alt"
+            />
+            <figcaption>
+              <strong data-i18n="screenshots.sourceTrim.title">Source trim</strong>
+              <span data-i18n="screenshots.sourceTrim.body">
+                Limit the work range without changing the source audio, and detect its key when needed.
+              </span>
+            </figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img
               src="screenshots/arrangement-arabic.png"
               width="1628"
               height="993"
@@ -354,7 +388,7 @@
           </p>
           <ul class="check-list">
             <li data-i18n="guide.point1">
-              Quick start, tempo and grid, slicing, and Auto-slice.
+              Quick start, tempo, meter and swing, key detection, slicing, Auto-slice, and source trim.
             </li>
             <li data-i18n="guide.point2">
               Arrangement, preview, export, project files, shortcuts, and troubleshooting.
@@ -427,24 +461,24 @@
             <div class="hero-actions">
               <a
                 class="button button-primary"
-                href="https://github.com/balnaimi/Loopi/releases/download/v1.7.0/Loopi-1.7.0-x86_64.AppImage"
+                href="https://github.com/balnaimi/Loopi/releases/download/v1.8.0/Loopi-1.8.0-x86_64.AppImage"
               >
                 <span data-i18n="download.appImage">Download AppImage</span>
               </a>
               <a
                 class="button button-ghost"
-                href="https://github.com/balnaimi/Loopi/releases/download/v1.7.0/Loopi-1.7.0-x86_64.AppImage.sha256"
+                href="https://github.com/balnaimi/Loopi/releases/download/v1.8.0/Loopi-1.8.0-x86_64.AppImage.sha256"
               >
                 <span data-i18n="download.checksum">SHA-256</span>
               </a>
-              <a class="button button-ghost" href="https://github.com/balnaimi/Loopi/releases/tag/v1.7.0">
+              <a class="button button-ghost" href="https://github.com/balnaimi/Loopi/releases/tag/v1.8.0">
                 <span data-i18n="download.notes">Release notes</span>
               </a>
             </div>
             <dl class="download-meta">
               <div>
                 <dt data-i18n="download.version">Version</dt>
-                <dd><bdi>1.7.0</bdi></dd>
+                <dd><bdi>1.8.0</bdi></dd>
               </div>
               <div>
                 <dt data-i18n="download.platform">Platform</dt>
@@ -465,10 +499,10 @@
               <span data-i18n="download.runLabel">Run in a terminal</span>
               <span class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></span>
             </div>
-            <pre dir="ltr"><code>chmod +x Loopi-1.7.0-x86_64.AppImage
-./Loopi-1.7.0-x86_64.AppImage</code></pre>
+            <pre dir="ltr"><code>chmod +x Loopi-1.8.0-x86_64.AppImage
+./Loopi-1.8.0-x86_64.AppImage</code></pre>
             <p class="terminal-note" data-i18n="download.fuseLabel">If FUSE 2 is unavailable:</p>
-            <pre dir="ltr"><code>APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.7.0-x86_64.AppImage</code></pre>
+            <pre dir="ltr"><code>APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.8.0-x86_64.AppImage</code></pre>
             <h3 data-i18n="download.requirementsTitle">Requirements</h3>
             <ul class="requirements">
               <li data-i18n="download.requirement1">Linux x86_64</li>

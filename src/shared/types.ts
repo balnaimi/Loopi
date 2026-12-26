@@ -1,4 +1,5 @@
-export type SnapMode = 'off' | 'beat' | 'bar';
+export type SnapMode = 'off' | 'half' | 'beat' | 'bar';
+export type TimeSignature = '4/4' | '3/4' | '6/8';
 export type BpmSource = 'detected' | 'manual';
 export type ViewMode = 'loop' | 'arrange';
 
@@ -13,6 +14,9 @@ export interface Source {
   bpmSource: BpmSource;
   gridOffset: number;
   key: string;
+  /** Optional non-destructive editing window inside the source file. */
+  trimStart?: number;
+  trimEnd?: number;
   /** Optional base64 audio payload for a self-contained project copy. */
   embeddedAudio?: string;
 }
@@ -58,6 +62,9 @@ export interface Marker {
 export interface ProjectData {
   name: string;
   bpm: number;
+  timeSignature: TimeSignature;
+  /** Eighth-note swing grid percentage, 0 (straight) to 100 (triplet). */
+  swing: number;
   syncToTempo: boolean;
   sources: Source[];
   loops: Loop[];

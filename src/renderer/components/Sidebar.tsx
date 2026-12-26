@@ -17,8 +17,9 @@ import {
 } from 'lucide-react';
 import clsx from 'clsx';
 import { loopNativeBeats, loopRawDuration } from '@audio/arrangement';
+import { quarterBeatsPerBar } from '@shared/meter';
 import { LOOP_DRAG_MIME } from '@shared/constants';
-import type { Loop, Source } from '@shared/types';
+import type { Loop, Source, TimeSignature } from '@shared/types';
 import { formatBpm, formatClock, formatNumber } from '@shared/util';
 import { importAudioWithDialog } from '@/actions/importAudio';
 import { selectLoopInLibrary, selectSourceInLibrary } from '@/actions/selection';
@@ -37,6 +38,7 @@ type PendingDelete =
 interface LoopCardProps {
   loop: Loop;
   source: Source;
+  timeSignature: TimeSignature;
   selected: boolean;
   canArrange: boolean;
   isDragging: boolean;
@@ -57,6 +59,7 @@ interface LoopCardProps {
 function LoopCard({
   loop,
   source,
+  timeSignature,
   selected,
   canArrange,
   isDragging,
@@ -77,7 +80,8 @@ function LoopCard({
   const playingMode = useTransportStore((state) => state.playingMode);
   const auditionLoopId = useTransportStore((state) => state.auditionLoopId);
   const isAuditioning = playingMode === 'audition' && auditionLoopId === loop.id;
-  const bars = loopNativeBeats(loop, source) / 4;
+  const bars =
+    loopNativeBeats(loop, source) / quarterBeatsPerBar(timeSignature);
   const meta = `${formatNumber(bars, 2)} ${t('units.bars')} · ${formatBpm(source.bpm)} ${t('units.bpm')}`;
   const title = `${loop.name} — ${formatNumber(bars, 2)} ${t('units.bars')} · ${formatNumber(
     loopRawDuration(loop),
@@ -219,6 +223,8 @@ export function Sidebar() {
   const importing = useUiStore((state) => state.importing);
   const metronome = useUiStore((state) => state.metronome);
   const missingSourceIds = useUiStore((state) => state.missingSourceIds);
+  const projectTimeSignature = useProjectStore((state) => state.timeSignature);
+  const projectSwing = useProjectStore((state) => state.swing);
   const setRelinkDialogOpen = useUiStore((state) => state.setRelinkDialogOpen);
   const setView = useUiStore((state) => state.setView);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
@@ -269,6 +275,8 @@ export function Sidebar() {
       start: loop.start,
       end: loop.end,
       metronome,
+      timeSignature: projectTimeSignature,
+      swing: projectSwing,
     });
   };
 
@@ -514,6 +522,7 @@ export function Sidebar() {
                 key={loop.id}
                 loop={loop}
                 source={source}
+                timeSignature={projectTimeSignature}
                 selected={loop.id === selectedLoopId}
                 canArrange={view === 'arrange'}
                 isDragging={draggingId === loop.id}

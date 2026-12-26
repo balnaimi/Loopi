@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  barDuration,
   defaultLoopRegion,
   durationToBars,
   durationToBeats,
   isWholeBars,
   snapTime,
   snapToBeatOrBar,
+  sourceTrimBounds,
 } from '@shared/grid';
 
 describe('grid math', () => {
@@ -15,6 +17,22 @@ describe('grid math', () => {
     expect(durationToBars(8, 120)).toBe(4);
     expect(isWholeBars(8, 120)).toBe(true);
     expect(isWholeBars(7.9, 120)).toBe(false);
+  });
+
+  it('uses the selected time signature for bars', () => {
+    expect(barDuration(120, '4/4')).toBe(2);
+    expect(barDuration(120, '3/4')).toBe(1.5);
+    expect(barDuration(120, '6/8')).toBe(1.5);
+    expect(durationToBars(1.5, 120, '3/4')).toBe(1);
+    expect(barDuration(120, '6/8')).toBe(barDuration(120, '3/4'));
+    expect(snapToBeatOrBar(0.4, 'beat', '6/8')).toBe(0.5);
+    expect(snapToBeatOrBar(2.9, 'bar', '3/4')).toBe(3);
+  });
+
+  it('applies groove swing to off-beat eighth positions', () => {
+    expect(snapToBeatOrBar(0.6, 'half', '4/4', 100)).toBe(0.75);
+    expect(snapToBeatOrBar(0.55, 'beat', '6/8', 100)).toBe(0.75);
+    expect(snapToBeatOrBar(1.2, 'beat', '6/8', 0)).toBe(1);
   });
 
   it('snaps to beats and bars from the grid origin', () => {
@@ -34,6 +52,18 @@ describe('grid math', () => {
     expect(snapToBeatOrBar(6.1, 'bar')).toBe(8);
     expect(snapToBeatOrBar(5.2, 'bar')).toBe(4);
     expect(snapToBeatOrBar(5.2, 'off')).toBe(5.2);
+  });
+
+  it('honors a source trim window in defaults and snapping', () => {
+    const trimmed = { duration: 16, bpm: 120, gridOffset: 0, trimStart: 2, trimEnd: 10 };
+    expect(sourceTrimBounds(trimmed)).toEqual({ start: 2, end: 10 });
+    expect(defaultLoopRegion(trimmed)).toEqual({ start: 2, end: 10 });
+    expect(
+      defaultLoopRegion({ ...trimmed, trimEnd: 6 }),
+    ).toEqual({ start: 2, end: 6 });
+    expect(
+      defaultLoopRegion({ duration: 10, bpm: 120, gridOffset: 0, trimStart: 12, trimEnd: 20 }),
+    ).toEqual({ start: 10, end: 10 });
   });
 
   it('creates a sensible default region', () => {

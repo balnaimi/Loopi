@@ -168,12 +168,37 @@ def break_90() -> None:
     write_wav(OUT / "breakbeat_90bpm_4bars.wav", left, right)
 
 
+def swing_120() -> None:
+    """A straight click on the beat with a 62.5% swung eighth off-beat."""
+    bpm = 120.0
+    beat = 60.0 / bpm
+    bars = 2
+    duration = bars * 4 * beat
+    left = [0.0] * int(duration * SR)
+    right = [0.0] * int(duration * SR)
+    for beat_index in range(bars * 4):
+        for offset, amplitude, freq in [
+            (0.0, 0.8, 1800.0),
+            (0.625, 0.55, 1250.0),
+        ]:
+            start = (beat_index + offset) * beat
+            n = int(0.035 * SR)
+            for i in range(n):
+                tt = i / SR
+                env = math.exp(-tt * 95) * min(1.0, tt / 0.0006)
+                value = math.sin(2 * math.pi * freq * tt) * env * amplitude
+                add_sample(left, int(start * SR) + i, value)
+                add_sample(right, int(start * SR) + i, value)
+    write_wav(OUT / "swing_120bpm_2bars.wav", left, right)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     drums_120()
     percussion_100()
     melody_120()
     break_90()
+    swing_120()
     print("Wrote fixtures to", OUT)
 
 

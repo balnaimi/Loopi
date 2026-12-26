@@ -2,17 +2,21 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Pointer
 import { audioEngine } from '@audio/engine';
 import { peakRangeForSamples } from '@audio/peaks';
 import {
-  barDuration,
   beatDuration,
   snapTime,
+  sourceTrimBounds,
 } from '@shared/grid';
 import {
-  BEATS_PER_BAR,
   MAX_LOOP_ZOOM,
   MIN_LOOP_SECONDS,
   MIN_LOOP_ZOOM,
 } from '@shared/constants';
-import type { Region, SnapMode, Source } from '@shared/types';
+import {
+  meterBeatQuarterBeats,
+  meterInfo,
+  swingOffsetQuarterBeats,
+} from '@shared/meter';
+import type { Region, SnapMode, Source, TimeSignature } from '@shared/types';
 import { clamp, formatClock } from '@shared/util';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useTransportStore } from '@/store/transportStore';
@@ -66,6 +70,8 @@ interface WaveformEditorProps {
   region: Region;
   snap: SnapMode;
   zoom: number;
+  timeSignature: TimeSignature;
+  swing: number;
   onZoom: (zoom: number) => void;
 }
 
@@ -91,13 +97,29 @@ function drawRoundedRect(
   context.closePath();
 }
 
-export function WaveformEditor({ source, region, snap, zoom, onZoom }: WaveformEditorProps) {
+export function WaveformEditor({
+  source,
+  region,
+  snap,
+  zoom,
+  timeSignature,
+  swing,
+  onZoom,
+}: WaveformEditorProps) {
   const { t } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const regionRef = useRef(region);
-  const propsRef = useRef({ source, region, snap, zoom, onZoom });
+  const propsRef = useRef({
+    source,
+    region,
+    snap,
+    zoom,
+    timeSignature,
+    swing,
+    onZoom,
+  });
   const pendingPointerZoomRef = useRef<{ time: number; pointerX: number } | null>(null);
   const metricsRef = useRef({
     sourceId: source.id,
@@ -112,7 +134,15 @@ export function WaveformEditor({ source, region, snap, zoom, onZoom }: WaveformE
   const [fontsReady, setFontsReady] = useState(false);
   const loopPosition = useTransportStore((state) => state.loopPosition);
 
-  propsRef.current = { source, region, snap, zoom, onZoom };
+  propsRef.current = {
+    source,
+    region,
+    snap,
+    zoom,
+    timeSignature,
+    swing,
+    onZoom,
+  };
   regionRef.current = region;
 
   const duration = Math.max(0.001, source.duration);
@@ -253,24 +283,43 @@ export function WaveformEditor({ source, region, snap, zoom, onZoom }: WaveformE
       drawWaveform(COLORS.selectedWave, visibleStart, visibleEnd);
     }
 
-    const beatSeconds = beatDuration(source.bpm);
-    const barSeconds = barDuration(source.bpm);
-    const beatWidthPx = beatSeconds * pixelsPerSecond;
-    const barWidthPx = barSeconds * pixelsPerSecond;
-    const gridOrigin = source.gridOffset;
-
-    // Beat grid, only while it remains readable.
-    if (beatWidthPx >= 7) {
-      const firstBeat = Math.floor((viewStart - gridOrigin) / beatSeconds) - 1;
-      const lastBeat = Math.ceil((viewEnd - gridOrigin) / beatSeconds) + 1;
-      context.fillStyle = COLORS.beatLine;
-      for (let beat = firstBeat; beat <= lastBeat; beat += 1) {
-        const time = gridOrigin + beat * beatSeconds;
-        if (time < 0 || time > totalDuration) continue;
-        const x = (time - viewStart) * pixelsPerSecond;
-        context.fillRect(Math.round(x), RULER_HEIGHT, 1, waveHeight);
+    const trim = sourceTrimBounds(source);
+    const shadeScreenRange = (fromTime: number, toTime: number) => {
+      const from = Math.max(viewStart, fromTime);
+      const to = Math.min(viewEnd, toTime);
+      if (to <= from) return;
+      const fromX = Math.max(0, (from - viewStart) * pixelsPerSecond);
+      const toX = Math.min(viewWidth, (to - viewStart) * pixelsPerSecond);
+      if (toX <= fromX) return;
+      context.fillStyle = 'rgba(4, 9, 14, 0.58)';
+      context.fillRect(fromX, RULER_HEIGHT, toX - fromX, waveHeight);
+    };
+    shadeScreenRange(0, trim.start);
+    shadeScreenRange(trim.end, totalDuration);
+    if (trim.start > 1e-4 || trim.end < totalDuration - 1e-4) {
+      context.fillStyle = 'rgba(255, 255, 255, 0.2)';
+      for (const trimTime of [trim.start, trim.end]) {
+        if (trimTime < viewStart || trimTime > viewEnd) continue;
+        const x = Math.round((trimTime - viewStart) * pixelsPerSecond);
+        context.fillRect(x, RULER_HEIGHT, 1, waveHeight);
       }
     }
+
+    const quarterBeatSeconds = beatDuration(source.bpm);
+    const info = meterInfo(timeSignature);
+    const barQuarterBeats = info.quarterBeatsPerBar;
+    const gridBeatQuarterBeats = meterBeatQuarterBeats(timeSignature);
+    const barSeconds = quarterBeatSeconds * barQuarterBeats;
+    const gridBeatSeconds = quarterBeatSeconds * gridBeatQuarterBeats;
+    const gridBeatWidthPx = gridBeatSeconds * pixelsPerSecond;
+    const halfBeatWidthPx = (gridBeatSeconds / 2) * pixelsPerSecond;
+    const barWidthPx = barSeconds * pixelsPerSecond;
+    const gridOrigin = source.gridOffset;
+    const swingShift = swingOffsetQuarterBeats(swing);
+    const shiftedQuarterBeats = (value: number): number => {
+      const fractional = value - Math.floor(value);
+      return Math.abs(fractional - 0.5) < 1e-6 ? value + swingShift : value;
+    };
 
     const firstBar = Math.floor((viewStart - gridOrigin) / barSeconds) - 1;
     const lastBar = Math.ceil((viewEnd - gridOrigin) / barSeconds) + 1;
@@ -299,14 +348,30 @@ export function WaveformEditor({ source, region, snap, zoom, onZoom }: WaveformE
       }
     }
 
-    for (let beat = firstBar * BEATS_PER_BAR; beat <= lastBar * BEATS_PER_BAR; beat += 1) {
-      const time = gridOrigin + beat * beatSeconds;
-      if (time < 0 || time > totalDuration) continue;
+    const drawGridLine = (quarterBeats: number) => {
+      const time = gridOrigin + quarterBeats * quarterBeatSeconds;
+      if (time < 0 || time > totalDuration) return;
       const x = Math.round((time - viewStart) * pixelsPerSecond);
-      if (x < -2 || x > viewWidth + 2) continue;
-      if (beatWidthPx >= 4) {
-        context.fillStyle = COLORS.beatLine;
-        context.fillRect(x, RULER_HEIGHT, 1, waveHeight);
+      if (x < -2 || x > viewWidth + 2) return;
+      context.fillStyle = COLORS.beatLine;
+      context.fillRect(x, RULER_HEIGHT, 1, waveHeight);
+    };
+    const showHalfGrid = snap === 'half' || swing > 0;
+    for (let bar = firstBar; bar <= lastBar; bar += 1) {
+      const barStart = bar * barQuarterBeats;
+      if (gridBeatWidthPx >= 4) {
+        for (let beat = 1; beat < info.numerator; beat += 1) {
+          drawGridLine(shiftedQuarterBeats(barStart + beat * gridBeatQuarterBeats));
+        }
+      }
+      if (showHalfGrid && halfBeatWidthPx >= 4) {
+        for (let beat = 0; beat < info.numerator; beat += 1) {
+          drawGridLine(
+            shiftedQuarterBeats(
+              barStart + (beat + 0.5) * gridBeatQuarterBeats,
+            ),
+          );
+        }
       }
     }
 
@@ -363,7 +428,7 @@ export function WaveformEditor({ source, region, snap, zoom, onZoom }: WaveformE
     context.fillRect(0, RULER_HEIGHT - 1, viewWidth, 1);
     context.fillStyle = COLORS.border;
     context.fillRect(0, viewHeight - 1, viewWidth, 1);
-  }, [contentWidth, duration, fontsReady, loopPosition, region.end, region.start, scrollLeft, source, viewHeight, viewWidth, zoom]);
+  }, [contentWidth, duration, fontsReady, loopPosition, region.end, region.start, scrollLeft, snap, source, swing, timeSignature, viewHeight, viewWidth, zoom]);
 
   useEffect(() => {
     draw();
@@ -420,32 +485,60 @@ export function WaveformEditor({ source, region, snap, zoom, onZoom }: WaveformE
   const commitRegion = (next: Region): boolean => {
     const ui = useUiStore.getState();
     const current = currentRegion();
-    if (Math.abs(next.start - current.start) < 1e-6 && Math.abs(next.end - current.end) < 1e-6) {
+    const trim = sourceTrimBounds(source);
+    const clampedNext = {
+      start: clamp(next.start, trim.start, trim.end),
+      end: clamp(next.end, trim.start, trim.end),
+    };
+    if (clampedNext.end - clampedNext.start < MIN_LOOP_SECONDS) {
+      return false;
+    }
+    if (
+      Math.abs(clampedNext.start - current.start) < 1e-6 &&
+      Math.abs(clampedNext.end - current.end) < 1e-6
+    ) {
       return false;
     }
     ui.clearLoopSelection();
-    ui.setRegion(source.id, next);
+    ui.setRegion(source.id, clampedNext);
     return true;
   };
 
   const updateHandleDrag = (drag: DragState, rawTime: number): boolean => {
     const current = propsRef.current;
     const currentRegionValue = current.region;
+    const trim = sourceTrimBounds(current.source);
     if (drag.mode === 'start') {
-      const maxStart = Math.max(0, currentRegionValue.end - MIN_LOOP_SECONDS);
+      const maxStart = Math.max(trim.start, currentRegionValue.end - MIN_LOOP_SECONDS);
       const nextStart = clamp(
-        snapTime(rawTime, current.snap, current.source.bpm, current.source.gridOffset, current.source.duration),
-        0,
+        snapTime(
+          rawTime,
+          current.snap,
+          current.source.bpm,
+          current.source.gridOffset,
+          current.source.duration,
+          current.timeSignature,
+          current.swing,
+        ),
+        trim.start,
         maxStart,
       );
       return commitRegion({ start: nextStart, end: currentRegionValue.end });
     }
     if (drag.mode === 'end') {
-      const minEnd = Math.min(current.source.duration, currentRegionValue.start + MIN_LOOP_SECONDS);
+      const minEnd = Math.min(trim.end, currentRegionValue.start + MIN_LOOP_SECONDS);
       const nextEnd = clamp(
-        snapTime(rawTime, current.snap, current.source.bpm, current.source.gridOffset, current.source.duration),
+        snapTime(
+          rawTime,
+          current.snap,
+          current.source.bpm,
+          current.source.gridOffset,
+          current.source.duration,
+          current.timeSignature,
+          current.swing,
+        ),
         minEnd,
-        current.source.duration,
+        trim.end,
       );
       return commitRegion({ start: currentRegionValue.start, end: nextEnd });
     }
@@ -492,12 +585,18 @@ export function WaveformEditor({ source, region, snap, zoom, onZoom }: WaveformE
       downX: event.clientX,
       downY: event.clientY,
       pointerTime: rawTime,
-      anchorTime: snapTime(
-        rawTime,
-        current.snap,
-        current.source.bpm,
-        current.source.gridOffset,
-        current.source.duration,
+      anchorTime: clamp(
+        snapTime(
+          rawTime,
+          current.snap,
+          current.source.bpm,
+          current.source.gridOffset,
+          current.source.duration,
+          current.timeSignature,
+          current.swing,
+        ),
+        sourceTrimBounds(current.source).start,
+        sourceTrimBounds(current.source).end,
       ),
       endTime: current.region.end,
       rawTime,
@@ -549,12 +648,19 @@ export function WaveformEditor({ source, region, snap, zoom, onZoom }: WaveformE
     const rawTime = pointerTime(event.clientX);
     drag.rawTime = rawTime;
     if (drag.mode === 'create') {
-      const time = snapTime(
-        rawTime,
-        current.snap,
-        current.source.bpm,
-        current.source.gridOffset,
-        current.source.duration,
+      const trim = sourceTrimBounds(current.source);
+      const time = clamp(
+        snapTime(
+          rawTime,
+          current.snap,
+          current.source.bpm,
+          current.source.gridOffset,
+          current.source.duration,
+          current.timeSignature,
+          current.swing,
+        ),
+        trim.start,
+        trim.end,
       );
       const start = Math.min(drag.anchorTime, time);
       const end = Math.max(drag.anchorTime, time);

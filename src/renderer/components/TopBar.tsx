@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { DropdownMenu, type DropdownMenuItem } from './DropdownMenu';
+import { GrooveSettings } from './GrooveSettings';
 import { NumberField } from './NumberField';
 import { useI18n } from '@/i18n/I18nProvider';
 import { fileBaseName, formatBpm } from '@shared/util';
@@ -215,6 +216,7 @@ export function TopBar({
         />
         <span className="topbar-bpm-unit">{t('units.bpm')}</span>
       </div>
+      <GrooveSettings />
 
       <div className="topbar-spacer" />
 

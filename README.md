@@ -29,14 +29,20 @@ Loopi is intentionally focused: import audio, find a clean loop, preview it on r
 | --- | --- |
 | ![Export loop dialog](docs/screenshots/loop-export.png) | ![Arrangement in Arabic, with the track list and timeline kept left-to-right and waveforms inside the clips](docs/screenshots/arrangement-arabic.png) |
 
+| Meter, swing, and key | Source settings |
+| --- | --- |
+| ![Groove popover showing a 3/4 meter, 50% swing, and a key-detected melody source](docs/screenshots/groove.png) | ![Source settings showing a trim window, key detection, and the shaded waveform outside the trim](docs/screenshots/source-trim.png) |
+
 ## Highlights
 
-- **Precise loop slicing:** drag the start/end handles on the waveform, type exact seconds, snap to beats or bars, or use 1/2/4/8-bar presets and "Full file". Live duration, beat, bar, and whole-bar readouts help check the edit.
+- **Precise loop slicing:** drag the start/end handles on the waveform, type exact seconds, snap to half-beat, beat, or bar, or use 1/2/4/8-bar presets and "Full file"/"Full trim". Live duration, beat, bar, and whole-bar readouts help check the edit.
 - **Tempo awareness:** imported files are analyzed for BPM and a first-beat grid. BPM markers in filenames such as `Kick_128_BPM.wav` are used as hints. Files often contain ambiguous octave relationships, so the editor includes manual BPM entry, ×2/÷2 buttons, tap tempo, a re-detect action, and a grid offset.
+- **Meters, swing, and key detection:** projects support 4/4, 3/4, and 6/8, and bar presets, auto-slice, arrangement labels, markers, and the metronome follow the project meter. A 0–100% swing grid can be detected from the selected source and shifts off-beat eighth positions in snapping, markers, and the click; recorded loop audio is not time-warped. Sources receive a major/minor key estimate on import, and the key can be edited or re-detected.
 - **Loop-start assistant:** if a source begins partway through a beat, open **Find loop start** to place the first beat on a zoomable waveform. It suggests first-beat candidates from detected onsets, keeps or re-detects the BPM, accepts tap-along input, and moves the beat grid plus a whole-bar loop to the chosen point.
 - **Loop health and edge cleanup:** the Loop Lab footer flags clipping, DC offset, and a discontinuous loop edge before you save or export. **Snap edges to zero crossings** nudges both edges without changing the source file.
 - **Repeated preview:** audition the current loop with the loop transport and optional metronome before committing it.
-- **Auto-slice and batch save:** split the whole source into 1/2/4/8-bar loops from its grid offset, review the candidates, deselect any you do not need, and save the batch as one undoable step. **Transient slice** instead splits the current loop at detected rhythmic onsets.
+- **Source trim and grid offset:** a non-destructive source trim window limits new waveform selections and auto-slice without touching the audio file or saved loops. Grid offset continues to align the beat and bar grid.
+- **Auto-slice and batch save:** split the source work range into 1/2/4/8-bar loops from its grid offset, following the project meter. Review the candidates, deselect any you do not need, and save the batch as one undoable step. **Transient slice** instead splits the current loop at detected rhythmic onsets.
 - **Saved loops:** save any selection to the project's loop shelf, rename or delete it, and see its source BPM, bar length, and color-coded library card.
 - **Multi-track arrangement:** up to 8 tracks, four tracks by default. Drag loops from the shelf onto tracks, see each loop's waveform inside its clip, move and resize clips, repeat clips, set clip gain, adjust per-clip fade-in/fade-out, overlap clips for crossfades, adjust track volume, mute/solo tracks, duplicate or delete clips, and preview the whole arrangement. Shift-click clips or drag across empty lanes to select several, then move, duplicate, or delete the group; Ctrl+C/X/V and Ctrl+D work on the selection, and Alt-drag leaves copies behind.
 - **Project markers:** add Intro, Drop, Break, Outro, or custom markers at the playhead. Click a marker to jump to it, double-click its name to rename it, and delete it with its × button. Markers are stored inside the project.
@@ -46,7 +52,7 @@ Loopi is intentionally focused: import audio, find a clean loop, preview it on r
 - **Stems, marker ranges, and batch loops:** export the song section between two markers, render one aligned file per audible track (optionally with the full mix), and batch-export the saved loop library with filename templates built from source, BPM, bars, loop, project, and index tokens.
 - **Project files:** save and reopen `.loopi` projects, with markers, undo/redo (80 steps), and an unsaved-changes guard on close, new, and open.
 - **Project safety:** **Save portable copy…** embeds all source audio inside a new `.loopi` file. Unsaved work creates a local recovery snapshot that is offered after a crash, recent projects are listed in the project menu, and missing source files are kept along with their loops and clips so they can be relinked.
-- **In-app user guide:** a localized guide covers quick start, tempo and grid, slicing, arranging, exporting, projects, shortcuts, and troubleshooting. Open it from the top bar, the welcome screen, the project menu, or with F1.
+- **In-app user guide:** a localized guide covers quick start, tempo and grid, slicing, arranging, exporting, projects, shortcuts, and troubleshooting. Open it from the top bar, the welcome screen, the project menu, or with F1. The Tempo & grid and Slice & save chapters cover time signatures, swing, key detection, and source trim.
 - **Localization:** English is the default; Arabic switches interface chrome and panels to RTL while the arrangement canvas remains left-to-right, matching the playback direction. All natural-language UI copy lives in separate JSON files under [`locales/`](locales/).
 
 ## Install and run
@@ -54,14 +60,14 @@ Loopi is intentionally focused: import audio, find a clean loop, preview it on r
 Download the latest **Linux x86_64 AppImage** from [GitHub Releases](https://github.com/balnaimi/Loopi/releases/latest) or the [project website](https://balnaimi.github.io/Loopi/). Then run:
 
 ```bash
-chmod +x Loopi-1.7.0-x86_64.AppImage
-./Loopi-1.7.0-x86_64.AppImage
+chmod +x Loopi-1.8.0-x86_64.AppImage
+./Loopi-1.8.0-x86_64.AppImage
 ```
 
 If your system does not have FUSE 2 support, run the AppImage with its built-in extraction mode:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.7.0-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.8.0-x86_64.AppImage
 ```
 
 The app needs a working desktop session (Wayland or X11) and an audio output. It is self-contained apart from the standard desktop libraries that Electron expects. The AppImage's desktop entry uses the `loopi` desktop name and includes the application icon.
@@ -73,7 +79,7 @@ Requirements: Linux, Node.js 26 and npm. The project uses Electron 45, Vite 8, R
 ```bash
 npm ci
 npm run build
-npm run package        # writes release/Loopi-1.7.0-x86_64.AppImage
+npm run package        # writes release/Loopi-1.8.0-x86_64.AppImage
 ```
 
 Useful development commands:
@@ -192,11 +198,12 @@ Exports are stereo and selectable at 44.1 or 48 kHz:
 
 ## Timing, sync, and editing model
 
-- Bars are four beats (4/4). Loop length helpers use this grid.
+- Bars follow the project time signature: 4/4 has four quarter-note beats, 3/4 has three, and 6/8 has six eighth-note beats. BPM remains quarter-note tempo. Bar presets, auto-slice, grid snapping, markers, and export lengths follow the meter.
 - Project BPM is initialized from the first imported source and can be changed at any time.
-- Each source has its own BPM, grid offset, and optional key label.
+- Each source has its own BPM, grid offset, optional key label, and non-destructive trim window. Key labels are estimated on import when confident and can be edited or re-detected.
 - Saved loops store a source reference plus start/end seconds. They remain non-destructive against the source.
-- Clip positions are stored in project beats. Changing project BPM changes the real-time placement while keeping the musical grid.
+- Clip positions are stored in quarter-note project beats. Changing project BPM changes the real-time placement while keeping the musical grid; changing the meter changes bars and snapping without retiming clips.
+- Swing moves the off-beat eighth positions used by the editing grid, snap targets, markers, and click. It does not time-warp recorded loop audio. In 6/8, the grid beat and click are eighth notes.
 - With *Sync to project tempo* enabled, a loop is time-stretched from its source BPM to the project BPM before playback and export. Without sync, it keeps its original timing.
 - Time stretching is implemented with a WSOLA (waveform-similarity overlap-add) stage, not a simple resampling speed change, so pitch is preserved. Large tempo changes can still introduce audible artifacts.
 - Playback and export use each clip's fade-in and fade-out settings (2 ms by default) to avoid clicks. Loop exports can additionally use an arbitrary edge fade, including 0 for a sample-exact loop.
@@ -206,7 +213,7 @@ Exports are stereo and selectable at 44.1 or 48 kHz:
 
 ## Project files, safety, and the loop library
 
-A `.loopi` file is versioned JSON. It stores the project name, BPM, sync setting, sources (including their absolute file paths and tempo metadata), saved loops, tracks, clips, and project markers. The current format is version 2; version 1 projects still open and clips without fade data receive the 2 ms default.
+A `.loopi` file is versioned JSON. It stores the project name, BPM, time signature, swing, sync setting, sources (including their absolute file paths, tempo metadata, key, and optional trim window), saved loops, tracks, clips, and project markers. The current format is version 3; version 1 and 2 projects still open, with 4/4 meter, zero swing, untrimmed sources, and the 2 ms fade default applied where fields are absent.
 
 - Normal projects reference source audio by absolute path. Keep the source files in place when sharing or moving a normal `.loopi` file; **Save portable copy…** creates a new `.loopi` file with every source audio file embedded as base64. The working project and its path stay unchanged.
 - Missing source files are kept in the project along with their loops and clips. Opening a project with missing audio opens the **Relink missing files** dialog; replacements must match the original source duration. The project menu can reopen the dialog later.
@@ -240,8 +247,8 @@ Loopi implements these needs directly. The research document also lists tools re
 
 ## Testing
 
-- **Unit tests (Vitest):** BPM detection and filename hints, WSOLA time stretching, WAV encoding and normalization, bar-grid and export-range helpers, filename template tokens, auto-slice planning, batch loop-store history, project-file sanitization, embedded-audio projects, source relinking, arrangement timing/gain calculations, marker and clipboard actions, waveform peak reduction, wheel-zoom gesture helpers, clip-waveform path generation, tap-tempo helpers, loop-start assistant calculations, onset and loop-health analysis, transient slicing, localization parity/isolation, and website translation/asset checks.
-- **End-to-end tests (Playwright + Electron):** default English, all compressed import formats, slicing/undo/redo/loop WAV export, FLAC/MP3/OGG loop export, auto-slice review and batch undo, arrangement/time-stretch/song WAV export at 48 kHz, marker-range and per-track stem export, batch library export with source/BPM filenames, drag/drop/resize/duplicate/delete, mouse-wheel zoom and Shift+wheel panning, waveform previews inside arrangement clips, multi-select, clipboard shortcuts, Alt-drag copies, project markers, portable copies, recent projects, autosave recovery, missing-source relinking, the loop-start assistant, loop health, transient slicing, clip fades, the in-app user guide, English-to-Arabic switching, the left-to-right Arabic arrangement layout, project save/new/open, and the unsaved-close prompt.
+- **Unit tests (Vitest):** BPM detection and filename hints, key detection, swing detection, WSOLA time stretching, WAV encoding and normalization, meter-aware bar/grid and export-range helpers, source trim defaults, filename template tokens, auto-slice planning, batch loop-store history, project-file sanitization, embedded-audio projects, source relinking, arrangement timing/gain calculations, marker and clipboard actions, waveform peak reduction, wheel-zoom gesture helpers, clip-waveform path generation, tap-tempo helpers, loop-start assistant calculations, onset and loop-health analysis, transient slicing, localization parity/isolation, and website translation/asset checks.
+- **End-to-end tests (Playwright + Electron):** default English, all compressed import formats, key and swing detection, meter switching, source trim, slicing/undo/redo/loop WAV export, FLAC/MP3/OGG loop export, auto-slice review and batch undo, arrangement/time-stretch/song WAV export at 48 kHz, marker-range and per-track stem export, batch library export with source/BPM filenames, drag/drop/resize/duplicate/delete, mouse-wheel zoom and Shift+wheel panning, waveform previews inside arrangement clips, multi-select, clipboard shortcuts, Alt-drag copies, project markers, portable copies, recent projects, autosave recovery, missing-source relinking, the loop-start assistant, loop health, transient slicing, clip fades, the in-app user guide, English-to-Arabic switching, the left-to-right Arabic arrangement layout, project save/new/open, and the unsaved-close prompt.
 
 ```bash
 npm test
@@ -279,15 +286,16 @@ docs/locales/  Website translation files
 
 ## Known limitations and future ideas
 
-- Only 4/4 (four beats per bar) is supported; odd meters and tempo maps are out of scope.
+- Bars follow the project time signature; per-clip meters and tempo maps are not supported. BPM is always quarter-note tempo.
 - BPM detection can produce a musically equivalent half/double value. The UI exposes ×2/÷2, manual entry, and filename hints, but does not claim certainty.
 - Time stretching is WSOLA. It is useful for moderate tempo corrections, not for radical sound design.
-- There is no key detection, automatic stem separation, recording, MIDI, effects rack, or undo history persistence.
+- There is no automatic stem separation, recording, MIDI, or effects rack, and undo history is not persisted.
 - The loop shelf is per project, not a cross-project global asset browser.
-- Auto-slice currently operates on the whole source at the grid offset and shows up to 64 candidates per dialog. For very long sources, choose a longer bar length or adjust the grid offset.
+- Auto-slice currently operates on the source trim window at the grid offset and shows up to 64 candidates per dialog. For very long sources, choose a longer bar length or adjust the grid offset.
 - Normal projects reference source audio rather than copying it; use **Save portable copy…** for a self-contained archive. Autosave is a crash-recovery snapshot, not a replacement for a saved project file. Relinking currently requires the replacement file to match the original duration.
 - The loop-start assistant creates whole-bar loops; if the chosen first beat leaves less than one complete bar, Apply is disabled until the start is moved earlier or the BPM is lowered.
 - MP3 and OGG quality settings are fixed at 256 kbps CBR and Vorbis quality 6 in this release; there is no per-export bitrate selector.
+- Swing is an editing-grid and click feature; recorded loop audio is not time-warped. Swing detection is heuristic and can be ambiguous with heavy sixteenth-note subdivisions. Key detection can report a relative major/minor ambiguity.
 - The source waveform is previewed, but there is no destructive editor, per-loop fade envelope, or markers within a loop.
 - Accessibility is considered in labels, keyboard focus, and transport shortcuts, but a full screen-reader and keyboard-only audit remains future work.
 

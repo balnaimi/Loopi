@@ -98,7 +98,7 @@ function cleanupSelections(): void {
   if (Object.keys(patch).length === 0) return;
   useUiStore.setState(patch);
   if (patch.selectedSourceId && firstSource) {
-    useUiStore.getState().ensureRegion(firstSource);
+    useUiStore.getState().ensureRegion(firstSource, project.timeSignature);
     const region = useUiStore.getState().regions[firstSource.id];
     const transport = useTransportStore.getState();
     if (region && transport.playingMode === 'idle' && !transport.preparingSong) {

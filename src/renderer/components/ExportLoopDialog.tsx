@@ -18,7 +18,7 @@ import {
   clamp,
 } from '@shared/util';
 import { regionBars, regionIsWholeBars } from '@shared/grid';
-import type { Region, Source } from '@shared/types';
+import type { Region, Source, TimeSignature } from '@shared/types';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useProjectStore } from '@/store/projectStore';
 import { useUiStore } from '@/store/uiStore';
@@ -41,10 +41,11 @@ function loopExportFileName(
   effectiveBpm: number,
   repeats: number,
   extension: string,
+  timeSignature: TimeSignature,
 ): string {
   const raw = loopRawDuration(region);
-  const wholeBars = regionIsWholeBars(region, source.bpm);
-  const bars = Math.max(0, Math.round(regionBars(region, source.bpm)));
+  const wholeBars = regionIsWholeBars(region, source.bpm, 0.01, timeSignature);
+  const bars = Math.max(0, Math.round(regionBars(region, source.bpm, timeSignature)));
   const barsPart = wholeBars ? `${bars}bars` : `${formatNumber(region.start, 2)}s-${formatNumber(region.end, 2)}s`;
   const repeatPart = repeats > 1 ? `_x${repeats}` : '';
   const base = `${fileStem(source.name)}_${formatBpm(effectiveBpm)}bpm_${barsPart}_${raw.toFixed(2)}s${repeatPart}_loop`;
@@ -57,6 +58,7 @@ export function ExportLoopDialog({ open, onClose }: ExportLoopDialogProps) {
   const region = useUiStore((state) => (state.selectedSourceId ? state.regions[state.selectedSourceId] : undefined));
   const source = useProjectStore((state) => state.sources.find((item) => item.id === sourceId));
   const projectBpm = useProjectStore((state) => state.bpm);
+  const projectTimeSignature = useProjectStore((state) => state.timeSignature);
   const [sampleRate, setSampleRate] = useState('44100');
   const [bitDepth, setBitDepth] = useState('24');
   const [format, setFormat] = useState<AudioExportFormat>('wav');
@@ -84,7 +86,8 @@ export function ExportLoopDialog({ open, onClose }: ExportLoopDialogProps) {
   const rawDuration = region ? loopRawDuration(region) : 0;
   const stretchRatio = source && effectiveBpm > 0 ? source.bpm / effectiveBpm : 1;
   const outputLength = rawDuration * (tempoMode === 'project' ? stretchRatio : 1) * Math.max(1, repeats);
-  const outputBars = region && source ? regionBars(region, source.bpm) : 0;
+  const outputBars =
+    region && source ? regionBars(region, source.bpm, projectTimeSignature) : 0;
   const canExport = Boolean(source && region && rawDuration >= 0.02) && !exporting;
   const formatLabel = t(EXPORT_FORMAT_LABEL_KEYS[format]);
   const lossyHint =
@@ -134,7 +137,14 @@ export function ExportLoopDialog({ open, onClose }: ExportLoopDialogProps) {
   const handleExport = async () => {
     if (!source || !region || rawDuration < 0.02 || exporting) return;
     const targetBpm = tempoMode === 'project' ? projectBpm : null;
-    const fileName = loopExportFileName(source, region, effectiveBpm, repeats, format);
+    const fileName = loopExportFileName(
+      source,
+      region,
+      effectiveBpm,
+      repeats,
+      format,
+      projectTimeSignature,
+    );
     const path = await chooseAudioDestination(
       fileName,
       'dialog.exportLoop.title',

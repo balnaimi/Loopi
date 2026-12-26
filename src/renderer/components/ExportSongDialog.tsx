@@ -13,6 +13,7 @@ import {
   EXPORT_FORMAT_LABEL_KEYS,
   type AudioExportFormat,
 } from '@shared/export';
+import { quarterBeatsPerBar } from '@shared/meter';
 import {
   formatClock,
   formatNumber,
@@ -574,7 +575,14 @@ export function ExportSongDialog({ open, onClose }: ExportSongDialogProps) {
                 </div>
                 <div>
                   <dt>{t('loop.bars')}</dt>
-                  <dd>{formatNumber((rangeDuration * project.bpm) / 240, 2)}</dd>
+                  <dd>
+                    {formatNumber(
+                      (rangeDuration * project.bpm) /
+                        60 /
+                        quarterBeatsPerBar(project.timeSignature),
+                      2,
+                    )}
+                  </dd>
                 </div>
                 <div>
                   <dt>{t('export.tracksCount')}</dt>

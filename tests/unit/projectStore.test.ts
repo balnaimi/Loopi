@@ -123,6 +123,32 @@ describe('batch clip and marker actions', () => {
     expect(useProjectStore.getState().markers[0]?.name).toBe('Drop');
   });
 
+  it('stores and undoes meter and swing edits', () => {
+    const store = useProjectStore.getState();
+    store.setTimeSignature('3/4');
+    store.setSwing(60);
+    expect(useProjectStore.getState().timeSignature).toBe('3/4');
+    expect(useProjectStore.getState().swing).toBe(60);
+    expect(useProjectStore.getState().dirty).toBe(true);
+    useProjectStore.getState().undo();
+    expect(useProjectStore.getState().swing).toBe(0);
+    useProjectStore.getState().undo();
+    expect(useProjectStore.getState().timeSignature).toBe('4/4');
+  });
+
+  it('stores valid source trims and rejects empty ranges', () => {
+    const store = useProjectStore.getState();
+    store.addSource(sourceFixture({ id: 'source_trim', duration: 10 }));
+    useProjectStore.getState().updateSource('source_trim', { trimStart: 2, trimEnd: 8 });
+    let source = useProjectStore.getState().sources.find((item) => item.id === 'source_trim');
+    expect(source?.trimStart).toBe(2);
+    expect(source?.trimEnd).toBe(8);
+    useProjectStore.getState().updateSource('source_trim', { trimEnd: 1 });
+    source = useProjectStore.getState().sources.find((item) => item.id === 'source_trim');
+    expect(source?.trimStart).toBe(2);
+    expect(source?.trimEnd).toBe(8);
+  });
+
   it('relinks a source path and clears any embedded payload', () => {
     useProjectStore.getState().addSource(
       sourceFixture({

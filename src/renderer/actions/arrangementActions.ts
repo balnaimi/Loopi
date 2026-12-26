@@ -77,7 +77,12 @@ export function addLoopAtPlayhead(loopId: string): Clip | null {
       : project.tracks[0]?.id;
   if (!trackId) return null;
   const playheadBeats = (useTransportStore.getState().songPosition * project.bpm) / 60;
-  const desiredBeat = snapToBeatOrBar(playheadBeats, ui.snap);
+  const desiredBeat = snapToBeatOrBar(
+    playheadBeats,
+    ui.snap,
+    project.timeSignature,
+    project.swing,
+  );
   const durationSeconds = loopProjectDuration(
     parts.loop,
     parts.source,
@@ -303,7 +308,12 @@ export function pasteClipsAtPlayhead(): Clip[] {
   const baseTrackIndex = targetTrackIndex >= 0 ? targetTrackIndex : 0;
   const playheadBeats =
     (useTransportStore.getState().songPosition * project.bpm) / 60;
-  const baseBeat = snapToBeatOrBar(playheadBeats, ui.snap);
+  const baseBeat = snapToBeatOrBar(
+    playheadBeats,
+    ui.snap,
+    project.timeSignature,
+    project.swing,
+  );
   const additions: Clip[] = [];
   for (const item of clipClipboard) {
     if (!loopIds.has(item.loopId)) continue;

@@ -19,8 +19,9 @@ import {
 } from '@audio/bpm';
 import { audioEngine } from '@audio/engine';
 import { MAX_BPM, MIN_BPM, MIN_LOOP_SECONDS } from '@shared/constants';
-import { barDuration } from '@shared/grid';
-import type { BpmSource, Region, Source } from '@shared/types';
+import { barDuration, sourceTrimBounds } from '@shared/grid';
+import { quarterBeatsPerBar } from '@shared/meter';
+import type { BpmSource, Region, Source, TimeSignature } from '@shared/types';
 import { bpmFromFileName, clamp, formatBpm, formatClock } from '@shared/util';
 import { stopPlayback, toggleMetronome } from '@/actions/playback';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -43,6 +44,8 @@ interface LoopStartAssistantDialogProps {
   open: boolean;
   source: Source;
   region: Region;
+  timeSignature: TimeSignature;
+  swing: number;
   onClose: () => void;
 }
 
@@ -50,6 +53,8 @@ export function LoopStartAssistantDialog({
   open,
   source,
   region,
+  timeSignature,
+  swing,
   onClose,
 }: LoopStartAssistantDialogProps) {
   const { t } = useI18n();
@@ -71,9 +76,10 @@ export function LoopStartAssistantDialog({
   const wasOpenRef = useRef(false);
   const detectRunRef = useRef(0);
 
-  const barSeconds = barDuration(Math.max(MIN_BPM, bpm));
-  const availableBars = availableBarsFrom(startTime, bpm, source.duration);
-  const loopEnd = Math.min(source.duration, startTime + bars * barSeconds);
+  const trim = sourceTrimBounds(source);
+  const barSeconds = barDuration(Math.max(MIN_BPM, bpm), timeSignature);
+  const availableBars = availableBarsFrom(startTime, bpm, trim.end, timeSignature);
+  const loopEnd = Math.min(trim.end, startTime + bars * barSeconds);
   const canApply =
     availableBars >= 1 &&
     bars >= 1 &&
@@ -98,17 +104,22 @@ export function LoopStartAssistantDialog({
     if (wasOpenRef.current) return;
     wasOpenRef.current = true;
 
-    const nextStart = clamp(region.start, 0, source.duration);
-    const nextView = initialAssistantView(nextStart, source.duration, source.bpm);
+    const nextStart = clamp(region.start, trim.start, trim.end);
+    const nextView = initialAssistantView(
+      nextStart,
+      source.duration,
+      source.bpm,
+      timeSignature,
+    );
     tapsRef.current = [];
     setStartTime(nextStart);
     setBpm(source.bpm);
     setBpmSource(source.bpmSource);
-    setBars(defaultBars(region, nextStart, source.bpm, source.duration));
+    setBars(defaultBars(region, nextStart, source.bpm, source.duration, timeSignature));
     setViewStart(nextView.start);
     setViewDuration(nextView.duration);
     setDetecting(false);
-  }, [open, region, source]);
+  }, [open, region, source, timeSignature]);
 
   useEffect(() => {
     if (!open) return;
@@ -140,7 +151,14 @@ export function LoopStartAssistantDialog({
     setAnalyzingStarts(true);
     const timer = window.setTimeout(() => {
       try {
-        const suggestions = suggestFirstBeats(buffer, bpm, { limit: 3 });
+        const suggestions = suggestFirstBeats(buffer, bpm, {
+          limit: 3,
+          beatsPerBar: quarterBeatsPerBar(timeSignature),
+        }).filter(
+          (suggestion) =>
+            suggestion.time >= trim.start - 0.01 &&
+            suggestion.time < trim.end - MIN_LOOP_SECONDS,
+        );
         if (cancelled) return;
         setStartSuggestions(suggestions);
       } catch {
@@ -153,7 +171,7 @@ export function LoopStartAssistantDialog({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [bpm, open, source.id]);
+  }, [bpm, open, source.id, timeSignature]);
 
   const applyView = (nextStart: number, nextDuration: number) => {
     const duration = clamp(
@@ -178,7 +196,7 @@ export function LoopStartAssistantDialog({
   };
 
   const applyStartTime = (value: number) => {
-    const nextStart = clamp(value, 0, source.duration);
+    const nextStart = clamp(value, trim.start, trim.end);
     setStartTime(nextStart);
     stopPreviewPlayback();
     if (
@@ -262,6 +280,8 @@ export function LoopStartAssistantDialog({
       fromPosition: startTime,
       loopEnabled: true,
       metronome,
+      timeSignature,
+      swing,
     });
   };
 
@@ -382,6 +402,8 @@ export function LoopStartAssistantDialog({
               loopEnd={loopEnd}
               viewStart={viewStart}
               viewDuration={viewDuration}
+              timeSignature={timeSignature}
+              swing={swing}
               ariaLabel={waveAriaLabel}
               onLoopStartChange={applyStartTime}
               onViewChange={applyView}
@@ -397,8 +419,8 @@ export function LoopStartAssistantDialog({
                 <NumberField
                   id="start-assistant-start"
                   value={startTime}
-                  min={0}
-                  max={source.duration}
+                  min={trim.start}
+                  max={trim.end}
                   step={0.01}
                   format={(value) => value.toFixed(3)}
                   onCommit={applyStartTime}

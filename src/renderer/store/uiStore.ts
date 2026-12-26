@@ -2,13 +2,21 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { clamp } from '@shared/util';
 import { defaultLoopRegion } from '@shared/grid';
+import { DEFAULT_TIME_SIGNATURE } from '@shared/meter';
 import {
   MAX_LOOP_ZOOM,
   MAX_TIMELINE_ZOOM,
   MIN_LOOP_ZOOM,
   MIN_TIMELINE_ZOOM,
 } from '@shared/constants';
-import type { Loop, Region, SnapMode, Source, ViewMode } from '@shared/types';
+import type {
+  Loop,
+  Region,
+  SnapMode,
+  Source,
+  TimeSignature,
+  ViewMode,
+} from '@shared/types';
 
 export type SidebarTab = 'sources' | 'loops';
 
@@ -48,7 +56,7 @@ interface UiState {
   setView: (view: ViewMode) => void;
   setSidebarTab: (tab: SidebarTab) => void;
   setSearch: (search: string) => void;
-  activateSource: (source: Source) => void;
+  activateSource: (source: Source, timeSignature?: TimeSignature) => void;
   activateLoop: (loop: Loop, source: Source) => void;
   setSelectedClip: (
     id: string | null,
@@ -59,7 +67,7 @@ interface UiState {
   setSelectedSourceId: (id: string | null) => void;
   setSelectedLoopId: (id: string | null) => void;
   clearLoopSelection: () => void;
-  ensureRegion: (source: Source) => void;
+  ensureRegion: (source: Source, timeSignature?: TimeSignature) => void;
   setRegion: (sourceId: string, region: Region) => void;
   setSnap: (snap: SnapMode) => void;
   setLoopZoom: (zoom: number) => void;
@@ -73,7 +81,11 @@ interface UiState {
   removeRecentProject: (path: string) => void;
   setImporting: (progress: ImportProgress | null) => void;
   setBusy: (busy: BusyState | null) => void;
-  resetForProject: (firstSource?: Source | null, firstTrackId?: string | null) => void;
+  resetForProject: (
+    firstSource?: Source | null,
+    firstTrackId?: string | null,
+    timeSignature?: TimeSignature,
+  ) => void;
 }
 
 export const useUiStore = create<UiState>()(
@@ -103,12 +115,15 @@ export const useUiStore = create<UiState>()(
       setSidebarTab: (sidebarTab) => set({ sidebarTab }),
       setSearch: (search) => set({ search }),
 
-      activateSource: (source) => {
+      activateSource: (source, timeSignature = DEFAULT_TIME_SIGNATURE) => {
         const current = get();
         const regions =
           current.regions[source.id] !== undefined
             ? current.regions
-            : { ...current.regions, [source.id]: defaultLoopRegion(source) };
+            : {
+                ...current.regions,
+                [source.id]: defaultLoopRegion(source, timeSignature),
+              };
         set({
           view: 'loop',
           selectedSourceId: source.id,
@@ -157,11 +172,16 @@ export const useUiStore = create<UiState>()(
       setSelectedSourceId: (selectedSourceId) => set({ selectedSourceId }),
       setSelectedLoopId: (selectedLoopId) => set({ selectedLoopId }),
       clearLoopSelection: () => set({ selectedLoopId: null }),
-      ensureRegion: (source) =>
+      ensureRegion: (source, timeSignature = DEFAULT_TIME_SIGNATURE) =>
         set((state) =>
           state.regions[source.id] !== undefined
             ? state
-            : { regions: { ...state.regions, [source.id]: defaultLoopRegion(source) } },
+            : {
+                regions: {
+                  ...state.regions,
+                  [source.id]: defaultLoopRegion(source, timeSignature),
+                },
+              },
         ),
       setRegion: (sourceId, region) =>
         set((state) => ({

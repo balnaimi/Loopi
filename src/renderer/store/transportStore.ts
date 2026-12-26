@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { audioEngine } from '@audio/engine';
 import { songEndSeconds } from '@audio/arrangement';
-import type { ProjectData } from '@shared/types';
+import type { ProjectData, TimeSignature } from '@shared/types';
 import { clamp } from '@shared/util';
 import { useToastStore } from './toastStore';
 
@@ -16,6 +16,8 @@ interface PlayLoopPreviewArgs {
   fromPosition: number;
   loopEnabled: boolean;
   metronome: boolean;
+  timeSignature: TimeSignature;
+  swing: number;
 }
 
 interface AuditionArgs {
@@ -26,6 +28,8 @@ interface AuditionArgs {
   start: number;
   end: number;
   metronome: boolean;
+  timeSignature: TimeSignature;
+  swing: number;
 }
 
 interface PlaySongArgs {
@@ -107,6 +111,8 @@ export const useTransportStore = create<TransportState>((set, get) => ({
         startPos,
         loopEnabled: args.loopEnabled,
         metronome: args.metronome,
+        timeSignature: args.timeSignature,
+        swing: args.swing,
       });
       if (token !== requestSeq) {
         return false;
@@ -207,6 +213,8 @@ export const useTransportStore = create<TransportState>((set, get) => ({
         start: args.start,
         end: args.end,
         metronome: args.metronome,
+        timeSignature: args.timeSignature,
+        swing: args.swing,
       });
       if (token !== requestSeq) {
         return;

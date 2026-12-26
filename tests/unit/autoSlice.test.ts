@@ -55,6 +55,27 @@ describe('auto-slice planner', () => {
     expect(short.candidates).toEqual([]);
   });
 
+  it('fits slices inside a trim window and advances bar numbers', () => {
+    const plan = buildAutoSlicePlan(
+      { duration: 10, bpm: 120, gridOffset: 1, trimStart: 3, trimEnd: 9 },
+      1,
+    );
+    expect(plan.fitCount).toBe(3);
+    expect(plan.candidates.map((candidate) => candidate.start)).toEqual([3, 5, 7]);
+    expect(plan.candidates.map((candidate) => candidate.end)).toEqual([5, 7, 9]);
+    expect(plan.candidates.map((candidate) => candidate.barStart)).toEqual([2, 3, 4]);
+    expect(plan.remainderSeconds).toBe(0);
+    const meterPlan = buildAutoSlicePlan(
+      { duration: 9, bpm: 120, gridOffset: 0, trimStart: 0, trimEnd: 9 },
+      1,
+      undefined,
+      '6/8',
+    );
+    expect(meterPlan.fitCount).toBe(6);
+    expect(meterPlan.sliceSeconds).toBeCloseTo(1.5, 10);
+    expect(buildAutoSlicePlan({ duration: 8, bpm: 120, gridOffset: 0, trimStart: 0, trimEnd: 8 }, 1, undefined, '3/4').fitCount).toBe(5);
+  });
+
   it('returns an empty plan for invalid input', () => {
     expect(buildAutoSlicePlan({ duration: 8, bpm: 0, gridOffset: 0 }, 1).candidates).toEqual([]);
     expect(buildAutoSlicePlan({ duration: 0, bpm: 120, gridOffset: 0 }, 1).candidates).toEqual([]);

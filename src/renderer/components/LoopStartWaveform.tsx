@@ -2,8 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { audioEngine } from '@audio/engine';
 import { peakRangeForSamples } from '@audio/peaks';
 import { WHEEL_ZOOM_SENSITIVITY } from '@shared/constants';
-import { barDuration, beatDuration } from '@shared/grid';
-import type { Source } from '@shared/types';
+import { beatDuration } from '@shared/grid';
+import { meterBeatQuarterBeats, meterInfo, swingOffsetQuarterBeats } from '@shared/meter';
+import type { Source, TimeSignature } from '@shared/types';
 import { clamp } from '@shared/util';
 import { MIN_ASSISTANT_VIEW_SECONDS } from '@/utils/startAssistant';
 import { panDistanceFromWheel, shouldPanWithWheel } from '@/utils/wheelZoom';
@@ -29,6 +30,8 @@ const COLORS = {
 interface LoopStartWaveformProps {
   source: Source;
   bpm: number;
+  timeSignature: TimeSignature;
+  swing: number;
   loopStart: number;
   loopEnd: number;
   viewStart: number;
@@ -41,6 +44,8 @@ interface LoopStartWaveformProps {
 export function LoopStartWaveform({
   source,
   bpm,
+  timeSignature,
+  swing,
   loopStart,
   loopEnd,
   viewStart,
@@ -55,6 +60,8 @@ export function LoopStartWaveform({
   const latestRef = useRef({
     source,
     bpm,
+    timeSignature,
+    swing,
     loopStart,
     loopEnd,
     viewStart,
@@ -67,6 +74,8 @@ export function LoopStartWaveform({
   latestRef.current = {
     source,
     bpm,
+    timeSignature,
+    swing,
     loopStart,
     loopEnd,
     viewStart,
@@ -219,8 +228,12 @@ export function LoopStartWaveform({
     context.fillStyle = COLORS.baseLine;
     context.fillRect(0, Math.round(centerY), size.width, 1);
 
-    const beatSeconds = beatDuration(bpm);
-    const barSeconds = barDuration(bpm);
+    const quarterBeatSeconds = beatDuration(bpm);
+    const info = meterInfo(timeSignature);
+    const barQuarterBeats = info.quarterBeatsPerBar;
+    const gridBeatQuarterBeats = meterBeatQuarterBeats(timeSignature);
+    const beatSeconds = quarterBeatSeconds * gridBeatQuarterBeats;
+    const barSeconds = quarterBeatSeconds * barQuarterBeats;
     const beatWidth = beatSeconds * pixelsPerSecond;
     const barWidth = barSeconds * pixelsPerSecond;
     const firstBar = Math.max(0, Math.ceil((viewStart - loopStart) / barSeconds - 1e-9));
@@ -229,19 +242,33 @@ export function LoopStartWaveform({
     while (barWidth * labelStep < 58) {
       labelStep *= 2;
     }
-
-    if (beatWidth >= 6) {
+    const swingShift = swingOffsetQuarterBeats(swing);
+    const shiftedQuarterBeats = (value: number): number => {
+      const fractional = value - Math.floor(value);
+      return Math.abs(fractional - 0.5) < 1e-6 ? value + swingShift : value;
+    };
+    const drawBeatLine = (relativeQuarterBeats: number) => {
+      const time = loopStart + relativeQuarterBeats * quarterBeatSeconds;
+      if (time < viewStart || time > viewEnd || time > totalDuration) return;
+      const x = Math.round((time - viewStart) * pixelsPerSecond);
       context.fillStyle = COLORS.beatLine;
-      const firstBeat = Math.max(
-        0,
-        Math.ceil((viewStart - loopStart) / beatSeconds - 1e-9),
-      );
-      const lastBeat = Math.floor((viewEnd - loopStart) / beatSeconds + 1e-9);
-      for (let beat = firstBeat; beat <= lastBeat; beat += 1) {
-        const time = loopStart + beat * beatSeconds;
-        if (time < viewStart || time > viewEnd || time > totalDuration) continue;
-        const x = Math.round((time - viewStart) * pixelsPerSecond);
-        context.fillRect(x, waveTop, 1, waveHeight);
+      context.fillRect(x, waveTop, 1, waveHeight);
+    };
+    if (beatWidth >= 6) {
+      for (let bar = firstBar; bar <= lastBar; bar += 1) {
+        const barStart = bar * barQuarterBeats;
+        for (let beat = 1; beat < info.numerator; beat += 1) {
+          drawBeatLine(shiftedQuarterBeats(barStart + beat * gridBeatQuarterBeats));
+        }
+        if (swing > 0 && beatWidth / 2 >= 6) {
+          for (let beat = 0; beat < info.numerator; beat += 1) {
+            drawBeatLine(
+              shiftedQuarterBeats(
+                barStart + (beat + 0.5) * gridBeatQuarterBeats,
+              ),
+            );
+          }
+        }
       }
     }
 
@@ -280,7 +307,7 @@ export function LoopStartWaveform({
     context.fillRect(0, RULER_HEIGHT - 1, size.width, 1);
     context.fillStyle = COLORS.border;
     context.fillRect(0, size.height - 1, size.width, 1);
-  }, [bpm, loopEnd, loopStart, size.height, size.width, source, viewDuration, viewStart]);
+  }, [bpm, loopEnd, loopStart, size.height, size.width, source, swing, timeSignature, viewDuration, viewStart]);
 
   useEffect(() => {
     draw();

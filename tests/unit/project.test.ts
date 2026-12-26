@@ -27,11 +27,50 @@ describe('project file', () => {
     const parsed = parseProjectFile(JSON.stringify(file));
     expect(parsed.name).toBe('Test Song');
     expect(parsed.bpm).toBe(128);
+    expect(parsed.timeSignature).toBe('4/4');
+    expect(parsed.swing).toBe(0);
     expect(parsed.sources).toEqual(project.sources);
     expect(parsed.loops).toEqual(project.loops);
     expect(parsed.clips).toEqual(project.clips);
     expect(parsed.tracks).toEqual(project.tracks);
     expect(parsed.markers).toEqual(project.markers);
+  });
+
+  it('round trips meter, swing, and a source trim window', () => {
+    const project = createDefaultProject();
+    project.timeSignature = '6/8';
+    project.swing = 62;
+    project.sources = [sourceFixture({ trimStart: 1.5, trimEnd: 8 })];
+    const parsed = parseProjectFile(JSON.stringify(buildProjectFile(project)));
+    expect(parsed.timeSignature).toBe('6/8');
+    expect(parsed.swing).toBe(62);
+    expect(parsed.sources[0]?.trimStart).toBe(1.5);
+    expect(parsed.sources[0]?.trimEnd).toBe(8);
+  });
+
+  it('defaults missing meter, swing, and trim fields for legacy files', () => {
+    const project = createDefaultProject();
+    project.sources = [sourceFixture()];
+    const raw = buildProjectFile(project) as unknown as Record<string, unknown>;
+    delete raw.timeSignature;
+    delete raw.swing;
+    const parsed = parseProjectFile(JSON.stringify(raw));
+    expect(parsed.timeSignature).toBe('4/4');
+    expect(parsed.swing).toBe(0);
+    expect(parsed.sources[0]?.trimStart).toBeUndefined();
+    expect(parsed.sources[0]?.trimEnd).toBeUndefined();
+  });
+
+  it('opens version 2 project files with new defaults', () => {
+    const project = createDefaultProject();
+    project.sources = [sourceFixture()];
+    const raw = buildProjectFile(project) as unknown as Record<string, unknown>;
+    raw.version = 2;
+    delete raw.timeSignature;
+    delete raw.swing;
+    const parsed = parseProjectFile(JSON.stringify(raw));
+    expect(parsed.timeSignature).toBe('4/4');
+    expect(parsed.swing).toBe(0);
   });
 
   it('drops references to missing sources, loops, and tracks', () => {

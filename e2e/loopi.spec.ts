@@ -809,6 +809,53 @@ test.describe('Loopi desktop workflows', () => {
     await discardClick;
   });
 
+  test('detects key and swing, and switches project meter', async ({ desktop }) => {
+    const { page } = desktop;
+    await importFixtures(
+      desktop,
+      ['melody_120bpm_2bars.wav', 'swing_120bpm_2bars.wav'],
+      2,
+    );
+    await expect(page.locator('.chip-key-value')).toHaveText(/major|minor/);
+    await selectSource(page, 'swing_120bpm_2bars.wav');
+    await page.getByRole('button', { name: /^Groove:/ }).click();
+    const groove = page.locator('.groove-settings-popover');
+    await expect(groove).toBeVisible();
+    await groove
+      .getByRole('button', { name: 'Detect from selected source', exact: true })
+      .click();
+    await expect(page.locator('.toast-message').filter({ hasText: 'swing with' })).toBeVisible();
+    await expect(groove.locator('.groove-swing-value')).toHaveText('50%');
+    await groove.getByRole('button', { name: '3/4', exact: true }).click();
+    await expect(page.locator('.groove-chip')).toContainText('3/4');
+    const barsStat = page
+      .locator('.loop-controls .stat')
+      .filter({ has: page.locator('.stat-label', { hasText: /^Bars$/ }) });
+    await expect(barsStat.locator('.stat-value')).toHaveText('2.67');
+    await groove.getByRole('button', { name: '6/8', exact: true }).click();
+    await expect(page.locator('.groove-chip')).toContainText('6/8');
+  });
+
+  test('trims the source work range to the selected loop', async ({ desktop }) => {
+    const { page } = desktop;
+    await importFixtures(desktop, ['melody_120bpm_2bars.wav'], 1);
+    await setNumberField(page, 'Loop start (s)', '0.5');
+    await setNumberField(page, 'Loop end (s)', '2.5');
+    await page
+      .getByRole('button', { name: /^Edit tempo and grid/ })
+      .click();
+    const popover = page.locator('.source-settings-popover');
+    await popover.getByRole('button', { name: 'Trim to loop', exact: true }).click();
+    await expect(popover.getByLabel('Trim start', { exact: true })).toHaveValue('0.500');
+    await expect(popover.getByLabel('Trim end', { exact: true })).toHaveValue('2.500');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Full trim', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: /^Edit tempo and grid/ }).click();
+    await popover.getByRole('button', { name: 'Clear trim', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Full file', exact: true })).toBeVisible();
+  });
+
   test('saves a portable copy and reopens it from recent projects', async ({ desktop }) => {
     const { page, app, baseDir } = desktop;
     const tempSource = path.join(baseDir, 'portable-source.wav');

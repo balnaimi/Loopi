@@ -1,8 +1,8 @@
 import {
   AUDIO_SAMPLE_RATE,
-  BEATS_PER_BAR,
 } from '@shared/constants';
-import type { ProjectData } from '@shared/types';
+import { meterInfo, swingOffsetQuarterBeats } from '@shared/meter';
+import type { ProjectData, TimeSignature } from '@shared/types';
 import { clamp } from '@shared/util';
 import {
   buildArrangementIndex,
@@ -34,6 +34,8 @@ export interface LoopPreviewOptions {
   startPos: number;
   loopEnabled: boolean;
   metronome: boolean;
+  timeSignature: TimeSignature;
+  swing: number;
 }
 
 export interface AuditionOptions {
@@ -44,6 +46,8 @@ export interface AuditionOptions {
   start: number;
   end: number;
   metronome: boolean;
+  timeSignature: TimeSignature;
+  swing: number;
 }
 
 export interface SongPlaybackOptions {
@@ -105,6 +109,21 @@ interface ActivePlayback {
   clickGain: GainNode | null;
   beatBpm: number;
   gridOffset: number;
+  clickTimeSignature: TimeSignature;
+  clickSwing: number;
+}
+
+interface ClickEvent {
+  offsetSeconds: number;
+  amplitude: number;
+  frequency: number;
+  decay: number;
+}
+
+interface ClickPattern {
+  buffer: AudioBuffer;
+  barDuration: number;
+  events: ClickEvent[];
 }
 
 function mod(value: number, modulus: number): number {
@@ -128,7 +147,7 @@ export class AudioEngine {
   private sourceBuffers = new Map<string, AudioBuffer>();
   private peaks = new Map<string, PeakData>();
   private prepared = new Map<string, Promise<AudioBuffer>>();
-  private clickBuffers = new Map<string, AudioBuffer>();
+  private clickBuffers = new Map<string, ClickPattern>();
   private active: ActivePlayback | null = null;
   private generation = 0;
   private preparingSong = false;
@@ -333,38 +352,79 @@ export class AudioEngine {
     return master;
   }
 
-  private clickBufferFor(bpm: number): AudioBuffer {
+  private clickPatternFor(
+    bpm: number,
+    timeSignature: TimeSignature,
+    swing: number,
+  ): ClickPattern {
     const context = this.ensureContext();
-    const key = bpm.toFixed(4);
+    const key = `${bpm.toFixed(4)}|${timeSignature}|${Math.round(swing)}`;
     const cached = this.clickBuffers.get(key);
     if (cached) {
       return cached;
     }
-    const beatDuration = 60 / bpm;
-    const duration = beatDuration * BEATS_PER_BAR;
-    const length = Math.max(1, Math.round(duration * context.sampleRate));
+    const quarterBeat = 60 / bpm;
+    const info = meterInfo(timeSignature);
+    const barDuration = quarterBeat * info.quarterBeatsPerBar;
+    const length = Math.max(1, Math.round(barDuration * context.sampleRate));
     const buffer = context.createBuffer(1, length, context.sampleRate);
     const data = buffer.getChannelData(0);
     const clickLength = Math.max(1, Math.min(Math.round(0.024 * context.sampleRate), length));
-    for (let beat = 0; beat < BEATS_PER_BAR; beat += 1) {
-      const start = Math.round(beat * beatDuration * context.sampleRate);
-      const accent = beat === 0;
-      const frequency = accent ? 1850 : 1250;
-      const amplitude = accent ? 0.95 : 0.6;
-      const decay = accent ? 120 : 150;
-      for (let i = 0; i < clickLength && start + i < length; i += 1) {
-        const t = i / context.sampleRate;
-        const envelope = Math.exp(-t * decay) * Math.min(1, t / 0.0008);
-        data[start + i] += Math.sin(2 * Math.PI * frequency * t) * envelope * amplitude;
+    const events: ClickEvent[] = [];
+    const addEvent = (quarterOffset: number, accent: 'strong' | 'secondary' | 'normal' | 'soft') => {
+      const offsetSeconds = quarterOffset * quarterBeat;
+      if (offsetSeconds < 0 || offsetSeconds >= barDuration - 1e-6) return;
+      const frequency =
+        accent === 'strong' ? 1850 : accent === 'secondary' ? 1500 : 1250;
+      const amplitude =
+        accent === 'strong' ? 0.95 : accent === 'secondary' ? 0.76 : accent === 'soft' ? 0.36 : 0.6;
+      const decay = accent === 'strong' ? 120 : 150;
+      events.push({ offsetSeconds, amplitude, frequency, decay });
+    };
+    const swingShift = swingOffsetQuarterBeats(swing);
+    if (info.denominator === 4) {
+      for (let beat = 0; beat < info.numerator; beat += 1) {
+        addEvent(beat, beat === 0 ? 'strong' : 'normal');
+      }
+      if (swing > 0) {
+        for (let beat = 0; beat < info.numerator; beat += 1) {
+          addEvent(beat + 0.5 + swingShift, 'soft');
+        }
+      }
+    } else {
+      for (let beat = 0; beat < info.numerator; beat += 1) {
+        let position = beat * info.quarterBeatsPerGridBeat;
+        const fractional = position - Math.floor(position);
+        if (Math.abs(fractional - 0.5) < 1e-6) {
+          position += swingShift;
+        }
+        addEvent(
+          position,
+          beat === 0 ? 'strong' : beat === 3 ? 'secondary' : 'normal',
+        );
       }
     }
-    this.clickBuffers.set(key, buffer);
+    events.sort((left, right) => left.offsetSeconds - right.offsetSeconds);
+    for (const event of events) {
+      const start = Math.round(event.offsetSeconds * context.sampleRate);
+      for (let index = 0; index < clickLength && start + index < length; index += 1) {
+        const local = index / context.sampleRate;
+        const envelope =
+          Math.exp(-local * event.decay) * Math.min(1, local / 0.0008);
+        data[start + index] +=
+          Math.sin(2 * Math.PI * event.frequency * local) *
+          envelope *
+          event.amplitude;
+      }
+    }
+    const pattern: ClickPattern = { buffer, barDuration, events };
+    this.clickBuffers.set(key, pattern);
     while (this.clickBuffers.size > MAX_CLICK_CACHE) {
       const oldest = this.clickBuffers.keys().next().value as string | undefined;
       if (!oldest) break;
       this.clickBuffers.delete(oldest);
     }
-    return buffer;
+    return pattern;
   }
 
   private stopClick(active: ActivePlayback, when: number): void {
@@ -396,27 +456,47 @@ export class AudioEngine {
     }
     const context = this.ensureContext();
     this.stopClick(active, context.currentTime);
-    const beatDuration = 60 / active.beatBpm;
-    const origin = active.gridOffset;
-    let firstIndex = 0;
-    let firstBeatPosition = origin;
-    if (position > origin + 1e-9) {
-      firstIndex = Math.max(0, Math.ceil((position - origin) / beatDuration - 1e-6));
-      firstBeatPosition = origin + firstIndex * beatDuration;
+    const pattern = this.clickPatternFor(
+      active.beatBpm,
+      active.clickTimeSignature,
+      active.clickSwing,
+    );
+    if (pattern.events.length === 0) {
+      return;
     }
-    const delay = Math.max(0, firstBeatPosition - position);
-    const buffer = this.clickBufferFor(active.beatBpm);
+    const origin = active.gridOffset;
+    let delay = 0;
+    let event = pattern.events[0]!;
+    if (position <= origin + 1e-9) {
+      delay = Math.max(0, origin - position);
+    } else {
+      const relative = position - origin;
+      const barIndex = Math.floor(relative / pattern.barDuration);
+      const phase = relative - barIndex * pattern.barDuration;
+      let next = pattern.events.find((item) => item.offsetSeconds >= phase - 1e-6);
+      let eventBar = barIndex;
+      if (!next) {
+        next = pattern.events[0]!;
+        eventBar += 1;
+      }
+      const target = origin + eventBar * pattern.barDuration + next.offsetSeconds;
+      delay = Math.max(0, target - position);
+      event = next;
+    }
     const source = context.createBufferSource();
-    source.buffer = buffer;
+    source.buffer = pattern.buffer;
     source.loop = true;
     source.loopStart = 0;
-    source.loopEnd = buffer.duration;
+    source.loopEnd = pattern.buffer.duration;
     const gain = context.createGain();
     gain.gain.value = CLICK_GAIN;
     source.connect(gain);
     gain.connect(active.masterGain);
-    const beatInBar = mod(firstIndex, BEATS_PER_BAR);
-    const offset = clamp(beatInBar * beatDuration, 0, Math.max(0, buffer.duration - 1e-4));
+    const offset = clamp(
+      event.offsetSeconds,
+      0,
+      Math.max(0, pattern.buffer.duration - 1e-4),
+    );
     try {
       source.start(atContextTime + delay, offset);
     } catch {
@@ -438,6 +518,8 @@ export class AudioEngine {
       clickGain: null,
       beatBpm: project.bpm,
       gridOffset: 0,
+      clickTimeSignature: project.timeSignature,
+      clickSwing: project.swing,
     };
   }
 
@@ -502,6 +584,8 @@ export class AudioEngine {
       clickGain: null,
       beatBpm: options.sourceBpm,
       gridOffset: options.gridOffset,
+      clickTimeSignature: options.timeSignature,
+      clickSwing: options.swing,
     };
     this.active = active;
     if (options.metronome) {
@@ -551,6 +635,8 @@ export class AudioEngine {
       clickGain: null,
       beatBpm: options.sourceBpm,
       gridOffset: options.gridOffset,
+      clickTimeSignature: options.timeSignature,
+      clickSwing: options.swing,
     };
     this.active = active;
     if (options.metronome) {

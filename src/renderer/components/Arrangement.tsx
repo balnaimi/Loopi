@@ -47,7 +47,19 @@ import {
   MIN_TIMELINE_ZOOM,
 } from '@shared/constants';
 import { snapToBeatOrBar } from '@shared/grid';
-import type { Clip, Marker, ProjectData, SnapMode, Track } from '@shared/types';
+import {
+  meterInfo,
+  quarterBeatsPerBar,
+  swingOffsetQuarterBeats,
+} from '@shared/meter';
+import type {
+  Clip,
+  Marker,
+  ProjectData,
+  SnapMode,
+  TimeSignature,
+  Track,
+} from '@shared/types';
 import { clamp, formatClock, formatNumber } from '@shared/util';
 import { dropLoopAt, duplicateClipsInPlace } from '@/actions/arrangementActions';
 import { stopPlayback, toggleMetronome, toggleSongPlayback } from '@/actions/playback';
@@ -68,13 +80,22 @@ const RULER_HEIGHT = 28;
 const CLIP_HEIGHT = 36;
 const CLIP_TOP = (LANE_HEIGHT - CLIP_HEIGHT) / 2;
 
-function laneGridStyle(barWidth: number, beatWidth: number): CSSProperties {
-  return {
-    backgroundImage: [
-      `repeating-linear-gradient(to right, rgba(255,255,255,0.07) 0, rgba(255,255,255,0.07) 1px, transparent 1px, transparent ${barWidth}px)`,
-      `repeating-linear-gradient(to right, rgba(255,255,255,0.035) 0, rgba(255,255,255,0.035) 1px, transparent 1px, transparent ${beatWidth}px)`,
-    ].join(', '),
-  };
+function laneGridStyle(
+  barWidth: number,
+  quarterWidth: number,
+  offbeatOffsetPx: number,
+  showOffbeat: boolean,
+): CSSProperties {
+  const layers = [
+    `repeating-linear-gradient(to right, rgba(255,255,255,0.07) 0, rgba(255,255,255,0.07) 1px, transparent 1px, transparent ${barWidth}px)`,
+    `repeating-linear-gradient(to right, rgba(255,255,255,0.035) 0, rgba(255,255,255,0.035) 1px, transparent 1px, transparent ${quarterWidth}px)`,
+  ];
+  if (showOffbeat) {
+    layers.push(
+      `repeating-linear-gradient(to right, transparent 0, transparent ${offbeatOffsetPx}px, rgba(255,255,255,0.026) ${offbeatOffsetPx}px, rgba(255,255,255,0.026) ${offbeatOffsetPx + 1}px, transparent ${offbeatOffsetPx + 1}px, transparent ${quarterWidth}px)`,
+    );
+  }
+  return { backgroundImage: layers.join(', ') };
 }
 
 function rulerGridStyle(barWidth: number): CSSProperties {
@@ -84,10 +105,10 @@ function rulerGridStyle(barWidth: number): CSSProperties {
   };
 }
 
-function SongClock({ bpm }: { bpm: number }) {
+function SongClock({ bpm, timeSignature }: { bpm: number; timeSignature: TimeSignature }) {
   const { t } = useI18n();
   const position = useTransportStore((state) => state.songPosition);
-  const bar = Math.floor((position * bpm) / 60 / 4) + 1;
+  const bar = Math.floor((position * bpm) / 60 / quarterBeatsPerBar(timeSignature)) + 1;
   return (
     <div className="song-clock">
       <span className="song-clock-time" dir="ltr">
@@ -363,6 +384,8 @@ export function Arrangement() {
   const sources = useProjectStore((state) => state.sources);
   const clips = useProjectStore((state) => state.clips);
   const bpm = useProjectStore((state) => state.bpm);
+  const timeSignature = useProjectStore((state) => state.timeSignature);
+  const swing = useProjectStore((state) => state.swing);
   const syncToTempo = useProjectStore((state) => state.syncToTempo);
   const setSyncToTempo = useProjectStore((state) => state.setSyncToTempo);
   const addTrack = useProjectStore((state) => state.addTrack);
@@ -402,6 +425,8 @@ export function Arrangement() {
     () => ({
       name: '',
       bpm,
+      timeSignature,
+      swing,
       syncToTempo,
       sources,
       loops,
@@ -409,25 +434,36 @@ export function Arrangement() {
       clips,
       markers,
     }),
-    [bpm, syncToTempo, sources, loops, tracks, clips, markers],
+    [bpm, timeSignature, swing, syncToTempo, sources, loops, tracks, clips, markers],
   );
   const index = useMemo(() => buildArrangementIndex(projectData), [projectData]);
   const songEnd = useMemo(() => songEndBeats(projectData), [projectData]);
-  const songEndBars = Math.ceil(songEnd / 4);
+  const barQuarterBeats = quarterBeatsPerBar(timeSignature);
+  const songEndBars = Math.ceil(songEnd / barQuarterBeats);
   const sortedMarkers = useMemo(
     () => [...markers].sort((a, b) => a.beat - b.beat),
     [markers],
   );
-  const barWidth = timelineZoom * 4;
-  const beatWidth = timelineZoom;
-  const barGrid = laneGridStyle(barWidth, beatWidth);
+  const barWidth = timelineZoom * barQuarterBeats;
+  const meter = meterInfo(timeSignature);
+  const quarterWidth = timelineZoom;
+  const showOffbeat =
+    meter.denominator === 8 || snap === 'half' || swing > 0;
+  const offbeatOffsetPx =
+    (0.5 + swingOffsetQuarterBeats(swing)) * quarterWidth;
+  const barGrid = laneGridStyle(
+    barWidth,
+    quarterWidth,
+    offbeatOffsetPx,
+    showOffbeat,
+  );
   const rulerGrid = rulerGridStyle(barWidth);
   const pxPerSec = (timelineZoom * bpm) / 60;
   const contentWidth = useMemo(() => {
     if (viewWidth <= 0) return 0;
     if (clips.length === 0 && markers.length === 0) return viewWidth;
     const markerBars = sortedMarkers.length
-      ? Math.ceil((sortedMarkers[sortedMarkers.length - 1]?.beat ?? 0) / 4)
+      ? Math.ceil((sortedMarkers[sortedMarkers.length - 1]?.beat ?? 0) / barQuarterBeats)
       : 0;
     return Math.max(
       viewWidth,
@@ -437,6 +473,7 @@ export function Arrangement() {
     barWidth,
     clips.length,
     markers.length,
+    barQuarterBeats,
     sortedMarkers,
     songEndBars,
     viewWidth,
@@ -467,6 +504,8 @@ export function Arrangement() {
     const beat = snapToBeatOrBar(
       (transport.songPosition * project.bpm) / 60,
       useUiStore.getState().snap,
+      project.timeSignature,
+      project.swing,
     );
     const id = useProjectStore.getState().addMarker(name, beat);
     if (!id) {
@@ -594,11 +633,11 @@ export function Arrangement() {
       const rect = element.getBoundingClientRect();
       return Math.max(0, (clientX - rect.left + element.scrollLeft) / timelineZoom);
     },
-    [timelineZoom],
+    [timelineZoom, timeSignature, swing],
   );
 
   const seekFromClientX = (clientX: number) => {
-    const beat = snapToBeatOrBar(beatFromClientX(clientX), snap);
+    const beat = snapToBeatOrBar(beatFromClientX(clientX), snap, timeSignature, swing);
     useTransportStore.getState().seekSong((beat * 60) / bpm);
   };
 
@@ -855,7 +894,7 @@ export function Arrangement() {
       const rawStart =
         drag.primaryStartBeat +
         (event.clientX - drag.startClientX) / timelineZoom;
-      const snappedStart = Math.max(0, snapToBeatOrBar(rawStart, snap));
+      const snappedStart = Math.max(0, snapToBeatOrBar(rawStart, snap, timeSignature, swing));
       let beatDelta = snappedStart - drag.primaryStartBeat;
       const minimumStart = Math.min(...drag.items.map((item) => item.startBeats));
       if (beatDelta < -minimumStart) beatDelta = -minimumStart;
@@ -884,7 +923,7 @@ export function Arrangement() {
       }
     } else {
       const rawEnd = beatFromClientX(event.clientX);
-      const endBeat = snapToBeatOrBar(rawEnd, snap);
+      const endBeat = snapToBeatOrBar(rawEnd, snap, timeSignature, swing);
       const repeats = clamp(
         Math.round((endBeat - drag.primaryStartBeat) / drag.loopBeatLength),
         1,
@@ -924,7 +963,7 @@ export function Arrangement() {
       0,
       tracks.length - 1,
     );
-    const startBeat = snapToBeatOrBar(beatFromClientX(event.clientX), snap);
+    const startBeat = snapToBeatOrBar(beatFromClientX(event.clientX), snap, timeSignature, swing);
     setDropPreview((previous) =>
       previous && previous.trackIndex === trackIndex && previous.startBeat === startBeat
         ? previous
@@ -952,7 +991,7 @@ export function Arrangement() {
         tracks.length - 1,
       );
       const track = tracks[trackIndex];
-      const startBeat = snapToBeatOrBar(beatFromClientX(event.clientX), snap);
+      const startBeat = snapToBeatOrBar(beatFromClientX(event.clientX), snap, timeSignature, swing);
       if (loopId && track) {
         dropLoopAt(loopId, track.id, startBeat);
       }
@@ -1033,7 +1072,7 @@ export function Arrangement() {
                 ? t('transport.pause')
                 : t('transport.play')}
           </button>
-          <SongClock bpm={bpm} />
+          <SongClock bpm={bpm} timeSignature={timeSignature} />
         </div>
 
         <div className="arrangement-header-actions">
@@ -1069,6 +1108,7 @@ export function Arrangement() {
           <SegmentedControl<SnapMode>
             options={[
               { value: 'off', label: t('loop.snapOff') },
+              { value: 'half', label: t('loop.snapHalf') },
               { value: 'beat', label: t('loop.snapBeat') },
               { value: 'bar', label: t('loop.snapBar') },
             ]}

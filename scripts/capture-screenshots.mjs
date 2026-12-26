@@ -90,6 +90,55 @@ try {
   await blur();
   await page.screenshot({ path: path.join(output, 'loop-lab.png') });
 
+  // Show the Groove popover and key metadata.
+  await page
+    .locator('.loop-card')
+    .filter({ hasText: 'melody_120bpm_2bars' })
+    .locator('.library-card-main')
+    .click();
+  await page.waitForTimeout(250);
+  await page.getByRole('button', { name: /^Groove:/ }).click();
+  await page.locator('.groove-settings-popover').waitFor();
+  await page.locator('.groove-settings-popover').getByRole('button', { name: '3/4', exact: true }).click();
+  await page.locator('#project-swing').evaluate((input) => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    setter?.call(input, '50');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(output, 'groove.png') });
+  await page.locator('.groove-settings-popover').getByRole('button', { name: 'Straighten', exact: true }).click();
+  await page.locator('.groove-settings-popover').getByRole('button', { name: '4/4', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  await closeToasts();
+
+  // Show the source trim window and key detection controls.
+  await page.getByLabel('Loop start (s)', { exact: true }).fill('0.5');
+  await page.getByLabel('Loop start (s)', { exact: true }).press('Enter');
+  await page.getByLabel('Loop end (s)', { exact: true }).fill('2.5');
+  await page.getByLabel('Loop end (s)', { exact: true }).press('Enter');
+  await page.getByRole('button', { name: /^Edit tempo and grid/ }).click();
+  await page.locator('.source-settings-popover').waitFor();
+  await page
+    .locator('.source-settings-popover')
+    .getByRole('button', { name: 'Trim to loop', exact: true })
+    .click();
+  await page.locator('.source-settings-popover').evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(output, 'source-trim.png') });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  await page
+    .locator('.loop-card')
+    .filter({ hasText: 'drums_120bpm_4bars' })
+    .locator('.library-card-main')
+    .click();
+  await page.waitForTimeout(250);
+
   await page.getByRole('button', { name: 'Find loop start', exact: true }).click();
   await page.locator('.start-assistant').waitFor();
   await page.waitForTimeout(800);

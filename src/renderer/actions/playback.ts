@@ -1,5 +1,6 @@
 import { audioEngine } from '@audio/engine';
 import { defaultLoopRegion } from '@shared/grid';
+import type { TimeSignature } from '@shared/types';
 import { useProjectStore } from '@/store/projectStore';
 import { useToastStore } from '@/store/toastStore';
 import { useTransportStore } from '@/store/transportStore';
@@ -11,13 +12,16 @@ function currentSourceRegion(): {
   gridOffset: number;
   regionStart: number;
   regionEnd: number;
+  timeSignature: TimeSignature;
+  swing: number;
 } | null {
   const ui = useUiStore.getState();
   const project = useProjectStore.getState();
   if (!ui.selectedSourceId) return null;
   const source = project.sources.find((item) => item.id === ui.selectedSourceId);
   if (!source) return null;
-  const region = ui.regions[source.id] ?? defaultLoopRegion(source);
+  const region =
+    ui.regions[source.id] ?? defaultLoopRegion(source, project.timeSignature);
   if (region.end - region.start <= 0.001) return null;
   return {
     sourceId: source.id,
@@ -25,6 +29,8 @@ function currentSourceRegion(): {
     gridOffset: source.gridOffset,
     regionStart: region.start,
     regionEnd: region.end,
+    timeSignature: project.timeSignature,
+    swing: project.swing,
   };
 }
 
@@ -41,7 +47,11 @@ export async function toggleLoopPlayback(): Promise<boolean> {
   const ui = useUiStore.getState();
   if (!ui.selectedSourceId) return false;
   if (!ui.regions[ui.selectedSourceId]) {
-    ui.ensureRegion(useProjectStore.getState().sources.find((source) => source.id === ui.selectedSourceId)!);
+    const project = useProjectStore.getState();
+    ui.ensureRegion(
+      project.sources.find((source) => source.id === ui.selectedSourceId)!,
+      project.timeSignature,
+    );
   }
   return transport.playLoopPreview({
     ...region,

@@ -282,7 +282,7 @@ async function applyLoadedProject(
     store.markDirty();
   }
   const ui = useUiStore.getState();
-  ui.resetForProject(firstSource, firstTrack?.id ?? null);
+  ui.resetForProject(firstSource, firstTrack?.id ?? null, data.timeSignature);
   if (missing.length > 0) {
     ui.setMissingSourceIds(missing.map((source) => source.id));
     ui.setRelinkDialogOpen(true);
@@ -420,6 +420,8 @@ export function newProject(): void {
   useProjectStore.getState().newProject();
   const project = useProjectStore.getState();
   const firstTrack = project.tracks[0] ?? null;
-  useUiStore.getState().resetForProject(project.sources[0] ?? null, firstTrack?.id ?? null);
+  useUiStore
+    .getState()
+    .resetForProject(project.sources[0] ?? null, firstTrack?.id ?? null, project.timeSignature);
   useTransportStore.setState({ loopPosition: 0, songPosition: 0 });
 }

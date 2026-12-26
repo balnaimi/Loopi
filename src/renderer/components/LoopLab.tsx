@@ -45,6 +45,7 @@ import {
   regionBars,
   regionBeats,
   regionIsWholeBars,
+  sourceTrimBounds,
 } from '@shared/grid';
 import { MAX_LOOP_ZOOM, MIN_LOOP_SECONDS, MIN_LOOP_ZOOM } from '@shared/constants';
 import type { Region, SnapMode } from '@shared/types';
@@ -88,6 +89,8 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
   const importing = useUiStore((state) => state.importing);
   const sources = useProjectStore((state) => state.sources);
   const loops = useProjectStore((state) => state.loops);
+  const timeSignature = useProjectStore((state) => state.timeSignature);
+  const swing = useProjectStore((state) => state.swing);
   const playingMode = useTransportStore((state) => state.playingMode);
   const [exportOpen, setExportOpen] = useState(false);
   const [autoSliceOpen, setAutoSliceOpen] = useState(false);
@@ -100,8 +103,8 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
   );
   const region = useMemo<Region | null>(() => {
     if (!selectedSource) return null;
-    return regions[selectedSource.id] ?? defaultLoopRegion(selectedSource);
-  }, [regions, selectedSource]);
+    return regions[selectedSource.id] ?? defaultLoopRegion(selectedSource, timeSignature);
+  }, [regions, selectedSource, timeSignature]);
   const selectedLoop = useMemo(
     () => loops.find((loop) => loop.id === selectedLoopId) ?? null,
     [loops, selectedLoopId],
@@ -203,21 +206,24 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
     );
   }
 
+  const trim = sourceTrimBounds(selectedSource);
+  const isTrimmed = trim.start > 1e-4 || trim.end < selectedSource.duration - 1e-4;
   const length = region.end - region.start;
   const beats = regionBeats(region, selectedSource.bpm);
-  const bars = regionBars(region, selectedSource.bpm);
-  const wholeBars = regionIsWholeBars(region, selectedSource.bpm);
+  const bars = regionBars(region, selectedSource.bpm, timeSignature);
+  const wholeBars = regionIsWholeBars(region, selectedSource.bpm, 0.01, timeSignature);
   const isPlayingLoop = playingMode === 'loop';
   const barValues = [1, 2, 4, 8] as const;
   const snapOptions: { value: SnapMode; label: string }[] = [
     { value: 'off', label: t('loop.snapOff') },
+    { value: 'half', label: t('loop.snapHalf') },
     { value: 'beat', label: t('loop.snapBeat') },
     { value: 'bar', label: t('loop.snapBar') },
   ];
 
   const commitRegion = (next: Region, onlyIfChanged = true) => {
-    const start = clamp(next.start, 0, selectedSource.duration);
-    const end = clamp(next.end, 0, selectedSource.duration);
+    const start = clamp(next.start, trim.start, trim.end);
+    const end = clamp(next.end, trim.start, trim.end);
     if (end - start < MIN_LOOP_SECONDS) return;
     if (
       onlyIfChanged &&
@@ -244,8 +250,8 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
   };
 
   const setBarLength = (count: number) => {
-    const end = selectedSource.duration;
-    const nextEnd = Math.min(end, region.start + count * barDuration(selectedSource.bpm));
+    const end = trim.end;
+    const nextEnd = Math.min(end, region.start + count * barDuration(selectedSource.bpm, timeSignature));
     commitRegion({ start: region.start, end: nextEnd });
   };
 
@@ -369,6 +375,8 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
           region={region}
           snap={snap}
           zoom={loopZoom}
+          timeSignature={timeSignature}
+          swing={swing}
           onZoom={(zoom) => useUiStore.getState().setLoopZoom(zoom)}
         />
         <div className="waveform-footer">
@@ -429,12 +437,16 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
             <NumberField
               id="loop-start"
               value={region.start}
-              min={0}
-              max={Math.max(0, region.end - MIN_LOOP_SECONDS)}
+              min={trim.start}
+              max={Math.max(trim.start, region.end - MIN_LOOP_SECONDS)}
               step={0.05}
               format={(value) => value.toFixed(3)}
               onCommit={(value) => {
-                const nextStart = clamp(value, 0, Math.max(0, region.end - MIN_LOOP_SECONDS));
+                const nextStart = clamp(
+                  value,
+                  trim.start,
+                  Math.max(trim.start, region.end - MIN_LOOP_SECONDS),
+                );
                 commitRegion({ start: nextStart, end: region.end });
               }}
               ariaLabel={t('loop.start')}
@@ -450,15 +462,15 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
             <NumberField
               id="loop-end"
               value={region.end}
-              min={Math.min(selectedSource.duration, region.start + MIN_LOOP_SECONDS)}
-              max={selectedSource.duration}
+              min={Math.min(trim.end, region.start + MIN_LOOP_SECONDS)}
+              max={trim.end}
               step={0.05}
               format={(value) => value.toFixed(3)}
               onCommit={(value) => {
                 const nextEnd = clamp(
                   value,
-                  Math.min(selectedSource.duration, region.start + MIN_LOOP_SECONDS),
-                  selectedSource.duration,
+                  Math.min(trim.end, region.start + MIN_LOOP_SECONDS),
+                  trim.end,
                 );
                 commitRegion({ start: region.start, end: nextEnd });
               }}
@@ -486,7 +498,10 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
             </span>
             <div className="bar-presets">
               {barValues.map((count) => {
-                const fits = region.start + count * barDuration(selectedSource.bpm) <= selectedSource.duration + 1e-6;
+                const fits =
+                  region.start +
+                    count * barDuration(selectedSource.bpm, timeSignature) <=
+                  trim.end + 1e-6;
                 return (
                   <button
                     key={count}
@@ -503,10 +518,16 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
               <button
                 type="button"
                 className="bar-preset bar-preset-full"
-                title={t('loop.fullFileTitle')}
-                onClick={() => commitRegion({ start: 0, end: selectedSource.duration })}
+                title={
+                  isTrimmed
+                    ? t('loop.fullTrimTitle')
+                    : t('loop.fullFileTitle')
+                }
+                onClick={() =>
+                  commitRegion({ start: trim.start, end: trim.end })
+                }
               >
-                {t('loop.fullFile')}
+                {isTrimmed ? t('loop.fullTrim') : t('loop.fullFile')}
               </button>
             </div>
           </div>
@@ -632,6 +653,7 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
       <AutoSliceDialog
         open={autoSliceOpen}
         source={selectedSource}
+        timeSignature={timeSignature}
         onClose={() => setAutoSliceOpen(false)}
       />
       <TransientSliceDialog
@@ -645,6 +667,8 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
         open={startAssistantOpen}
         source={selectedSource}
         region={region}
+        timeSignature={timeSignature}
+        swing={swing}
         onClose={() => setStartAssistantOpen(false)}
       />
     </div>

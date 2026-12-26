@@ -3,6 +3,7 @@ import { Download, LoaderCircle } from 'lucide-react';
 import { audioEngine } from '@audio/engine';
 import { encodeRenderedAudio } from '@audio/encode';
 import { loopNativeBeats } from '@audio/arrangement';
+import { quarterBeatsPerBar } from '@shared/meter';
 import type { WavBitDepth } from '@audio/wav';
 import {
   AUDIO_EXPORT_FORMATS,
@@ -54,6 +55,7 @@ export function ExportLibraryDialog({ open, onClose }: ExportLibraryDialogProps)
   const sources = useProjectStore((state) => state.sources);
   const projectNameValue = useProjectStore((state) => state.name);
   const projectBpm = useProjectStore((state) => state.bpm);
+  const projectTimeSignature = useProjectStore((state) => state.timeSignature);
   const missingSourceIds = useUiStore((state) => state.missingSourceIds);
   const [format, setFormat] = useState<AudioExportFormat>('wav');
   const [sampleRate, setSampleRate] = useState('44100');
@@ -101,7 +103,10 @@ export function ExportLibraryDialog({ open, onClose }: ExportLibraryDialogProps)
       const source = sourceById.get(loop.sourceId);
       if (!source) return;
       const effectiveBpm = tempoMode === 'project' ? projectBpm : source.bpm;
-      const bars = formatNumber(loopNativeBeats(loop, source) / 4, 2);
+      const bars = formatNumber(
+        loopNativeBeats(loop, source) / quarterBeatsPerBar(projectTimeSignature),
+        2,
+      );
       const rendered = renderLoopExportTemplate(template, {
         project: projectName,
         source: fileStem(source.name),
@@ -120,7 +125,16 @@ export function ExportLibraryDialog({ open, onClose }: ExportLibraryDialogProps)
       });
     });
     return output;
-  }, [eligibleLoops, format, projectBpm, projectName, sourceById, template, tempoMode]);
+  }, [
+    eligibleLoops,
+    format,
+    projectBpm,
+    projectName,
+    projectTimeSignature,
+    sourceById,
+    template,
+    tempoMode,
+  ]);
 
   const duplicatePreviewCount =
     rows.length - new Set(rows.map((row) => row.baseName)).size;

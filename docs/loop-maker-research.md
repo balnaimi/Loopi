@@ -57,7 +57,7 @@ Several open-source tools show the value of automatic grid awareness: loop-maker
 - Automatic BPM estimation plus a first-beat grid offset.
 - Explicit BPM markings in filenames are used as hints, but only when they are clearly BPM markers.
 - Manual BPM, ×2/÷2, tap tempo, re-detect, and grid offset are always available.
-- Bars are four beats, and all bar-based editing and clip placement use that project grid.
+- Bars follow the project time signature (4/4, 3/4, or 6/8); bar-based editing and clip placement use that grid.
 - The grid offset is visible and can be aligned to the loop start.
 
 **Limitation:** BPM detection can still produce a half/double reading. Loopi deliberately exposes that ambiguity instead of hiding it.
@@ -151,16 +151,16 @@ The reference tools are local utilities and desktop apps [4][5][6][7][8]. Loopi 
 | Fast waveform editing [6] | Zoom, scroll, selected range, presets; no destructive editing |
 | Library [2][5] | Project loop shelf with names, bars, BPM, rename/delete, drag/add; Auto-slice builds and saves many bar-length loops in one undoable batch |
 | Layering [9][11] | Up to 8 tracks, clip positions/repeats/gain, mute/solo/volume, layered preview |
-| Export hygiene [6][7] | WAV 16/24/32-bit, 44.1/48 kHz, normalization, edge fades, loop repeats/tempo modes |
+| Export hygiene [6][7] | WAV 16/24/32-bit, FLAC, MP3, OGG, 44.1/48 kHz, normalization, edge fades, loop repeats/tempo modes, stems, and marker ranges |
 | Local processing | No network, no account; Chromium Web Audio decoders and local WAV writer |
 
 ## Deliberate scope choices
 
-- **4/4 only.** The research tools and loop-library conventions mostly use four-beat bars. Odd meters and tempo maps would add complexity and were left for future work.
-- **No key detection.** Key labels are editable metadata only. The reviewed sources show that key is commonly listed in loop metadata [10][14], but reliable automatic key detection is a separate problem from the core slicing workflow.
+- **Meters.** The initial workflow focused on four-beat bars. Loopi now supports 4/4, 3/4, and 6/8 as project-level meters; per-clip meters and tempo maps remain out of scope.
+- **Key detection.** Key was initially editable metadata only. Loopi now includes chroma-based major/minor estimation with confidence gating; the key field can still be edited or re-detected. The reviewed sources show that key is commonly listed in loop metadata [10][14].
 - **Custom BPM and time-stretch implementations.** Popular packages such as web-audio-beat-detector and SoundTouch-based worklets [12][13] were reviewed as conceptual references. Loopi keeps a self-contained BPM estimator and WSOLA implementation to control the bar-grid interactions and avoid an extra runtime dependency.
 - **Project loop shelf, not a global browser.** This matches a project-centric workflow while keeping the current data model deterministic.
-- **Referenced source audio.** Projects store absolute paths instead of embedding or copying audio. This keeps project files small and matches the local file-dialog workflow, at the cost of requiring sources at their original paths.
+- **Referenced source audio.** Normal projects store absolute paths instead of copying audio, keeping project files small and matching the local file-dialog workflow. A portable project copy can embed the audio when the project needs to move; the original project still requires sources at their paths.
 - **No destructive waveform editing.** Slicing is represented by start/end metadata; the source is untouched. This supports instant undo and repeated loop creation from the same file.
 - **Manual verification in the loop.** The UI is a tool for musicians, not a black box. BPM, bars, whole-bar status, and generated loop names are shown so the user can judge the result.
 

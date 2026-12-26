@@ -6,6 +6,7 @@ import {
   MAX_MARKERS,
   MAX_TRACKS,
   MIN_BPM,
+  MIN_LOOP_SECONDS,
   TRACK_COLORS,
 } from '@shared/constants';
 import { createDefaultProject } from '@shared/projectFile';
@@ -17,6 +18,8 @@ import type {
   Source,
   Track,
 } from '@shared/types';
+import type { TimeSignature } from '@shared/types';
+import { MAX_SWING } from '@shared/meter';
 import { clamp, makeId } from '@shared/util';
 
 const MAX_HISTORY = 80;
@@ -24,7 +27,16 @@ const COALESCE_WINDOW_MS = 700;
 
 type ProjectSnapshot = Pick<
   ProjectData,
-  'name' | 'bpm' | 'syncToTempo' | 'sources' | 'loops' | 'tracks' | 'clips' | 'markers'
+  | 'name'
+  | 'bpm'
+  | 'timeSignature'
+  | 'swing'
+  | 'syncToTempo'
+  | 'sources'
+  | 'loops'
+  | 'tracks'
+  | 'clips'
+  | 'markers'
 >;
 
 type ClipPatch = Partial<
@@ -42,11 +54,18 @@ interface ProjectState extends ProjectData {
   future: ProjectSnapshot[];
   setProjectName: (name: string) => void;
   setProjectBpm: (bpm: number) => void;
+  setTimeSignature: (timeSignature: TimeSignature) => void;
+  setSwing: (swing: number) => void;
   setSyncToTempo: (sync: boolean) => void;
   addSource: (source: Source, options?: { setProjectBpm?: boolean }) => void;
   updateSource: (
     id: string,
-    patch: Partial<Pick<Source, 'bpm' | 'bpmSource' | 'gridOffset' | 'key'>>,
+    patch: Partial<
+      Pick<
+        Source,
+        'bpm' | 'bpmSource' | 'gridOffset' | 'key' | 'trimStart' | 'trimEnd'
+      >
+    >,
     historyKey?: string,
   ) => void;
   relinkSource: (id: string, path: string) => void;
@@ -97,6 +116,8 @@ function snapshotOf(state: ProjectData): ProjectSnapshot {
   return {
     name: state.name,
     bpm: state.bpm,
+    timeSignature: state.timeSignature,
+    swing: state.swing,
     syncToTempo: state.syncToTempo,
     sources: state.sources,
     loops: state.loops,
@@ -109,6 +130,8 @@ function snapshotOf(state: ProjectData): ProjectSnapshot {
 function audioDataChanged(a: ProjectSnapshot, b: ProjectSnapshot): boolean {
   return (
     a.bpm !== b.bpm ||
+    a.timeSignature !== b.timeSignature ||
+    a.swing !== b.swing ||
     a.syncToTempo !== b.syncToTempo ||
     a.sources !== b.sources ||
     a.loops !== b.loops ||
@@ -190,6 +213,31 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     });
   },
 
+  setTimeSignature: (timeSignature) => {
+    const state = get();
+    if (state.timeSignature === timeSignature) return;
+    const history = historyFor(state, 'project-meter');
+    set({
+      ...history,
+      timeSignature,
+      dirty: true,
+      audioRevision: state.audioRevision + 1,
+    });
+  },
+
+  setSwing: (swing) => {
+    const state = get();
+    const next = clamp(swing, 0, MAX_SWING);
+    if (!Number.isFinite(next) || next === state.swing) return;
+    const history = historyFor(state, 'project-swing');
+    set({
+      ...history,
+      swing: next,
+      dirty: true,
+      audioRevision: state.audioRevision + 1,
+    });
+  },
+
   setSyncToTempo: (sync) => {
     const state = get();
     if (state.syncToTempo === sync) return;
@@ -227,6 +275,32 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       0,
       existing.duration,
     );
+    const currentTrimStart = clamp(existing.trimStart ?? 0, 0, existing.duration);
+    const currentTrimEnd = clamp(
+      existing.trimEnd ?? existing.duration,
+      currentTrimStart,
+      existing.duration,
+    );
+    let nextTrimStart = currentTrimStart;
+    let nextTrimEnd = currentTrimEnd;
+    let touchedTrim = false;
+    if (patch.trimStart !== undefined || patch.trimEnd !== undefined) {
+      touchedTrim = true;
+      nextTrimStart = clamp(
+        patch.trimStart ?? currentTrimStart,
+        0,
+        existing.duration,
+      );
+      nextTrimEnd = clamp(
+        patch.trimEnd ?? currentTrimEnd,
+        0,
+        existing.duration,
+      );
+      if (nextTrimEnd - nextTrimStart < MIN_LOOP_SECONDS) {
+        nextTrimStart = currentTrimStart;
+        nextTrimEnd = currentTrimEnd;
+      }
+    }
     const nextSource: Source = {
       ...existing,
       ...patch,
@@ -234,12 +308,16 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       gridOffset: nextGridOffset,
       bpmSource: patch.bpmSource ?? (patch.bpm !== undefined ? 'manual' : existing.bpmSource),
       key: patch.key ?? existing.key,
+      trimStart: touchedTrim ? nextTrimStart : existing.trimStart,
+      trimEnd: touchedTrim ? nextTrimEnd : existing.trimEnd,
     };
     if (
       nextSource.bpm === existing.bpm &&
       nextSource.gridOffset === existing.gridOffset &&
       nextSource.bpmSource === existing.bpmSource &&
-      nextSource.key === existing.key
+      nextSource.key === existing.key &&
+      nextSource.trimStart === existing.trimStart &&
+      nextSource.trimEnd === existing.trimEnd
     ) {
       return;
     }

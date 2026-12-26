@@ -2,6 +2,31 @@
 
 All notable changes to Loopi are documented in this file. The project follows [Semantic Versioning](https://semver.org/) and uses a [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) style.
 
+## [1.8.0] - 2026-12-26
+
+### Added
+
+- **Project time signatures.** Projects can follow 4/4, 3/4, or 6/8. Bar-length presets, Auto-slice, snapping, arrangement and export labels, marker placement, and the metronome use the project meter while BPM stays quarter-note tempo. A 6/8 grid beat is an eighth note.
+- **Swing grid.** A top-bar Groove control exposes 0–100% swing and a Detect from selected source action. Swing shifts off-beat eighth positions used by the editing grid, snapping, markers, and the click. It does not time-warp recorded loop audio.
+- **Source trim window.** Source settings gain Trim start/Trim end fields, Trim to loop, and Clear trim. The non-destructive work range limits new waveform selections, default loop regions, the loop-start assistant, and Auto-slice without changing the source file or saved loops.
+- **Key detection.** Imports receive a major/minor key estimate from chroma and Krumhansl profiles when the correlation is confident. The key remains editable and can be re-detected from the tempo popover.
+- **Half-beat snapping**, plus `Guide` points and FAQ entries for meter, swing, key detection, and source trim.
+- A deterministic swung test fixture for detection coverage.
+
+### Changed
+
+- Project file format is now version 3. It stores `timeSignature`, `swing`, and optional source trim fields; version 1 and 2 files still open with 4/4, straight swing, and untrimmed sources.
+- Auto-slice starts at the first bar line inside the source trim window, and the loop-start assistant keeps start time, loop length, and suggestions inside the trim.
+- Arrangement and waveform grids show meter subdivisions and swung off-beat lines. Applying a meter or swing change stops active playback so the transport can restart on the new grid.
+- Source trim commits clamp the current loop and reset it to the trimmed default when the old selection no longer overlaps. Selecting a saved loop outside the trim expands the work range.
+- Website, README, user guide, and screenshots reflect the Groove control, key detection, and source trim.
+- The Groove control and guide copy clarify that swing affects editing and click, not recorded loop timing.
+
+### Tests
+
+- Added unit coverage for meter-aware bar math, 3/4 and 6/8 bar lengths, half-beat and swung snapping, trim bounds, meter-aware Auto-slice, key detection, swing estimation/fixture detection, project-file v3 round trips, legacy v2 defaults, and meter/swing history.
+- Added end-to-end coverage for key and swing detection, meter switching, and trimming the source work range.
+
 ## [1.7.0] - 2026-12-26
 
 ### Added
@@ -191,6 +216,7 @@ All notable changes to Loopi are documented in this file. The project follows [S
 - Versioned `.loopi` project files, 80-step in-session undo/redo, unsaved-changes guards, and missing-source handling.
 - English default UI and a complete Arabic translation stored in a separate locale file, with RTL layout support.
 
+[1.8.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.8.0
 [1.7.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.7.0
 [1.6.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.6.0
 [1.5.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.5.0

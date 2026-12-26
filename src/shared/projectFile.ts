@@ -12,6 +12,10 @@ import {
   PROJECT_FILE_VERSION,
   TRACK_COLORS,
 } from './constants';
+import {
+  MAX_SWING,
+  parseTimeSignature,
+} from './meter';
 import type {
   Clip,
   Loop,
@@ -62,6 +66,16 @@ function parseSources(value: unknown): Source[] {
     if (duration <= 0) continue;
     const bpm = clamp(asNumber(raw.bpm, 120), MIN_BPM, MAX_BPM);
     const gridOffset = clamp(asNumber(raw.gridOffset, 0), 0, duration);
+    let trimStart: number | undefined;
+    let trimEnd: number | undefined;
+    if (raw.trimStart !== undefined || raw.trimEnd !== undefined) {
+      const parsedStart = clamp(asNumber(raw.trimStart, 0), 0, duration);
+      const parsedEnd = clamp(asNumber(raw.trimEnd, duration), parsedStart, duration);
+      if (parsedEnd > parsedStart + MIN_LOOP_SECONDS) {
+        trimStart = parsedStart;
+        trimEnd = parsedEnd;
+      }
+    }
     seen.add(id);
     sources.push({
       id,
@@ -73,6 +87,8 @@ function parseSources(value: unknown): Source[] {
       bpmSource: raw.bpmSource === 'manual' ? 'manual' : 'detected',
       gridOffset,
       key: asString(raw.key, ''),
+      trimStart,
+      trimEnd,
       embeddedAudio:
         typeof raw.embeddedAudio === 'string' && raw.embeddedAudio.length > 0
           ? raw.embeddedAudio
@@ -230,7 +246,11 @@ export function parseProjectFile(text: string): ProjectData {
   if (root.app !== APP_NAME) {
     throw new Error('This file is not a Loopi project.');
   }
-  if (root.version !== 1 && root.version !== PROJECT_FILE_VERSION) {
+  if (
+    root.version !== 1 &&
+    root.version !== 2 &&
+    root.version !== PROJECT_FILE_VERSION
+  ) {
     throw new Error('This project uses an unsupported format version.');
   }
 
@@ -246,6 +266,8 @@ export function parseProjectFile(text: string): ProjectData {
   return {
     name: asString(root.name, ''),
     bpm: clamp(asNumber(root.bpm, 120), MIN_BPM, MAX_BPM),
+    timeSignature: parseTimeSignature(root.timeSignature),
+    swing: clamp(asNumber(root.swing, 0), 0, MAX_SWING),
     syncToTempo: asBoolean(root.syncToTempo, true),
     sources,
     loops,
@@ -262,6 +284,8 @@ export function buildProjectFile(project: ProjectData): LoopiProjectFile {
     savedAt: new Date().toISOString(),
     name: project.name,
     bpm: project.bpm,
+    timeSignature: project.timeSignature,
+    swing: project.swing,
     syncToTempo: project.syncToTempo,
     sources: project.sources,
     loops: project.loops,
@@ -283,6 +307,8 @@ export function createDefaultProject(): ProjectData {
   return {
     name: '',
     bpm: 120,
+    timeSignature: '4/4',
+    swing: 0,
     syncToTempo: true,
     sources: [],
     loops: [],

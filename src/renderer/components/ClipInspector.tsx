@@ -3,6 +3,7 @@ import { MAX_CLIP_FADE_MS } from '@shared/constants';
 import { formatNumber } from '@shared/util';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useProjectStore } from '@/store/projectStore';
+import { quarterBeatsPerBar } from '@shared/meter';
 import { useUiStore } from '@/store/uiStore';
 import {
   deleteClip,
@@ -19,6 +20,7 @@ export function ClipInspector() {
   const loops = useProjectStore((state) => state.loops);
   const sources = useProjectStore((state) => state.sources);
   const tracks = useProjectStore((state) => state.tracks);
+  const timeSignature = useProjectStore((state) => state.timeSignature);
   const updateClip = useProjectStore((state) => state.updateClip);
   const clip = clips.find((item) => item.id === selectedClipId);
   const selectedClips = clips.filter((item) => selectedClipIds.includes(item.id));
@@ -73,7 +75,7 @@ export function ClipInspector() {
   const source = loop ? sources.find((item) => item.id === loop.sourceId) : undefined;
   const track = tracks.find((item) => item.id === clip.trackId);
   const name = loop?.name ?? t('common.unknown');
-  const bar = Math.floor(clip.startBeats / 4) + 1;
+  const bar = Math.floor(clip.startBeats / quarterBeatsPerBar(timeSignature)) + 1;
 
   return (
     <div

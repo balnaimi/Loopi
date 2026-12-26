@@ -148,7 +148,16 @@
     "detected": "Detected",
     "manual": "Set manually",
     "channelsMono": "Mono",
-    "channelsStereo": "Stereo"
+    "channelsStereo": "Stereo",
+    "detectKey": "Detect key",
+    "detectingKey": "Detecting…",
+    "keyHint": "Detected on import when confident. You can edit it or detect again.",
+    "trim": "Source trim",
+    "trimStart": "Trim start",
+    "trimEnd": "Trim end",
+    "trimToLoop": "Trim to loop",
+    "clearTrim": "Clear trim",
+    "trimHint": "Limits new waveform selections and auto-slice. The audio file and saved loops are unchanged."
   },
   "startAssistant": {
     "open": "Find loop start",
@@ -212,7 +221,10 @@
     "healthEdgePop": "Loop-edge jump",
     "zeroSnap": "Snap edges to zero crossings",
     "zeroSnapTitle": "Move the loop start and end to the nearest zero crossings",
-    "transientSlice": "Transient slice"
+    "transientSlice": "Transient slice",
+    "snapHalf": "½ beat",
+    "fullTrim": "Full trim",
+    "fullTrimTitle": "Select the complete source trim window"
   },
   "waveform": {
     "zoomIn": "Zoom in",
@@ -398,7 +410,12 @@
     "sourceRelinked": "Relinked source: {name}",
     "relinkFailed": "The source could not be relinked.",
     "filesExported": "Exported {count} audio files.",
-    "loopsExported": "Exported {count} loops."
+    "loopsExported": "Exported {count} loops.",
+    "keyDetected": "Detected {key} with {confidence}% confidence.",
+    "keyNotDetected": "A clear key could not be detected.",
+    "swingDetected": "Detected {swing}% swing with {confidence}% confidence.",
+    "swingUnclear": "The swing could not be measured clearly.",
+    "sourceAudioUnavailable": "Source audio is not loaded."
   },
   "help": {
     "title": "Keyboard shortcuts",
@@ -487,32 +504,38 @@
       "tip": "Fast lane: in Loop Lab, use Auto-slice to split a source into bar-length loops and save several of them at once."
     },
     "tempo": {
-      "intro": "Loop Lab needs a tempo and a grid origin so audio can snap to beats and bars. Loopi estimates both when you import a file; you can always correct them.",
+      "intro": "Loop Lab needs a tempo, a meter, and a grid origin. Loopi estimates tempo, a first beat, and a key when you import; you can correct them from the source settings and the Groove chip.",
       "bpmTitle": "Check the BPM",
       "bpmBody": "Open the tempo chip beside the source title. If the estimate sounds too fast or too slow, press ÷2 or ×2, type a BPM, tap the beat, or use Detect from audio.",
       "octaveTitle": "Half time or double time?",
       "octaveBody": "BPM detection can lock onto half or double the real tempo. The metronome is the quickest test: if it clicks twice for every beat, halve the BPM; if it misses every other beat, double it.",
       "gridTitle": "Line up the first beat",
       "gridBody": "Grid offset moves the origin of the beat and bar grid. Type a value or use Align grid to loop start so the bar lines match the audio.",
-      "barsTitle": "Bars and key labels",
-      "barsBody": "Bars contain four beats. Bar presets, Auto-slice, the bar readout, and clip lengths all follow this grid. The key field is an optional label and does not transpose audio."
+      "barsTitle": "Bars",
+      "barsBody": "Bar length follows the project meter: 4 quarter beats in 4/4, 3 in 3/4, and six eighth-note beats in 6/8. BPM remains quarter-note tempo. Bar presets, Auto-slice, readouts, clip bars, and export lengths follow this grid.",
+      "meterTitle": "Time signature and swing",
+      "meterBody": "Open Groove in the top bar to choose 4/4, 3/4, or 6/8. The meter sets bar length, loop slicing, the beat/bar grid, markers, and the metronome. Swing moves off-beat eighth positions in the editing grid, snapping, markers, and click. Recorded loop audio is not time-warped; Detect from selected source estimates the swing of a swung source.",
+      "keyTitle": "Key detection",
+      "keyBody": "Loopi estimates a major or minor key from the source chroma when the result is confident. Edit the Key field to override it, or use Detect key in the tempo popover to analyze again. The key is descriptive metadata and does not transpose audio."
     },
     "slice": {
       "intro": "A source is the original audio file. A loop is a saved start and end range inside that source; the audio itself is never changed.",
       "boundsTitle": "Set the loop boundaries",
-      "boundsBody": "Drag the handles on the waveform, or type exact seconds in Loop start and Loop end. Drag on empty waveform space to draw a new selection and click to move the playhead. Snap can lock edits to the beat or bar.",
+      "boundsBody": "Drag the handles on the waveform, or type exact seconds in Loop start and Loop end. Drag on empty waveform space to draw a new selection and click to move the playhead. Snap can lock edits to half-beat, beat, or bar; a swing grid shifts the off-beat positions.",
       "presetsTitle": "Use bar-length presets",
-      "presetsBody": "The 1/2/4/8 buttons set a loop length in bars from the current loop start, and Full file selects the whole source. The badge in the footer tells you whether the selection is a whole number of bars.",
+      "presetsBody": "The 1/2/4/8 buttons set a loop length in bars from the current loop start, and Full file (or Full trim when a source trim is set) selects the complete work range. The badge in the footer tells you whether the selection is a whole number of bars.",
       "previewTitle": "Preview and save",
       "previewBody": "Press Preview or Space to listen on repeat. Use Repeat to toggle looping and Metronome for a click. Save loop adds the range to the Loops tab, where you can rename, preview, or delete it.",
       "autoTitle": "Auto-slice to bars",
-      "autoBody": "Auto-slice creates consecutive loops from the whole source, starting at the grid offset. Choose the bars per loop, review the list, deselect any slices you do not want, and choose Save selected. One Ctrl+Z removes the whole batch. If no whole loops fit, reduce the bars per loop, correct the BPM, or adjust the grid offset.",
+      "autoBody": "Auto-slice creates consecutive loops from the source work range, starting at the grid offset and following the project meter. Choose the bars per loop, review the list, deselect any slices you do not want, and choose Save selected. One Ctrl+Z removes the whole batch.",
       "startTitle": "Find a cut-off start",
       "startBody": "If the audio begins partway through a beat, use Find loop start to mark the first beat on the waveform. Review the first-beat suggestions or tap along, then Loopi moves the grid and starts a whole-bar loop from that point.",
       "healthTitle": "Check loop health",
       "healthBody": "The Loop health strip flags clipping, DC offset, and a discontinuous loop edge before you save or export. Use Snap edges to zero crossings to nudge both edges without changing the file.",
       "transientsTitle": "Slice at transients",
-      "transientsBody": "Transient slice finds rhythmic onsets inside the current selection and shows them on the waveform. Review the sections between the detected markers and save the ones you want as named loops."
+      "transientsBody": "Transient slice finds rhythmic onsets inside the current selection and shows them on the waveform. Review the sections between the detected markers and save the ones you want as named loops.",
+      "trimTitle": "Trim the source work range",
+      "trimBody": "Source trim limits new waveform selections and the auto-slice window without changing the audio file or existing saved loops. In the tempo popover, use Trim to loop to apply the current selection, Clear trim to restore the whole source, and the Trim start/End fields for exact edges. Grid offset remains the timing offset for the beat grid."
     },
     "arrange": {
       "selectTitle": "Select, move, and copy clips",
@@ -553,7 +576,11 @@
       "note": "Shortcuts are ignored while you are typing in a field or while a dialog or menu is open. Scroll the mouse wheel over the waveform or the arrangement timeline to zoom in and out; hold Shift while scrolling to pan horizontally."
     },
     "faq": {
-      "missingA": "Put the source back at its original path, or open the project and use Relink missing files. Loopi keeps the associated loops and clips either way; it no longer removes them automatically."
+      "missingA": "Put the source back at its original path, or open the project and use Relink missing files. Loopi keeps the associated loops and clips either way; it no longer removes them automatically.",
+      "swingQ": "Does swing re-time my recorded loops?",
+      "swingA": "No. Swing moves the editing grid, snapping positions, markers, and metronome click. It does not time-stretch the recorded audio.",
+      "keyQ": "How is the key detected?",
+      "keyA": "Loopi builds a chroma profile and compares it with major and minor key profiles. Relative major/minor ambiguity is possible, so edit the key or re-detect it when needed."
     }
   },
   "transientSlice": {
@@ -587,5 +614,19 @@
     "locate": "Locate",
     "noPath": "No saved path",
     "hint": "The replacement must match the original duration. Loops and clips stay attached to the source."
+  },
+  "groove": {
+    "title": "Groove",
+    "subtitle": "Time signature and swing grid",
+    "timeSignature": "Time signature",
+    "meterHint": "4/4, 3/4, and 6/8 change bar length, loop slicing, snapping, and the metronome. BPM remains quarter-note tempo.",
+    "swing": "Swing",
+    "swingHint": "Shifts off-beat eighth positions in the editing grid, snapping, markers, and click. Loop audio itself is not time-warped.",
+    "resetSwing": "Straighten",
+    "detect": "Detect from selected source",
+    "detecting": "Detecting…",
+    "detectHint": "Analyze “{name}” for its off-beat eighth placement.",
+    "selectSourceHint": "Select a source to detect its swing.",
+    "aria": "Groove: {meter}, swing {swing}%"
   }
 }

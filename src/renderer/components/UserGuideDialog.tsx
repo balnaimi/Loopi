@@ -55,11 +55,14 @@ const TEMPO_POINTS = [
   ['guide.tempo.bpmTitle', 'guide.tempo.bpmBody'],
   ['guide.tempo.octaveTitle', 'guide.tempo.octaveBody'],
   ['guide.tempo.gridTitle', 'guide.tempo.gridBody'],
+  ['guide.tempo.meterTitle', 'guide.tempo.meterBody'],
   ['guide.tempo.barsTitle', 'guide.tempo.barsBody'],
+  ['guide.tempo.keyTitle', 'guide.tempo.keyBody'],
 ] as const;
 
 const SLICE_POINTS = [
   ['guide.slice.boundsTitle', 'guide.slice.boundsBody'],
+  ['guide.slice.trimTitle', 'guide.slice.trimBody'],
   ['guide.slice.startTitle', 'guide.slice.startBody'],
   ['guide.slice.presetsTitle', 'guide.slice.presetsBody'],
   ['guide.slice.previewTitle', 'guide.slice.previewBody'],
@@ -107,6 +110,8 @@ const FAQ_POINTS = [
   ['guide.faq.missingQ', 'guide.faq.missingA'],
   ['guide.faq.clickQ', 'guide.faq.clickA'],
   ['guide.faq.formatsQ', 'guide.faq.formatsA'],
+  ['guide.faq.swingQ', 'guide.faq.swingA'],
+  ['guide.faq.keyQ', 'guide.faq.keyA'],
 ] as const;
 
 const SHORTCUTS = [

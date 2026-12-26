@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useState } from 'react';
 import { Scissors } from 'lucide-react';
 import { buildAutoSlicePlan, type AutoSliceCandidate } from '@shared/autoSlice';
 import { formatClock, fileStem, makeId, uniqueName } from '@shared/util';
-import type { Loop, Source } from '@shared/types';
+import type { Loop, Source, TimeSignature } from '@shared/types';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useProjectStore } from '@/store/projectStore';
 import { useToastStore } from '@/store/toastStore';
@@ -15,33 +15,44 @@ type BarsPerLoop = '1' | '2' | '4' | '8';
 interface AutoSliceDialogProps {
   open: boolean;
   source: Source;
+  timeSignature: TimeSignature;
   onClose: () => void;
 }
 
 const BARS_OPTIONS: BarsPerLoop[] = ['1', '2', '4', '8'];
 
-export function AutoSliceDialog({ open, source, onClose }: AutoSliceDialogProps) {
+export function AutoSliceDialog({
+  open,
+  source,
+  timeSignature,
+  onClose,
+}: AutoSliceDialogProps) {
   const { t } = useI18n();
   const loops = useProjectStore((state) => state.loops);
   const [bars, setBars] = useState<BarsPerLoop>('1');
   const [selected, setSelected] = useState<Set<number>>(new Set());
-  const plan = useMemo(() => buildAutoSlicePlan(source, Number(bars)), [bars, source]);
+  const plan = useMemo(
+    () => buildAutoSlicePlan(source, Number(bars), undefined, timeSignature),
+    [bars, source, timeSignature],
+  );
 
   useLayoutEffect(() => {
     if (!open) return;
     setBars('1');
     setSelected(
       new Set(
-        buildAutoSlicePlan(source, 1).candidates.map((candidate) => candidate.index),
+        buildAutoSlicePlan(source, 1, undefined, timeSignature).candidates.map(
+          (candidate) => candidate.index,
+        ),
       ),
     );
-  }, [open, source]);
+  }, [open, source, timeSignature]);
 
   const changeBars = (next: BarsPerLoop) => {
     setBars(next);
     setSelected(
       new Set(
-        buildAutoSlicePlan(source, Number(next)).candidates.map(
+        buildAutoSlicePlan(source, Number(next), undefined, timeSignature).candidates.map(
           (candidate) => candidate.index,
         ),
       ),

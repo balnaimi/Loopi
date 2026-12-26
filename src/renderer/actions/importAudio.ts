@@ -1,5 +1,6 @@
 import { analyzeTempo } from '@audio/bpm';
 import { audioEngine } from '@audio/engine';
+import { detectKey } from '@audio/key';
 import { SUPPORTED_AUDIO_EXTENSIONS } from '@shared/constants';
 import type { Source } from '@shared/types';
 import { bpmFromFileName, fileBaseName, fileExtension, makeId } from '@shared/util';
@@ -84,11 +85,20 @@ async function importIncoming(items: IncomingAudio[]): Promise<void> {
         let bpm = hint ?? 120;
         let gridOffset = 0;
         let bpmSource: Source['bpmSource'] = 'manual';
+        let key = '';
         try {
           const analysis = analyzeTempo(buffer, { tempoHint: hint ?? undefined });
           bpm = analysis.bpm;
           gridOffset = analysis.gridOffset;
           bpmSource = 'detected';
+          const keyEstimate = detectKey(buffer);
+          if (
+            keyEstimate &&
+            keyEstimate.correlation >= 0.45 &&
+            keyEstimate.confidence >= 0.05
+          ) {
+            key = keyEstimate.key;
+          }
         } catch {
           // Fall back to the file-name hint or 120 BPM; the user can edit it.
         }
@@ -101,13 +111,13 @@ async function importIncoming(items: IncomingAudio[]): Promise<void> {
           bpm,
           bpmSource,
           gridOffset,
-          key: '',
+          key,
         };
         const project = useProjectStore.getState();
         const isFirstSource = project.sources.length === 0;
         audioEngine.registerSourceBuffer(source.id, buffer);
         project.addSource(source, { setProjectBpm: isFirstSource });
-        useUiStore.getState().ensureRegion(source);
+        useUiStore.getState().ensureRegion(source, project.timeSignature);
         if (!useUiStore.getState().selectedSourceId) {
           selectSourceInLibrary(source);
         } else {
