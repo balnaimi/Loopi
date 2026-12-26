@@ -58,7 +58,10 @@
     "projectName": "Project name",
     "savedState": "Saved",
     "unsavedState": "Unsaved changes",
-    "guide": "User guide"
+    "guide": "User guide",
+    "savePortable": "Save portable copy…",
+    "recentProjects": "Recent projects",
+    "relinkMissing": "Relink missing files…"
   },
   "view": {
     "loop": "Loop Lab",
@@ -82,7 +85,10 @@
     "exportSong": {
       "title": "Export song as WAV"
     },
-    "wavFilter": "WAV audio"
+    "wavFilter": "WAV audio",
+    "savePortable": {
+      "title": "Save portable Loopi project"
+    }
   },
   "sidebar": {
     "sources": "Sources",
@@ -107,7 +113,9 @@
     "openSourceHint": "Open this source in Loop Lab",
     "loopNamePlaceholder": "Loop name",
     "loopDragHint": "Drag a loop onto a track, or use + to add it at the playhead.",
-    "tabsLabel": "Library"
+    "tabsLabel": "Library",
+    "sourceMissing": "Missing file",
+    "relinkSource": "Relink missing file"
   },
   "import": {
     "progress": "Importing {done}/{total}…",
@@ -320,14 +328,22 @@
     "saveFailed": "The project could not be saved.",
     "openFailed": "The project could not be opened.",
     "invalidProject": "This project file could not be read.",
-    "projectMissingFiles": "Missing sources ({count}): {names}. They were removed from the loaded project.",
+    "projectMissingFiles": "Missing sources ({count}): {names}. Their loops and clips were kept; use Relink missing files to restore them.",
     "projectOpened": "Opened “{name}”.",
     "loopExported": "Loop exported to {name}",
     "songExported": "Song exported to {name}",
     "exportFailed": "The export could not be completed.",
     "showInFolder": "Show in folder",
     "tempoDetectionFailed": "Could not detect the tempo. Enter it manually or tap the beat.",
-    "markerExists": "A marker already exists at this position."
+    "markerExists": "A marker already exists at this position.",
+    "portableNoSources": "Import audio before saving a portable copy.",
+    "portableMissingSources": "Portable copy not saved. Missing audio ({count}): {names}.",
+    "portableSaved": "Portable copy saved: {name}",
+    "projectRecovered": "Unsaved project recovered: {name}",
+    "recoveryFailed": "The unsaved project could not be restored.",
+    "relinkLengthMismatch": "That file has a different length from the original source.",
+    "sourceRelinked": "Relinked source: {name}",
+    "relinkFailed": "The source could not be relinked."
   },
   "help": {
     "title": "Keyboard shortcuts",
@@ -371,7 +387,9 @@
   },
   "busy": {
     "openingProject": "Opening project…",
-    "loadingSources": "Loading source {done} of {total}…"
+    "loadingSources": "Loading source {done} of {total}…",
+    "packingProject": "Packing audio into the project…",
+    "restoringProject": "Restoring unsaved project…"
   },
   "drop": {
     "title": "Drop audio files to import",
@@ -459,35 +477,22 @@
       "lengthBody": "The export dialog shows the exact output length and loop bars before you write the file. Clip edges receive a 2 ms fade during playback and export to avoid clicks."
     },
     "projects": {
-      "intro": "A project keeps your session: name, BPM, sources, saved loops, tracks, and clips.",
-      "saveTitle": "Save and reopen",
-      "saveBody": "Ctrl+S saves the current .loopi project, while Save as… lets you choose a new location. Open and New project are in the project menu and top bar. If the project has unsaved changes, Loopi asks before closing, opening, or starting another project.",
-      "sourcesTitle": "Sources are linked, not embedded",
-      "sourcesBody": "A .loopi file stores the absolute paths of imported audio. Keep the original files in place when sharing or moving a project. If a file cannot be found when opening a project, Loopi warns you and removes its loops and clips from the loaded project.",
-      "libraryTitle": "Your loop library belongs to the project",
-      "libraryBody": "Saving and reopening the project keeps its loops. Starting a new project starts a new Loops shelf. To keep your work, save the project file.",
-      "formatsTitle": "Importing audio",
-      "formatsBody": "Use Import audio, the drag-and-drop overlay, or the project menu. Supported files are decoded by Chromium's Web Audio decoder; if a file cannot be decoded, Loopi reports which one failed. Undo and redo cover 80 steps during the current session and are not saved in the project."
+      "sourcesTitle": "Linked sources and portable copies",
+      "sourcesBody": "Normal .loopi projects reference source audio by absolute path. If a source cannot be found, Loopi keeps its loops and clips and opens the Relink missing files dialog. Use Save portable copy… to embed the audio inside a new .loopi file for sharing or moving. The original files are never changed.",
+      "portableTitle": "Portable copies",
+      "portableBody": "Project menu → Save portable copy… embeds every source audio file inside a new .loopi file. The current working project and its path stay unchanged, so you can keep editing the linked version.",
+      "autosaveTitle": "Autosave and recovery",
+      "autosaveBody": "While a project has unsaved changes, Loopi keeps a recovery snapshot in local app storage. If the app closes unexpectedly, the next launch offers to restore or discard it. Saving, opening, or starting a new project clears the old snapshot.",
+      "recentTitle": "Recent projects",
+      "recentBody": "The project menu lists recently saved or opened projects for quick reopening. If the current project has unsaved changes, the usual save or discard prompt appears first.",
+      "relinkTitle": "Relink missing files",
+      "relinkBody": "When source audio moves, open the project and use Relink missing files. Each replacement must match the original duration; the existing loops, clips, markers, and project settings stay attached to the source."
     },
     "shortcuts": {
       "note": "Shortcuts are ignored while you are typing in a field or while a dialog or menu is open. Scroll the mouse wheel over the waveform or the arrangement timeline to zoom in and out; hold Shift while scrolling to pan horizontally."
     },
     "faq": {
-      "intro": "Quick answers to common questions.",
-      "bpmQ": "The BPM or grid sounds wrong.",
-      "bpmA": "Try halving or doubling the BPM, or use Tap tempo. Then adjust Grid offset or Align grid to loop start so the bar grid matches the audio. You can always type the BPM directly.",
-      "noSlicesQ": "Auto-slice found no loops.",
-      "noSlicesA": "The selected bars-per-loop length does not fit in the source from the grid offset. Choose fewer bars, fix the BPM if it is wrong, or adjust the grid offset.",
-      "silentQ": "A track or clip is silent.",
-      "silentA": "Check the track's Mute and Solo buttons, the track volume, and the clip's Gain. If every track is muted, song export is disabled.",
-      "libraryQ": "My saved loops are missing in a new project.",
-      "libraryA": "The Loops shelf is stored inside each .loopi project. Save and reopen that project to see its loops; they are not shared with new projects.",
-      "missingQ": "A source is missing when I open a project.",
-      "missingA": "Projects store links to audio files. Put the source back at its original path before opening the project; otherwise Loopi removes its loops and clips from the loaded project and marks it changed.",
-      "clickQ": "I can hear clicks at loop boundaries.",
-      "clickA": "Use a whole-bar loop and check the tempo and grid first. When exporting, add a small Edge fade; playback and song export use 2 ms clip-edge fades by default.",
-      "formatsQ": "Which audio files can I import?",
-      "formatsA": "WAV, MP3, FLAC, OGG/OGA, Opus, M4A/AAC, and WebM audio. Other files are ignored with a message."
+      "missingA": "Put the source back at its original path, or open the project and use Relink missing files. Loopi keeps the associated loops and clips either way; it no longer removes them automatically."
     }
   },
   "transientSlice": {
@@ -506,5 +511,20 @@
     "hint": "Transients mark where each slice begins; the first slice starts at the loop start.",
     "waveformAria": "Waveform with detected transient markers.",
     "loopName": "{name} — transient {index}"
+  },
+  "recovery": {
+    "title": "Recover unsaved project?",
+    "message": "Loopi found unsaved work for “{name}” from {time}. Restore it or discard it?",
+    "details": "Sources: {sources} · Loops: {loops} · Clips: {clips}",
+    "restore": "Restore project",
+    "discard": "Discard"
+  },
+  "relink": {
+    "title": "Relink missing files",
+    "intro": "These source files could not be found. Locate them to restore the audio, loops, and clips that use them.",
+    "chooseTitle": "Locate {name}",
+    "locate": "Locate",
+    "noPath": "No saved path",
+    "hint": "The replacement must match the original duration. Loops and clips stay attached to the source."
   }
 }

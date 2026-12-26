@@ -2,6 +2,27 @@
 
 All notable changes to Loopi are documented in this file. The project follows [Semantic Versioning](https://semver.org/) and uses a [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) style.
 
+## [1.6.0] - 2026-12-26
+
+### Added
+
+- **Portable project copies.** Project menu → Save portable copy… embeds every source audio file in a new self-contained `.loopi` file. The current working project and its path stay unchanged.
+- **Autosave and recovery.** Unsaved changes are written to a local recovery snapshot. On the next launch, Loopi offers to restore or discard the snapshot. The recovery dialog reports the project name, time, and counts.
+- **Recent projects.** The project menu lists recently saved or opened project paths for quick reopening, guarded by the usual save/discard prompt when the current project has unsaved changes.
+- **Relink missing files.** Sources that cannot be found remain in the project with their loops, clips, and markers. Loopi opens a Relink missing files dialog, shows missing markers in the sidebar, and keeps the project menu path for reopening the dialog. Replacements must match the original duration.
+- Guide points for portable copies, autosave/recovery, recent projects, and relinking.
+
+### Changed
+
+- Project loading no longer drops missing sources and their associated loops and clips.
+- Autosave stores embedded audio for compact projects and strips it for very large payloads so the local recovery snapshot stays lightweight.
+- The website and README document the project-safety workflows.
+
+### Tests
+
+- Added unit coverage for embedded portable-project payloads and source relinking.
+- Added end-to-end coverage for portable copies reopened from recent projects, autosave recovery after a reload, and relinking missing audio while preserving loops.
+
 ## [1.5.0] - 2026-12-26
 
 ### Added
@@ -147,6 +168,7 @@ All notable changes to Loopi are documented in this file. The project follows [S
 - Versioned `.loopi` project files, 80-step in-session undo/redo, unsaved-changes guards, and missing-source handling.
 - English default UI and a complete Arabic translation stored in a separate locale file, with RTL layout support.
 
+[1.6.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.6.0
 [1.5.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.5.0
 [1.4.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.4.0
 [1.3.1]: https://github.com/balnaimi/Loopi/releases/tag/v1.3.1

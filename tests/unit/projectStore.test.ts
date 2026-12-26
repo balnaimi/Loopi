@@ -122,4 +122,21 @@ describe('batch clip and marker actions', () => {
     useProjectStore.getState().undo();
     expect(useProjectStore.getState().markers[0]?.name).toBe('Drop');
   });
+
+  it('relinks a source path and clears any embedded payload', () => {
+    useProjectStore.getState().addSource(
+      sourceFixture({
+        id: 'source_portable',
+        path: '/missing/path.wav',
+        embeddedAudio: 'QUJD',
+      }),
+    );
+    useProjectStore.getState().relinkSource('source_portable', '/found/path.wav');
+    const source = useProjectStore
+      .getState()
+      .sources.find((item) => item.id === 'source_portable');
+    expect(source?.path).toBe('/found/path.wav');
+    expect(source?.embeddedAudio).toBeUndefined();
+    expect(useProjectStore.getState().dirty).toBe(true);
+  });
 });

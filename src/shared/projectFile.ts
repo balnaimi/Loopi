@@ -73,6 +73,10 @@ function parseSources(value: unknown): Source[] {
       bpmSource: raw.bpmSource === 'manual' ? 'manual' : 'detected',
       gridOffset,
       key: asString(raw.key, ''),
+      embeddedAudio:
+        typeof raw.embeddedAudio === 'string' && raw.embeddedAudio.length > 0
+          ? raw.embeddedAudio
+          : undefined,
     });
   }
   return sources;

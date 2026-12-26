@@ -49,6 +49,7 @@ interface ProjectState extends ProjectData {
     patch: Partial<Pick<Source, 'bpm' | 'bpmSource' | 'gridOffset' | 'key'>>,
     historyKey?: string,
   ) => void;
+  relinkSource: (id: string, path: string) => void;
   removeSource: (id: string) => void;
   addLoop: (loop: Loop) => void;
   addLoops: (loops: Loop[]) => void;
@@ -243,6 +244,24 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       return;
     }
     const history = historyFor(state, historyKey ?? `source:${id}`);
+    set({
+      ...history,
+      sources: state.sources.map((source) => (source.id === id ? nextSource : source)),
+      dirty: true,
+      audioRevision: state.audioRevision + 1,
+    });
+  },
+
+  relinkSource: (id, path) => {
+    const state = get();
+    const existing = state.sources.find((source) => source.id === id);
+    if (!existing || existing.path === path) return;
+    const nextSource: Source = {
+      ...existing,
+      path,
+      embeddedAudio: undefined,
+    };
+    const history = historyFor(state, `source-relink:${id}`);
     set({
       ...history,
       sources: state.sources.map((source) => (source.id === id ? nextSource : source)),

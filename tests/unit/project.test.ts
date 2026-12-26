@@ -105,6 +105,13 @@ describe('project file', () => {
     expect(parsed.markers).toEqual([]);
   });
 
+  it('preserves embedded audio payloads in portable projects', () => {
+    const project = createDefaultProject();
+    project.sources = [sourceFixture({ embeddedAudio: 'QUJDREVG' })];
+    const parsed = parseProjectFile(JSON.stringify(buildProjectFile(project)));
+    expect(parsed.sources[0]?.embeddedAudio).toBe('QUJDREVG');
+  });
+
   it('rejects unrelated or corrupt files', () => {
     expect(() => parseProjectFile('not json')).toThrow();
     expect(() => parseProjectFile(JSON.stringify({ app: 'Other', version: 1 }))).toThrow();

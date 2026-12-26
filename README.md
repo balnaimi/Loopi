@@ -43,7 +43,8 @@ Loopi is intentionally focused: import audio, find a clean loop, preview it on r
 - **Mouse-wheel zoom and pan:** scroll the mouse wheel over the waveform or arrangement timeline to zoom around the pointer; hold Shift while scrolling to pan horizontally.
 - **Tempo sync:** the optional "Sync to project tempo" mode time-stretches loops from different BPMs to the project BPM while preserving pitch.
 - **WAV export:** export the current loop (with repeats, original or project tempo, edge fade, normalization, 44.1/48 kHz sample rate, and 16/24/32-bit float precision) or the full arrangement.
-- **Project files:** save and reopen `.loopi` projects, with undo/redo (80 steps) and an unsaved-changes guard on close, new, and open.
+- **Project files:** save and reopen `.loopi` projects, with markers, undo/redo (80 steps), and an unsaved-changes guard on close, new, and open.
+- **Project safety:** **Save portable copy…** embeds all source audio inside a new `.loopi` file. Unsaved work creates a local recovery snapshot that is offered after a crash, recent projects are listed in the project menu, and missing source files are kept along with their loops and clips so they can be relinked.
 - **In-app user guide:** a localized guide covers quick start, tempo and grid, slicing, arranging, exporting, projects, shortcuts, and troubleshooting. Open it from the top bar, the welcome screen, the project menu, or with F1.
 - **Localization:** English is the default; Arabic switches interface chrome and panels to RTL while the arrangement canvas remains left-to-right, matching the playback direction. All natural-language UI copy lives in separate JSON files under [`locales/`](locales/).
 
@@ -52,14 +53,14 @@ Loopi is intentionally focused: import audio, find a clean loop, preview it on r
 Download the latest **Linux x86_64 AppImage** from [GitHub Releases](https://github.com/balnaimi/Loopi/releases/latest) or the [project website](https://balnaimi.github.io/Loopi/). Then run:
 
 ```bash
-chmod +x Loopi-1.5.0-x86_64.AppImage
-./Loopi-1.5.0-x86_64.AppImage
+chmod +x Loopi-1.6.0-x86_64.AppImage
+./Loopi-1.6.0-x86_64.AppImage
 ```
 
 If your system does not have FUSE 2 support, run the AppImage with its built-in extraction mode:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.5.0-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.6.0-x86_64.AppImage
 ```
 
 The app needs a working desktop session (Wayland or X11) and an audio output. It is self-contained apart from the standard desktop libraries that Electron expects. The AppImage's desktop entry uses the `loopi` desktop name and includes the application icon.
@@ -71,7 +72,7 @@ Requirements: Linux, Node.js 26 and npm. The project uses Electron 45, Vite 8, R
 ```bash
 npm ci
 npm run build
-npm run package        # writes release/Loopi-1.5.0-x86_64.AppImage
+npm run package        # writes release/Loopi-1.6.0-x86_64.AppImage
 ```
 
 Useful development commands:
@@ -119,7 +120,7 @@ Shortcuts are ignored while typing in a text field or when a modal or menu is op
 
 ## In-app user guide
 
-Loopi includes the guide inside the app itself. Open it with the **User guide** button in the top bar (book icon), the *Read the user guide* button on the welcome screen, **Project menu → User guide**, or **F1**. The guide has eight chapters: Quick start, Tempo & grid, Slice & save, Arrange, Preview & export, Projects & files, Shortcuts, and Troubleshooting. It follows the selected language, including a right-to-left layout in Arabic, and explains that the arrangement time axis stays left-to-right. The Slice & save chapter also covers the loop-start assistant, loop health, and transient slicing. The Arrange chapter covers multi-selection, clipboard shortcuts, and project markers. The **Keyboard shortcuts** item in the project menu opens the guide directly at its Shortcuts chapter.
+Loopi includes the guide inside the app itself. Open it with the **User guide** button in the top bar (book icon), the *Read the user guide* button on the welcome screen, **Project menu → User guide**, or **F1**. The guide has eight chapters: Quick start, Tempo & grid, Slice & save, Arrange, Preview & export, Projects & files, Shortcuts, and Troubleshooting. It follows the selected language, including a right-to-left layout in Arabic, and explains that the arrangement time axis stays left-to-right. The Slice & save chapter also covers the loop-start assistant, loop health, and transient slicing. The Arrange chapter covers multi-selection, clipboard shortcuts, and project markers. The Projects & files chapter covers portable copies, recovery, recent projects, and relinking. The **Keyboard shortcuts** item in the project menu opens the guide directly at its Shortcuts chapter.
 
 ## Finding a cut-off start
 
@@ -183,13 +184,15 @@ Audio is decoded at the Web Audio context sample rate (typically 44.1 kHz) and p
 - The song export includes audible tracks, honoring mute and solo. If every track is muted, export is disabled and the dialog explains why.
 - Normalization scales the mixed result to a -0.1 dBFS peak.
 
-## Project files and the loop library
+## Project files, safety, and the loop library
 
 A `.loopi` file is versioned JSON. It stores the project name, BPM, sync setting, sources (including their absolute file paths and tempo metadata), saved loops, tracks, clips, and project markers. The current format is version 2; version 1 projects still open and clips without fade data receive the 2 ms default.
 
-- Source audio is **not embedded** in the project. Keep the source files in place when sharing or moving a project. If a source cannot be found when opening a project, Loopi warns the user, drops the affected items, and keeps the usable project data.
+- Normal projects reference source audio by absolute path. Keep the source files in place when sharing or moving a normal `.loopi` file; **Save portable copy…** creates a new `.loopi` file with every source audio file embedded as base64. The working project and its path stay unchanged.
+- Missing source files are kept in the project along with their loops and clips. Opening a project with missing audio opens the **Relink missing files** dialog; replacements must match the original source duration. The project menu can reopen the dialog later.
+- Unsaved changes are snapshotted to local app storage for crash recovery. The next launch offers to restore or discard the snapshot. Saving, opening, or starting a new project clears it. Autosave is best-effort and does not replace saving the project file.
+- The project menu lists recent projects for quick reopening. The list is stored locally on this desktop.
 - Saved loops live inside the current project and are saved with it. Starting a new project starts a new loop shelf.
-- The source paths are absolute on this Linux desktop, matching the file-dialog behavior.
 - Undo/redo history is in memory for the current session and is not stored in the project file.
 
 ## Languages and right-to-left support
@@ -217,8 +220,8 @@ Loopi implements these needs directly. The research document also lists tools re
 
 ## Testing
 
-- **Unit tests (Vitest):** BPM detection and filename hints, WSOLA time stretching, WAV encoding and normalization, bar-grid helpers, auto-slice planning, batch loop-store history, project-file sanitization, arrangement timing/gain calculations, marker and clipboard actions, waveform peak reduction, wheel-zoom gesture helpers, clip-waveform path generation, tap-tempo helpers, loop-start assistant calculations, onset and loop-health analysis, transient slicing, localization parity/isolation, and website translation/asset checks.
-- **End-to-end tests (Playwright + Electron):** default English, all compressed import formats, slicing/undo/redo/loop WAV export, auto-slice review and batch undo, arrangement/time-stretch/song WAV export at 48 kHz, drag/drop/resize/duplicate/delete, mouse-wheel zoom and Shift+wheel panning, waveform previews inside arrangement clips, multi-select, clipboard shortcuts, Alt-drag copies, project markers, the loop-start assistant, loop health, transient slicing, clip fades, the in-app user guide, English-to-Arabic switching, the left-to-right Arabic arrangement layout, project save/new/open, and the unsaved-close prompt.
+- **Unit tests (Vitest):** BPM detection and filename hints, WSOLA time stretching, WAV encoding and normalization, bar-grid helpers, auto-slice planning, batch loop-store history, project-file sanitization, embedded-audio projects, source relinking, arrangement timing/gain calculations, marker and clipboard actions, waveform peak reduction, wheel-zoom gesture helpers, clip-waveform path generation, tap-tempo helpers, loop-start assistant calculations, onset and loop-health analysis, transient slicing, localization parity/isolation, and website translation/asset checks.
+- **End-to-end tests (Playwright + Electron):** default English, all compressed import formats, slicing/undo/redo/loop WAV export, auto-slice review and batch undo, arrangement/time-stretch/song WAV export at 48 kHz, drag/drop/resize/duplicate/delete, mouse-wheel zoom and Shift+wheel panning, waveform previews inside arrangement clips, multi-select, clipboard shortcuts, Alt-drag copies, project markers, portable copies, recent projects, autosave recovery, missing-source relinking, the loop-start assistant, loop health, transient slicing, clip fades, the in-app user guide, English-to-Arabic switching, the left-to-right Arabic arrangement layout, project save/new/open, and the unsaved-close prompt.
 
 ```bash
 npm test
@@ -262,7 +265,7 @@ docs/locales/  Website translation files
 - There is no key detection, automatic stem separation, recording, MIDI, effects rack, or undo history persistence.
 - The loop shelf is per project, not a cross-project global asset browser.
 - Auto-slice currently operates on the whole source at the grid offset and shows up to 64 candidates per dialog. For very long sources, choose a longer bar length or adjust the grid offset.
-- Imported source audio is referenced rather than copied; projects are not self-contained archives. Missing sources are removed on load with a warning.
+- Normal projects reference source audio rather than copying it; use **Save portable copy…** for a self-contained archive. Autosave is a crash-recovery snapshot, not a replacement for a saved project file. Relinking currently requires the replacement file to match the original duration.
 - The loop-start assistant creates whole-bar loops; if the chosen first beat leaves less than one complete bar, Apply is disabled until the start is moved earlier or the BPM is lowered.
 - Export is WAV only. MP3/FLAC/OGG export is a possible future addition.
 - The source waveform is previewed, but there is no destructive editor, per-loop fade envelope, or markers within a loop.

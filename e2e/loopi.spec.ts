@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { test, expect } from './base';
+import { fixturePath, test, expect } from './base';
 import {
   addLoopAtPlayhead,
   expectInitialEnglish,
@@ -811,5 +811,107 @@ test.describe('Loopi desktop workflows', () => {
       ),
     ]);
     await discardClick;
+  });
+
+  test('saves a portable copy and reopens it from recent projects', async ({ desktop }) => {
+    const { page, app, baseDir } = desktop;
+    const tempSource = path.join(baseDir, 'portable-source.wav');
+    fs.copyFileSync(fixturePath('drums_120bpm_4bars.wav'), tempSource);
+    await stubOpenDialog(app, [tempSource]);
+    await page.getByRole('button', { name: 'Import audio', exact: true }).first().click();
+    await expect(page.locator('.source-card')).toHaveCount(1, { timeout: 20_000 });
+    await saveLoop(page);
+
+    const portablePath = path.join(baseDir, 'portable-copy.loopi');
+    await stubSaveDialog(app, portablePath);
+    await page.getByRole('button', { name: 'Project menu', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Save portable copy…', exact: true }).click();
+    await expect.poll(() => fs.existsSync(portablePath), { timeout: 20_000 }).toBe(true);
+    await expect(
+      page.locator('.toast-message').filter({ hasText: 'Portable copy saved' }),
+    ).toBeVisible();
+    await expect(page.locator('.blocking-overlay')).toHaveCount(0);
+    const packed = JSON.parse(fs.readFileSync(portablePath, 'utf8')) as {
+      sources: Array<{ embeddedAudio?: string }>;
+    };
+    expect(packed.sources[0]?.embeddedAudio).toBeTruthy();
+
+    fs.rmSync(tempSource);
+    await page.getByRole('button', { name: 'Project menu', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'New project' }).click();
+    const unsaved = page.getByRole('dialog');
+    await expect(unsaved).toBeVisible();
+    await unsaved.getByRole('button', { name: 'Discard', exact: true }).click();
+    await expect(page.locator('.source-card')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Project menu', exact: true }).click();
+    await page
+      .getByRole('menuitem', { name: path.basename(portablePath), exact: true })
+      .click();
+    await expect(page.locator('.source-card')).toHaveCount(1, { timeout: 20_000 });
+    await expect(page.locator('.source-card.is-missing')).toHaveCount(0);
+    await page.locator('.sidebar-tab').filter({ hasText: 'Loops' }).click();
+    await expect(page.locator('.loop-card')).toHaveCount(1);
+  });
+
+  test('recovers an unsaved project after a reload', async ({ desktop }) => {
+    const { page } = desktop;
+    await importFixtures(desktop, ['drums_120bpm_4bars.wav'], 1);
+    await saveLoop(page);
+    await expect
+      .poll(
+        () => page.evaluate(() => window.localStorage.getItem('loopi.autosave.v1')),
+        { timeout: 5_000 },
+      )
+      .not.toBeNull();
+
+    await page.reload();
+    const dialog = page.getByRole('dialog');
+    await expect(
+      dialog.getByRole('heading', { name: 'Recover unsaved project?' }),
+    ).toBeVisible();
+    await dialog.getByRole('button', { name: 'Restore project', exact: true }).click();
+    await expect(dialog).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.locator('.source-card')).toHaveCount(1);
+    await page.locator('.sidebar-tab').filter({ hasText: 'Loops' }).click();
+    await expect(page.locator('.loop-card')).toHaveCount(1);
+  });
+
+  test('keeps missing sources linked and relinks the audio file', async ({ desktop }) => {
+    const { page, app, baseDir } = desktop;
+    const tempSource = path.join(baseDir, 'missing-source.wav');
+    fs.copyFileSync(fixturePath('drums_120bpm_4bars.wav'), tempSource);
+    await stubOpenDialog(app, [tempSource]);
+    await page.getByRole('button', { name: 'Import audio', exact: true }).first().click();
+    await expect(page.locator('.source-card')).toHaveCount(1, { timeout: 20_000 });
+    await saveLoop(page);
+
+    const projectPath = path.join(baseDir, 'needs-relink.loopi');
+    await stubSaveDialog(app, projectPath);
+    await page.keyboard.press('Control+s');
+    await expect.poll(() => fs.existsSync(projectPath), { timeout: 20_000 }).toBe(true);
+
+    await page.keyboard.press('Control+n');
+    await expect(page.locator('.source-card')).toHaveCount(0);
+    fs.rmSync(tempSource);
+    await stubOpenDialog(app, [projectPath]);
+    await page.keyboard.press('Control+o');
+
+    const dialog = page.getByRole('dialog');
+    await expect(
+      dialog.getByRole('heading', { name: 'Relink missing files' }),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.source-card.is-missing')).toHaveCount(1);
+    await expect(
+      page.locator('.source-missing-badge'),
+    ).toContainText('Missing file');
+
+    await stubOpenDialog(app, [fixturePath('drums_120bpm_4bars.wav')]);
+    await dialog.getByRole('button', { name: 'Locate', exact: true }).click();
+    await expect(dialog).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.locator('.source-card.is-missing')).toHaveCount(0);
+    await expect(page.locator('.source-card')).toHaveCount(1);
+    await page.locator('.sidebar-tab').filter({ hasText: 'Loops' }).click();
+    await expect(page.locator('.loop-card')).toHaveCount(1);
   });
 });

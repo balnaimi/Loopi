@@ -13,6 +13,8 @@ export interface Source {
   bpmSource: BpmSource;
   gridOffset: number;
   key: string;
+  /** Optional base64 audio payload for a self-contained project copy. */
+  embeddedAudio?: string;
 }
 
 export interface Loop {

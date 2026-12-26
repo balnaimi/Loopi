@@ -39,6 +39,9 @@ interface UiState {
   timelineZoom: number;
   loopPreview: boolean;
   metronome: boolean;
+  missingSourceIds: string[];
+  relinkDialogOpen: boolean;
+  recentProjects: string[];
   importing: ImportProgress | null;
   busy: BusyState | null;
 
@@ -63,6 +66,11 @@ interface UiState {
   setTimelineZoom: (zoom: number) => void;
   setLoopPreview: (enabled: boolean) => void;
   setMetronome: (enabled: boolean) => void;
+  setMissingSourceIds: (ids: string[]) => void;
+  removeMissingSourceId: (id: string) => void;
+  setRelinkDialogOpen: (open: boolean) => void;
+  addRecentProject: (path: string) => void;
+  removeRecentProject: (path: string) => void;
   setImporting: (progress: ImportProgress | null) => void;
   setBusy: (busy: BusyState | null) => void;
   resetForProject: (firstSource?: Source | null, firstTrackId?: string | null) => void;
@@ -85,6 +93,9 @@ export const useUiStore = create<UiState>()(
       timelineZoom: 30,
       loopPreview: true,
       metronome: false,
+      missingSourceIds: [],
+      relinkDialogOpen: false,
+      recentProjects: [],
       importing: null,
       busy: null,
 
@@ -168,6 +179,33 @@ export const useUiStore = create<UiState>()(
         set({ timelineZoom: clamp(zoom, MIN_TIMELINE_ZOOM, MAX_TIMELINE_ZOOM) }),
       setLoopPreview: (loopPreview) => set({ loopPreview }),
       setMetronome: (metronome) => set({ metronome }),
+      setMissingSourceIds: (missingSourceIds) => set({ missingSourceIds }),
+      removeMissingSourceId: (id) =>
+        set((state) => {
+          const missingSourceIds = state.missingSourceIds.filter(
+            (item) => item !== id,
+          );
+          return {
+            missingSourceIds,
+            relinkDialogOpen:
+              missingSourceIds.length === 0 ? false : state.relinkDialogOpen,
+          };
+        }),
+      setRelinkDialogOpen: (relinkDialogOpen) => set({ relinkDialogOpen }),
+      addRecentProject: (path) =>
+        set((state) => {
+          if (!path) return state;
+          return {
+            recentProjects: [
+              path,
+              ...state.recentProjects.filter((item) => item !== path),
+            ].slice(0, 8),
+          };
+        }),
+      removeRecentProject: (path) =>
+        set((state) => ({
+          recentProjects: state.recentProjects.filter((item) => item !== path),
+        })),
       setImporting: (importing) => set({ importing }),
       setBusy: (busy) => set({ busy }),
       resetForProject: (firstSource = null, firstTrackId = null) =>
@@ -181,6 +219,8 @@ export const useUiStore = create<UiState>()(
           selectedClipIds: [],
           selectedTrackId: firstTrackId,
           regions: firstSource ? { [firstSource.id]: defaultLoopRegion(firstSource) } : {},
+          missingSourceIds: [],
+          relinkDialogOpen: false,
           importing: null,
           busy: null,
           loopZoom: 1,
@@ -195,6 +235,7 @@ export const useUiStore = create<UiState>()(
         timelineZoom: state.timelineZoom,
         loopPreview: state.loopPreview,
         metronome: state.metronome,
+        recentProjects: state.recentProjects,
       }),
     },
   ),

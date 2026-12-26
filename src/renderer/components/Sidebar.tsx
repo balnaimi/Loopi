@@ -7,6 +7,7 @@ import {
   Pencil,
   Play,
   Plus,
+  RefreshCw,
   Search,
   Square,
   Trash2,
@@ -215,6 +216,8 @@ export function Sidebar() {
   const view = useUiStore((state) => state.view);
   const importing = useUiStore((state) => state.importing);
   const metronome = useUiStore((state) => state.metronome);
+  const missingSourceIds = useUiStore((state) => state.missingSourceIds);
+  const setRelinkDialogOpen = useUiStore((state) => state.setRelinkDialogOpen);
   const setView = useUiStore((state) => state.setView);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -424,6 +427,7 @@ export function Sidebar() {
                 className={clsx(
                   'library-card source-card',
                   source.id === selectedSourceId && 'is-selected',
+                  missingSourceIds.includes(source.id) && 'is-missing',
                 )}
               >
                 <button
@@ -439,8 +443,24 @@ export function Sidebar() {
                     {formatClock(source.duration, false)} · {formatBpm(source.bpm)} {t('units.bpm')}
                     {source.key ? ` · ${source.key}` : ''}
                   </span>
+                  {missingSourceIds.includes(source.id) ? (
+                    <span className="source-missing-badge">
+                      {t('sidebar.sourceMissing')}
+                    </span>
+                  ) : null}
                 </button>
                 <div className="library-card-actions">
+                  {missingSourceIds.includes(source.id) ? (
+                    <button
+                      type="button"
+                      className="icon-button icon-button-small secondary-action"
+                      title={t('sidebar.relinkSource')}
+                      aria-label={t('sidebar.relinkSource')}
+                      onClick={() => setRelinkDialogOpen(true)}
+                    >
+                      <RefreshCw size={13} />
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     className="icon-button icon-button-small secondary-action"

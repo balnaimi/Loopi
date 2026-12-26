@@ -1406,6 +1406,28 @@ input[type='range']:focus-visible {
   white-space: nowrap;
 }
 
+.source-card.is-missing .library-card-title {
+  color: #ffca8b;
+}
+
+.source-card.is-missing .secondary-action {
+  opacity: 1;
+}
+
+.source-missing-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  margin-top: 1px;
+  padding: 0 6px;
+  color: #ffca8b;
+  font-size: 10px;
+  font-weight: 650;
+  background: rgba(255, 173, 102, 0.09);
+  border: 1px solid rgba(255, 173, 102, 0.22);
+  border-radius: 999px;
+}
+
 .library-card-actions {
   display: flex;
   align-items: center;
@@ -3264,6 +3286,48 @@ input[type='range']:focus-visible {
   color: var(--text-2);
   font-size: 13px;
   line-height: 1.65;
+}
+
+.relink-list {
+  display: grid;
+  gap: 8px;
+  max-height: 300px;
+  margin: 12px 0 10px;
+  overflow-y: auto;
+}
+
+.relink-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.relink-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.relink-copy strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.relink-copy span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .inline-warning {

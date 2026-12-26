@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { LoaderCircle, Upload } from 'lucide-react';
 import { Arrangement } from '@/components/Arrangement';
 import { LoopLab } from '@/components/LoopLab';
+import { MissingSourcesDialog } from '@/components/MissingSourcesDialog';
+import { RecoveryDialog } from '@/components/RecoveryDialog';
 import { Sidebar } from '@/components/Sidebar';
 import { ToastHost } from '@/components/ToastHost';
 import { TopBar } from '@/components/TopBar';
@@ -16,14 +18,30 @@ import {
   selectAllClips,
 } from '@/actions/arrangementActions';
 import { importAudioWithDialog, importDroppedFiles } from '@/actions/importAudio';
-import { newProject, openProject, saveProject } from '@/actions/projectActions';
+import {
+  clearAutosave,
+  readAutosave,
+  writeAutosave,
+  type AutosaveRecord,
+} from '@/actions/autosave';
+import {
+  newProject,
+  openProject,
+  openProjectAtPath,
+  restoreAutosave,
+  saveProject,
+} from '@/actions/projectActions';
 import { stopPlayback, toggleLoopPlayback, toggleSongPlayback } from '@/actions/playback';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useProjectStore } from '@/store/projectStore';
 import { useTransportStore } from '@/store/transportStore';
 import { useUiStore } from '@/store/uiStore';
 
-type PendingIntent = 'new' | 'open' | 'close';
+type PendingIntent =
+  | { kind: 'new' }
+  | { kind: 'open' }
+  | { kind: 'close' }
+  | { kind: 'open-recent'; path: string };
 
 function cleanupSelections(): void {
   const project = useProjectStore.getState();
@@ -99,14 +117,18 @@ export default function App() {
   const [pendingIntent, setPendingIntent] = useState<PendingIntent | null>(null);
   const [guardSaving, setGuardSaving] = useState(false);
   const [guideChapter, setGuideChapter] = useState<GuideChapter | null>(null);
+  const [recoveryRecord, setRecoveryRecord] = useState<AutosaveRecord | null>(null);
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
   const [fileDropActive, setFileDropActive] = useState(false);
   const dragDepth = useRef(0);
 
   const executeIntent = useCallback((intent: PendingIntent) => {
-    if (intent === 'close') {
+    if (intent.kind === 'close') {
       window.loopi.confirmClose();
-    } else if (intent === 'open') {
+    } else if (intent.kind === 'open') {
       void openProject();
+    } else if (intent.kind === 'open-recent') {
+      void openProjectAtPath(intent.path);
     } else {
       newProject();
     }
@@ -122,6 +144,36 @@ export default function App() {
     },
     [executeIntent],
   );
+
+  useEffect(() => {
+    const record = readAutosave();
+    if (record) setRecoveryRecord(record);
+
+    let timer: number | null = null;
+    const unsubscribe = useProjectStore.subscribe((state) => {
+      if (!state.dirty) return;
+      if (timer !== null) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        timer = null;
+        const current = useProjectStore.getState();
+        if (current.dirty) {
+          writeAutosave(current, current.projectPath);
+        }
+      }, 900);
+    });
+    const onBeforeUnload = () => {
+      const current = useProjectStore.getState();
+      if (current.dirty) {
+        writeAutosave(current, current.projectPath);
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => {
+      unsubscribe();
+      if (timer !== null) window.clearTimeout(timer);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+    };
+  }, []);
 
   // Stop any playback when the project's audio content changes, and repair
   // selections that point at removed sources, loops, clips, or tracks.
@@ -167,7 +219,7 @@ export default function App() {
     const removeListener = window.loopi.onCloseRequested(() => {
       if (document.querySelector('.modal-backdrop')) return;
       if (useUiStore.getState().busy) return;
-      requestGuarded('close');
+      requestGuarded({ kind: 'close' });
     });
     return removeListener;
   }, [requestGuarded]);
@@ -201,12 +253,12 @@ export default function App() {
         }
         if (key === 'o') {
           event.preventDefault();
-          requestGuarded('open');
+          requestGuarded({ kind: 'open' });
           return;
         }
         if (key === 'n') {
           event.preventDefault();
-          requestGuarded('new');
+          requestGuarded({ kind: 'new' });
           return;
         }
         if (typing) return;
@@ -359,14 +411,33 @@ export default function App() {
   const handleGuardDiscard = () => {
     const intent = pendingIntent;
     setPendingIntent(null);
+    clearAutosave();
     if (intent) executeIntent(intent);
+  };
+
+  const handleRecoveryRestore = async () => {
+    if (!recoveryRecord || recoveryBusy) return;
+    setRecoveryBusy(true);
+    const restored = await restoreAutosave(recoveryRecord);
+    setRecoveryBusy(false);
+    if (restored) {
+      setRecoveryRecord(null);
+    }
+  };
+
+  const handleRecoveryDiscard = () => {
+    clearAutosave();
+    setRecoveryRecord(null);
   };
 
   return (
     <div className="app">
       <TopBar
-        onRequestNew={() => requestGuarded('new')}
-        onRequestOpen={() => requestGuarded('open')}
+        onRequestNew={() => requestGuarded({ kind: 'new' })}
+        onRequestOpen={() => requestGuarded({ kind: 'open' })}
+        onOpenRecent={(path) =>
+          requestGuarded({ kind: 'open-recent', path })
+        }
         onImportAudio={() => {
           void importAudioWithDialog();
         }}
@@ -413,6 +484,18 @@ export default function App() {
         }}
         onDiscard={handleGuardDiscard}
         onCancel={() => setPendingIntent(null)}
+      />
+
+      <MissingSourcesDialog />
+
+      <RecoveryDialog
+        open={recoveryRecord !== null}
+        record={recoveryRecord}
+        busy={recoveryBusy}
+        onRestore={() => {
+          void handleRecoveryRestore();
+        }}
+        onDiscard={handleRecoveryDiscard}
       />
 
       <UserGuideDialog

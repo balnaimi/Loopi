@@ -2,21 +2,24 @@ import {
   BookOpen,
   FilePlus2,
   FolderOpen,
+  History,
   Keyboard,
   Languages,
   MoreHorizontal,
+  Package,
   Redo2,
   Save,
   SaveAll,
   Undo2,
+  Unlink,
   Upload,
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { DropdownMenu, type DropdownMenuItem } from './DropdownMenu';
 import { NumberField } from './NumberField';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatBpm } from '@shared/util';
-import { saveProject } from '@/actions/projectActions';
+import { fileBaseName, formatBpm } from '@shared/util';
+import { savePortableProjectCopy, saveProject } from '@/actions/projectActions';
 import { useProjectStore } from '@/store/projectStore';
 import { useTransportStore } from '@/store/transportStore';
 import { useUiStore } from '@/store/uiStore';
@@ -25,11 +28,18 @@ import type { GuideChapter } from './UserGuideDialog';
 interface TopBarProps {
   onRequestNew: () => void;
   onRequestOpen: () => void;
+  onOpenRecent: (path: string) => void;
   onImportAudio: () => void;
   onShowGuide: (chapter: GuideChapter) => void;
 }
 
-export function TopBar({ onRequestNew, onRequestOpen, onImportAudio, onShowGuide }: TopBarProps) {
+export function TopBar({
+  onRequestNew,
+  onRequestOpen,
+  onOpenRecent,
+  onImportAudio,
+  onShowGuide,
+}: TopBarProps) {
   const { t, languages, language, setLanguage } = useI18n();
   const projectName = useProjectStore((state) => state.name);
   const projectBpm = useProjectStore((state) => state.bpm);
@@ -43,6 +53,9 @@ export function TopBar({ onRequestNew, onRequestOpen, onImportAudio, onShowGuide
   const view = useUiStore((state) => state.view);
   const setView = useUiStore((state) => state.setView);
   const setSidebarTab = useUiStore((state) => state.setSidebarTab);
+  const recentProjects = useUiStore((state) => state.recentProjects);
+  const missingSourceIds = useUiStore((state) => state.missingSourceIds);
+  const setRelinkDialogOpen = useUiStore((state) => state.setRelinkDialogOpen);
   const activeLanguage = languages.find((pack) => pack.code === language);
 
   const switchView = (next: 'loop' | 'arrange') => {
@@ -77,11 +90,48 @@ export function TopBar({ onRequestNew, onRequestOpen, onImportAudio, onShowGuide
       },
     },
     {
+      key: 'save-portable',
+      label: t('topbar.savePortable'),
+      icon: <Package size={16} />,
+      onSelect: () => {
+        void savePortableProjectCopy();
+      },
+    },
+    {
       key: 'import',
       label: t('topbar.importAudio'),
       icon: <Upload size={16} />,
       onSelect: onImportAudio,
     },
+    ...(recentProjects.length > 0
+      ? [
+          {
+            key: 'recent-heading',
+            label: t('topbar.recentProjects'),
+            icon: <History size={16} />,
+            disabled: true,
+            separatorBefore: true,
+            onSelect: () => undefined,
+          },
+          ...recentProjects.slice(0, 5).map((path, index) => ({
+            key: `recent-${index}-${path}`,
+            label: fileBaseName(path),
+            icon: <History size={16} />,
+            onSelect: () => onOpenRecent(path),
+          })),
+        ]
+      : []),
+    ...(missingSourceIds.length > 0
+      ? [
+          {
+            key: 'relink-missing',
+            label: t('topbar.relinkMissing'),
+            icon: <Unlink size={16} />,
+            separatorBefore: true,
+            onSelect: () => setRelinkDialogOpen(true),
+          },
+        ]
+      : []),
     {
       key: 'guide',
       label: t('topbar.guide'),

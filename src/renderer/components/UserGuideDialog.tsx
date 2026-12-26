@@ -88,6 +88,10 @@ const EXPORT_POINTS = [
 const PROJECT_POINTS = [
   ['guide.projects.saveTitle', 'guide.projects.saveBody'],
   ['guide.projects.sourcesTitle', 'guide.projects.sourcesBody'],
+  ['guide.projects.portableTitle', 'guide.projects.portableBody'],
+  ['guide.projects.autosaveTitle', 'guide.projects.autosaveBody'],
+  ['guide.projects.recentTitle', 'guide.projects.recentBody'],
+  ['guide.projects.relinkTitle', 'guide.projects.relinkBody'],
   ['guide.projects.libraryTitle', 'guide.projects.libraryBody'],
   ['guide.projects.formatsTitle', 'guide.projects.formatsBody'],
 ] as const;

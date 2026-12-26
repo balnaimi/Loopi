@@ -1,12 +1,18 @@
 import { audioEngine } from '@audio/engine';
-import { parseProjectFile, buildProjectFile } from '@shared/projectFile';
-import type { ProjectData } from '@shared/types';
-import { ensureExtension, fileBaseName, safeFileName } from '@shared/util';
+import { buildProjectFile, parseProjectFile } from '@shared/projectFile';
+import type { ProjectData, Source } from '@shared/types';
+import {
+  ensureExtension,
+  fileBaseName,
+  safeFileName,
+} from '@shared/util';
+import { clearAutosave, type AutosaveRecord } from '@/actions/autosave';
 import { tGlobal } from '@/i18n/I18nProvider';
 import { useProjectStore } from '@/store/projectStore';
 import { useToastStore } from '@/store/toastStore';
 import { useTransportStore } from '@/store/transportStore';
 import { useUiStore } from '@/store/uiStore';
+import { selectSourceInLibrary } from './selection';
 
 const LAST_PROJECT_DIR = 'loopi.lastProjectDir';
 
@@ -27,8 +33,33 @@ function setLastDir(directory: string | null): void {
   }
 }
 
+function directoryOf(filePath: string): string {
+  const normalized = filePath.replaceAll('\\', '/');
+  const index = normalized.lastIndexOf('/');
+  if (index < 0) return '';
+  return index === 0 ? '/' : normalized.slice(0, index);
+}
+
 function bytesToArrayBuffer(data: Uint8Array): ArrayBuffer {
   return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
+}
+
+function bytesToBase64(data: Uint8Array): string {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < data.length; offset += chunkSize) {
+    binary += String.fromCharCode(...data.subarray(offset, offset + chunkSize));
+  }
+  return window.btoa(binary);
+}
+
+function base64ToBytes(value: string): Uint8Array {
+  const binary = window.atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
 }
 
 function toast(
@@ -38,6 +69,11 @@ function toast(
   action?: { labelKey: string; onClick: () => void },
 ): void {
   useToastStore.getState().push({ messageKey, tone, params, action });
+}
+
+function missingNameList(missing: Source[]): string {
+  const shown = missing.slice(0, 3).map((source) => source.name).join(', ');
+  return missing.length > 3 ? `${shown}…` : shown;
 }
 
 export async function saveProject(saveAs = false): Promise<boolean> {
@@ -76,6 +112,8 @@ export async function saveProject(saveAs = false): Promise<boolean> {
     const result = await window.loopi.writeFile(path, data);
     const savedPath = result.path ?? path;
     useProjectStore.getState().markSaved(savedPath);
+    clearAutosave();
+    useUiStore.getState().addRecentProject(savedPath);
     toast(
       'toast.projectSaved',
       'success',
@@ -95,47 +133,202 @@ export async function saveProject(saveAs = false): Promise<boolean> {
   }
 }
 
+/**
+ * Save a copy of the project with every source audio file embedded in the
+ * JSON. The current working project and its path are not changed.
+ */
+export async function savePortableProjectCopy(): Promise<boolean> {
+  const project = useProjectStore.getState();
+  if (project.sources.length === 0) {
+    toast('toast.portableNoSources', 'info');
+    return false;
+  }
+  let path = '';
+  try {
+    const defaultName = `${safeFileName(
+      project.name || tGlobal('project.untitled'),
+      tGlobal('project.untitled'),
+    )}.loopi`;
+    const result = await window.loopi.showSaveDialog({
+      title: tGlobal('dialog.savePortable.title'),
+      filterName: tGlobal('dialog.projectFilter'),
+      defaultName,
+      defaultDir: getLastDir(),
+      extensions: ['loopi'],
+      purpose: 'project',
+    });
+    if (!result.path) return false;
+    path = ensureExtension(result.path, 'loopi');
+    setLastDir(result.dir);
+  } catch {
+    toast('toast.saveFailed', 'error');
+    return false;
+  }
+
+  useUiStore.getState().setBusy({ messageKey: 'busy.packingProject' });
+  try {
+    const prepared: Source[] = [];
+    const failed: string[] = [];
+    for (const source of project.sources) {
+      if (source.embeddedAudio) {
+        prepared.push({ ...source });
+        continue;
+      }
+      if (!source.path) {
+        failed.push(source.name);
+        continue;
+      }
+      try {
+        const bytes = await window.loopi.readFile(source.path);
+        prepared.push({ ...source, embeddedAudio: bytesToBase64(bytes) });
+      } catch (error) {
+        console.warn(`Could not pack source ${source.name}`, error);
+        failed.push(source.name);
+      }
+    }
+    if (failed.length > 0) {
+      toast(
+        'toast.portableMissingSources',
+        'warning',
+        { count: failed.length, names: failed.slice(0, 3).join(', ') },
+      );
+      return false;
+    }
+    const file = buildProjectFile({ ...project, sources: prepared });
+    const data = new TextEncoder().encode(JSON.stringify(file, null, 2));
+    const result = await window.loopi.writeFile(path, data);
+    const savedPath = result.path ?? path;
+    useUiStore.getState().addRecentProject(savedPath);
+    toast(
+      'toast.portableSaved',
+      'success',
+      { name: fileBaseName(savedPath) },
+      {
+        labelKey: 'toast.showInFolder',
+        onClick: () => {
+          void window.loopi.showItemInFolder(savedPath);
+        },
+      },
+    );
+    return true;
+  } catch (error) {
+    console.error('Failed to save portable project', error);
+    toast('toast.saveFailed', 'error');
+    return false;
+  } finally {
+    useUiStore.getState().setBusy(null);
+  }
+}
+
+async function decodeSourceBytes(bytes: Uint8Array): Promise<AudioBuffer> {
+  return audioEngine.decodeAudioBuffer(bytesToArrayBuffer(bytes));
+}
+
+async function loadSourceBuffer(source: Source): Promise<AudioBuffer | null> {
+  if (source.embeddedAudio) {
+    try {
+      return await decodeSourceBytes(base64ToBytes(source.embeddedAudio));
+    } catch (error) {
+      console.warn(`Embedded audio failed for ${source.name}`, error);
+    }
+  }
+  if (source.path) {
+    try {
+      const bytes = await window.loopi.readFile(source.path);
+      return await decodeSourceBytes(bytes);
+    } catch (error) {
+      console.warn(`Could not load project source ${source.path}`, error);
+    }
+  }
+  return null;
+}
+
 async function loadProjectSources(data: ProjectData): Promise<{
-  filtered: ProjectData;
   entries: Array<[string, AudioBuffer]>;
-  missing: string[];
+  missing: Source[];
 }> {
   const entries: Array<[string, AudioBuffer]> = [];
-  const missing: string[] = [];
-  const okSourceIds = new Set<string>();
+  const missing: Source[] = [];
   const total = data.sources.length;
   for (const [index, source] of data.sources.entries()) {
     useUiStore.getState().setBusy({
       messageKey: 'busy.loadingSources',
       params: { done: index + 1, total },
     });
-    if (!source.path) {
-      missing.push(source.name);
-      continue;
-    }
-    try {
-      const dataBytes = await window.loopi.readFile(source.path);
-      const buffer = await audioEngine.decodeAudioBuffer(bytesToArrayBuffer(dataBytes));
+    const buffer = await loadSourceBuffer(source);
+    if (buffer) {
       entries.push([source.id, buffer]);
-      okSourceIds.add(source.id);
-    } catch (error) {
-      console.warn(`Could not load project source ${source.path}`, error);
-      missing.push(source.name);
+    } else {
+      missing.push(source);
     }
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
   }
-  if (missing.length === 0) {
-    return { filtered: data, entries, missing };
+  return { entries, missing };
+}
+
+async function applyLoadedProject(
+  data: ProjectData,
+  projectPath: string | null,
+  options: { dirty?: boolean } = {},
+): Promise<Source[]> {
+  const { entries, missing } = await loadProjectSources(data);
+  audioEngine.replaceSourceBuffers(entries);
+  const loadedIds = new Set(entries.map(([id]) => id));
+  const firstSource = data.sources.find((source) => loadedIds.has(source.id)) ?? null;
+  const firstTrack = data.tracks[0] ?? null;
+  const store = useProjectStore.getState();
+  store.loadProject(data, projectPath);
+  if (options.dirty) {
+    store.markDirty();
   }
-  const sources = data.sources.filter((source) => okSourceIds.has(source.id));
-  const loops = data.loops.filter((loop) => okSourceIds.has(loop.sourceId));
-  const loopIds = new Set(loops.map((loop) => loop.id));
-  const clips = data.clips.filter((clip) => loopIds.has(clip.loopId));
-  return {
-    filtered: { ...data, sources, loops, clips },
-    entries,
-    missing,
-  };
+  const ui = useUiStore.getState();
+  ui.resetForProject(firstSource, firstTrack?.id ?? null);
+  if (missing.length > 0) {
+    ui.setMissingSourceIds(missing.map((source) => source.id));
+    ui.setRelinkDialogOpen(true);
+  }
+  const firstRegion = firstSource ? useUiStore.getState().regions[firstSource.id] : null;
+  useTransportStore.setState({
+    loopPosition: firstRegion?.start ?? 0,
+    songPosition: 0,
+  });
+  return missing;
+}
+
+/**
+ * Open a project from an explicit path. Used by the Open button, the recent
+ * projects menu, and recovery.
+ */
+export async function openProjectAtPath(selectedPath: string): Promise<boolean> {
+  useTransportStore.getState().stopAll();
+  useUiStore.getState().setBusy({ messageKey: 'busy.openingProject' });
+  try {
+    const text = await window.loopi.readTextFile(selectedPath);
+    const parsed = parseProjectFile(text);
+    const missing = await applyLoadedProject(parsed, selectedPath);
+    clearAutosave();
+    useUiStore.getState().addRecentProject(selectedPath);
+    setLastDir(directoryOf(selectedPath));
+    useUiStore.getState().setBusy(null);
+    if (missing.length > 0) {
+      toast(
+        'toast.projectMissingFiles',
+        'warning',
+        { count: missing.length, names: missingNameList(missing) },
+      );
+    } else {
+      toast('toast.projectOpened', 'success', {
+        name: parsed.name || tGlobal('project.untitled'),
+      });
+    }
+    return true;
+  } catch (error) {
+    console.error('Failed to open project', error);
+    useUiStore.getState().removeRecentProject(selectedPath);
+    useUiStore.getState().setBusy(null);
+    toast('toast.invalidProject', 'error');
+    return false;
+  }
 }
 
 export async function openProject(): Promise<boolean> {
@@ -155,48 +348,72 @@ export async function openProject(): Promise<boolean> {
   if (!selectedPath) {
     return false;
   }
+  return openProjectAtPath(selectedPath);
+}
+
+export async function restoreAutosave(record: AutosaveRecord): Promise<boolean> {
   useTransportStore.getState().stopAll();
-  useUiStore.getState().setBusy({ messageKey: 'busy.openingProject' });
+  useUiStore.getState().setBusy({ messageKey: 'busy.restoringProject' });
   try {
-    const text = await window.loopi.readTextFile(selectedPath);
-    const parsed = parseProjectFile(text);
-    const { filtered, entries, missing } = await loadProjectSources(parsed);
-    audioEngine.replaceSourceBuffers(entries);
-    const store = useProjectStore.getState();
-    store.loadProject(filtered, selectedPath);
-    const firstSource = filtered.sources[0] ?? null;
-    const firstTrack = filtered.tracks[0] ?? null;
-    useUiStore.getState().resetForProject(firstSource, firstTrack?.id ?? null);
-    const firstRegion = firstSource ? useUiStore.getState().regions[firstSource.id] : null;
-    useTransportStore.setState({
-      loopPosition: firstRegion?.start ?? 0,
-      songPosition: 0,
+    const missing = await applyLoadedProject(record.project, record.projectPath, {
+      dirty: true,
     });
+    if (record.projectPath) {
+      useUiStore.getState().addRecentProject(record.projectPath);
+      setLastDir(directoryOf(record.projectPath));
+    }
     useUiStore.getState().setBusy(null);
+    toast('toast.projectRecovered', 'success', {
+      name: record.project.name || tGlobal('project.untitled'),
+    });
     if (missing.length > 0) {
-      useProjectStore.getState().markDirty();
-      const shown = missing.slice(0, 3).join(', ');
-      const suffix = missing.length > 3 ? '…' : '';
       toast(
         'toast.projectMissingFiles',
         'warning',
-        { count: missing.length, names: `${shown}${suffix}` },
+        { count: missing.length, names: missingNameList(missing) },
       );
-    } else {
-      toast('toast.projectOpened', 'success', {
-        name: filtered.name || tGlobal('project.untitled'),
-      });
     }
     return true;
   } catch (error) {
-    console.error('Failed to open project', error);
+    console.error('Failed to restore autosave', error);
     useUiStore.getState().setBusy(null);
-    toast('toast.invalidProject', 'error');
+    toast('toast.recoveryFailed', 'error');
+    return false;
+  }
+}
+
+export async function relinkSource(sourceId: string, filePath: string): Promise<boolean> {
+  const project = useProjectStore.getState();
+  const source = project.sources.find((item) => item.id === sourceId);
+  if (!source) return false;
+  try {
+    const bytes = await window.loopi.readFile(filePath);
+    const buffer = await decodeSourceBytes(bytes);
+    if (Math.abs(buffer.duration - source.duration) > 0.25) {
+      toast('toast.relinkLengthMismatch', 'warning');
+      return false;
+    }
+    audioEngine.registerSourceBuffer(source.id, buffer);
+    useProjectStore.getState().relinkSource(source.id, filePath);
+    const ui = useUiStore.getState();
+    ui.removeMissingSourceId(source.id);
+    if (!ui.selectedSourceId) {
+      const restored = useProjectStore
+        .getState()
+        .sources.find((item) => item.id === sourceId);
+      if (restored) selectSourceInLibrary(restored);
+    }
+    toast('toast.sourceRelinked', 'success', { name: source.name });
+    return true;
+  } catch (error) {
+    console.error(`Failed to relink source ${source.name}`, error);
+    toast('toast.relinkFailed', 'error');
     return false;
   }
 }
 
 export function newProject(): void {
+  clearAutosave();
   const transport = useTransportStore.getState();
   transport.stopAll();
   audioEngine.clearSourceBuffers();
