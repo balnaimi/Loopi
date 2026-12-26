@@ -1,5 +1,6 @@
 import { CLIP_EDGE_FADE_SECONDS } from '@shared/constants';
 import type { Clip, Loop, ProjectData, Source, Track } from '@shared/types';
+import { clamp } from '@shared/util';
 
 export function loopRawDuration(loop: Pick<Loop, 'start' | 'end'>): number {
   return Math.max(0, loop.end - loop.start);
@@ -146,6 +147,22 @@ export function clipLinearGain(clip: Clip, track: Track, hasSolo: boolean): numb
   }
   const clipGain = 10 ** (clip.gainDb / 20);
   return Math.max(0, track.volume) * clipGain;
+}
+
+/**
+ * Effective fade times for a scheduled clip segment. Fades are clamped so
+ * fade-in and fade-out can never overlap beyond the segment's duration.
+ */
+export function clipFadeDurations(
+  clip: Pick<Clip, 'fadeInMs' | 'fadeOutMs'>,
+  playDuration: number,
+  startsAtClipStart: boolean,
+): { fadeIn: number; fadeOut: number } {
+  const duration = Math.max(0, playDuration);
+  const requestedIn = startsAtClipStart ? clip.fadeInMs / 1000 : 0;
+  const fadeIn = Math.min(clamp(requestedIn, 0, duration), duration / 2);
+  const fadeOut = Math.min(clamp(clip.fadeOutMs / 1000, 0, duration), duration - fadeIn);
+  return { fadeIn, fadeOut };
 }
 
 /** Scene-equivalent tail: loops are repeated by Web Audio, only clip ends fade. */

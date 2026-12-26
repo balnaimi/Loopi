@@ -1,5 +1,5 @@
 export const APP_NAME = 'Loopi';
-export const PROJECT_FILE_VERSION = 1;
+export const PROJECT_FILE_VERSION = 2;
 export const PROJECT_FILE_EXTENSION = 'loopi';
 
 export const MIN_BPM = 30;
@@ -43,6 +43,8 @@ export const TRACK_COLORS = [
 ] as const;
 
 export const CLIP_EDGE_FADE_SECONDS = 0.002;
+export const DEFAULT_CLIP_FADE_MS = CLIP_EDGE_FADE_SECONDS * 1000;
+export const MAX_CLIP_FADE_MS = 1000;
 
 /** Custom MIME type used while dragging a saved loop from the library. */
 export const LOOP_DRAG_MIME = 'application/x-loopi-loop';

@@ -4,6 +4,7 @@ import {
   clipDurationSeconds,
   clipEndBeats,
   clipEndSeconds,
+  clipFadeDurations,
   clipLinearGain,
   clipStartSeconds,
   countAudibleClips,
@@ -27,6 +28,8 @@ describe('arrangement timing', () => {
     startBeats: 4,
     repeats: 2,
     gainDb: -6,
+    fadeInMs: 2,
+    fadeOutMs: 2,
   };
 
   it('measures loops in native beats and project time', () => {
@@ -59,6 +62,8 @@ describe('arrangement timing', () => {
         startBeats: 24,
         repeats: 1,
         gainDb: 0,
+        fadeInMs: 2,
+        fadeOutMs: 2,
       },
     ];
     expect(songEndBeats(project)).toBeCloseTo(40, 10);
@@ -80,6 +85,8 @@ describe('arrangement timing', () => {
         startBeats: 24,
         repeats: 1,
         gainDb: 0,
+        fadeInMs: 2,
+        fadeOutMs: 2,
       },
     ];
     expect(countAudibleClips(project)).toEqual({ total: 2, audible: 2 });
@@ -92,6 +99,26 @@ describe('arrangement timing', () => {
     expect(isTrackAudible(project.tracks[0], true)).toBe(false);
     expect(isTrackAudible(project.tracks[1], true)).toBe(true);
     expect(countAudibleClips(project)).toEqual({ total: 2, audible: 1 });
+  });
+
+  it('clamps clip fades to the scheduled segment and skips fade-in on seek', () => {
+    const fadeClip = { ...clip, fadeInMs: 200, fadeOutMs: 300 };
+    expect(clipFadeDurations(fadeClip, 4, true)).toEqual({
+      fadeIn: 0.2,
+      fadeOut: 0.3,
+    });
+    expect(clipFadeDurations(fadeClip, 4, false)).toEqual({
+      fadeIn: 0,
+      fadeOut: 0.3,
+    });
+    expect(clipFadeDurations({ ...clip, fadeInMs: 1000, fadeOutMs: 1000 }, 1, true)).toEqual({
+      fadeIn: 0.5,
+      fadeOut: 0.5,
+    });
+    expect(clipFadeDurations({ ...clip, fadeInMs: 0, fadeOutMs: 0 }, 2, true)).toEqual({
+      fadeIn: 0,
+      fadeOut: 0,
+    });
   });
 
   it('computes linear clip gain from clip and track levels', () => {

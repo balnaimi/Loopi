@@ -237,6 +237,12 @@ test.describe('Loopi desktop workflows', () => {
     await expect(page.locator('.clip-block')).toHaveCount(1);
     await expect(page.locator('.clip-inspector-position')).toContainText('Starts at bar 1');
 
+    const fadeIn = page.getByLabel('Fade in', { exact: true });
+    await expect(fadeIn).toHaveValue('2');
+    await fadeIn.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(fadeIn).toHaveValue('3');
+
     const clip = page.locator('.clip-block').first();
     const clipBox = await clip.boundingBox();
     expect(clipBox).not.toBeNull();
@@ -301,6 +307,32 @@ test.describe('Loopi desktop workflows', () => {
     await expect(page.locator('.loop-card')).toHaveCount(0);
     await page.keyboard.press('Control+y');
     await expect(page.locator('.loop-card')).toHaveCount(3);
+  });
+
+  test('checks loop health and slices a loop at detected transients', async ({ desktop }) => {
+    const { page } = desktop;
+    await importFixtures(desktop, ['drums_120bpm_4bars.wav'], 1);
+
+    await expect(page.locator('.loop-health-row')).toContainText('Loop health');
+    await expect(page.locator('.loop-health-row')).toContainText('Clipping detected');
+
+    await page.getByRole('button', { name: 'Transient slice', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(
+      dialog.getByRole('heading', { name: 'Slice at transients' }),
+    ).toBeVisible();
+    await expect(dialog.locator('.auto-slice-row').first()).toBeVisible();
+    await expect(dialog.locator('.transient-marker').first()).toBeVisible();
+    await expect(dialog.locator('.auto-slice-summary')).toContainText(
+      'Transients found:',
+    );
+
+    const sliceCount = await dialog.locator('.auto-slice-row').count();
+    expect(sliceCount).toBeGreaterThan(1);
+    await dialog.getByRole('button', { name: /Save selected \(\d+\)/ }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('.loop-card')).toHaveCount(sliceCount);
+    await expect(page.locator('.loop-card').first()).toContainText('transient');
   });
 
   test('opens the in-app user guide and navigates its chapters', async ({ desktop }) => {
@@ -441,6 +473,10 @@ test.describe('Loopi desktop workflows', () => {
     await page.getByRole('button', { name: 'Find loop start', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: 'Find the loop start' })).toBeVisible();
+    await expect(dialog.locator('.start-assistant-suggestions')).toContainText(
+      'First-beat suggestions',
+    );
+    await expect(dialog.locator('.start-assistant-suggestion').first()).toBeVisible();
 
     const startField = dialog.getByLabel('First beat (s)', { exact: true });
     const barsField = dialog.getByLabel('Loop length (bars)', { exact: true });

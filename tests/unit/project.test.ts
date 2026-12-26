@@ -18,6 +18,8 @@ describe('project file', () => {
         startBeats: 4,
         repeats: 2,
         gainDb: -3,
+        fadeInMs: 12,
+        fadeOutMs: 24,
       },
     ];
     const file = buildProjectFile(project);
@@ -45,6 +47,8 @@ describe('project file', () => {
         startBeats: 0,
         repeats: 1,
         gainDb: 0,
+        fadeInMs: 2,
+        fadeOutMs: 2,
       },
       {
         id: 'clip_bad',
@@ -53,6 +57,8 @@ describe('project file', () => {
         startBeats: 0,
         repeats: 1,
         gainDb: 0,
+        fadeInMs: 2,
+        fadeOutMs: 2,
       },
       {
         id: 'clip_bad2',
@@ -61,11 +67,39 @@ describe('project file', () => {
         startBeats: 0,
         repeats: 1,
         gainDb: 0,
+        fadeInMs: 2,
+        fadeOutMs: 2,
       },
     ];
     const parsed = parseProjectFile(JSON.stringify(buildProjectFile(project)));
     expect(parsed.loops.map((loop) => loop.id)).toEqual(['ok']);
     expect(parsed.clips.map((clip) => clip.id)).toEqual(['clip_ok']);
+  });
+
+  it('loads legacy version 1 clips with the default edge fades', () => {
+    const raw = {
+      app: 'Loopi',
+      version: 1,
+      name: 'Legacy',
+      bpm: 120,
+      syncToTempo: true,
+      sources: [sourceFixture()],
+      loops: [{ id: 'loop_1', name: 'Loop', sourceId: 'source_1', start: 0, end: 2 }],
+      tracks: [trackFixture()],
+      clips: [
+        {
+          id: 'clip_legacy',
+          loopId: 'loop_1',
+          trackId: 'track_1',
+          startBeats: 0,
+          repeats: 1,
+          gainDb: 0,
+        },
+      ],
+    };
+    const parsed = parseProjectFile(JSON.stringify(raw));
+    expect(parsed.clips[0]?.fadeInMs).toBe(2);
+    expect(parsed.clips[0]?.fadeOutMs).toBe(2);
   });
 
   it('rejects unrelated or corrupt files', () => {

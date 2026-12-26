@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { analyzeTempo, type AudioBufferLike } from '@audio/bpm';
+import {
+  analyzeTempo,
+  detectOnsetPeaks,
+  suggestFirstBeats,
+  type AudioBufferLike,
+} from '@audio/bpm';
 
 function makeBuffer(samples: Float32Array, sampleRate = 44100): AudioBufferLike {
   return {
@@ -94,5 +99,47 @@ describe('analyzeTempo', () => {
     expect(result.gridOffset).toBeGreaterThan(lead - 0.04);
     expect(result.gridOffset).toBeLessThan(lead + 0.02);
     expect(index).toBeGreaterThan(10);
+  });
+});
+
+describe('onset analysis', () => {
+  it('reports rhythmic onset peaks in time order', () => {
+    const peaks = detectOnsetPeaks(makeClickTrack(120, 8));
+    expect(peaks.length).toBeGreaterThan(8);
+    expect(peaks).toEqual(
+      [...peaks].sort((a, b) => a.time - b.time),
+    );
+    expect(peaks.every((peak) => peak.strength > 0 && peak.strength <= 1)).toBe(true);
+  });
+
+  it('suggests the first beat of a loop and downbeat accents', () => {
+    const suggestions = suggestFirstBeats(makeClickTrack(120, 16), 120, {
+      maxSeconds: 2.5,
+    });
+    expect(suggestions.length).toBeGreaterThan(0);
+    expect(suggestions[0]?.time).toBeLessThan(0.06);
+    expect(suggestions[0]?.confidence).toBeGreaterThan(0.35);
+    expect(
+      suggestions.every(
+        (suggestion) =>
+          suggestion.confidence >= 0 &&
+          suggestion.confidence <= 1 &&
+          suggestion.time >= 0,
+      ),
+    ).toBe(true);
+  });
+
+  it('finds a first beat after leading silence', () => {
+    const sampleRate = 44100;
+    const samples = new Float32Array(Math.ceil(12 * sampleRate));
+    const lead = 0.75;
+    for (let time = lead; time < 11.5; time += 0.5) {
+      addBurst(samples, sampleRate, time, 1200, 0.9);
+    }
+    const suggestions = suggestFirstBeats(makeBuffer(samples, sampleRate), 120);
+    expect(suggestions.length).toBeGreaterThan(0);
+    expect(
+      suggestions.some((suggestion) => Math.abs(suggestion.time - lead) < 0.08),
+    ).toBe(true);
   });
 });

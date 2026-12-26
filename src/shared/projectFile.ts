@@ -1,7 +1,9 @@
 import {
   APP_NAME,
+  CLIP_EDGE_FADE_SECONDS,
   DEFAULT_TRACKS,
   MAX_BPM,
+  MAX_CLIP_FADE_MS,
   MAX_CLIP_REPEATS,
   MAX_TRACKS,
   MIN_BPM,
@@ -169,6 +171,16 @@ function parseClips(
       startBeats,
       repeats,
       gainDb: clamp(asNumber(raw.gainDb, 0), -60, 24),
+      fadeInMs: clamp(
+        asNumber(raw.fadeInMs, CLIP_EDGE_FADE_SECONDS * 1000),
+        0,
+        MAX_CLIP_FADE_MS,
+      ),
+      fadeOutMs: clamp(
+        asNumber(raw.fadeOutMs, CLIP_EDGE_FADE_SECONDS * 1000),
+        0,
+        MAX_CLIP_FADE_MS,
+      ),
     });
   }
   return clips;
@@ -188,7 +200,7 @@ export function parseProjectFile(text: string): ProjectData {
   if (root.app !== APP_NAME) {
     throw new Error('This file is not a Loopi project.');
   }
-  if (root.version !== PROJECT_FILE_VERSION) {
+  if (root.version !== 1 && root.version !== PROJECT_FILE_VERSION) {
     throw new Error('This project uses an unsupported format version.');
   }
 

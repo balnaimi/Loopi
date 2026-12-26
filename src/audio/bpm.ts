@@ -1,3 +1,4 @@
+import { BEATS_PER_BAR } from '@shared/constants';
 import { clamp } from '@shared/util';
 
 export interface AudioBufferLike {
@@ -22,6 +23,35 @@ export interface TempoAnalysisOptions {
   tempoHint?: number;
 }
 
+export interface OnsetPeak {
+  /** Time of the detected onset in seconds. */
+  time: number;
+  /** Normalized novelty strength, from 0 to 1. */
+  strength: number;
+}
+
+export interface OnsetDetectionOptions {
+  /** Minimum peak strength relative to the strongest onset. */
+  sensitivity?: number;
+  /** Minimum distance between reported onsets. */
+  minSeparationSeconds?: number;
+  fromSeconds?: number;
+  toSeconds?: number;
+}
+
+export interface FirstBeatSuggestion {
+  time: number;
+  /** 0..1 estimate of how strongly the file's onsets support this grid phase. */
+  confidence: number;
+}
+
+export interface FirstBeatSuggestionOptions {
+  limit?: number;
+  beatsPerBar?: number;
+  maxSeconds?: number;
+  sensitivity?: number;
+}
+
 const ANALYSIS_RATE = 11025;
 const FRAME_SIZE = 256;
 const HOP_SIZE = 64;
@@ -38,6 +68,11 @@ interface TempoFeatures {
   rms: Float32Array;
   mono: Float32Array;
   peak: number;
+}
+
+interface NoveltyEnvelope {
+  novelty: Float32Array;
+  maxNovelty: number;
 }
 
 function mixDownAtRate(buffer: AudioBufferLike): { mono: Float32Array; rate: number; peak: number } {
@@ -108,6 +143,28 @@ function movingAverage(values: Float32Array, radius: number): Float32Array {
     result[i] = (prefix[to] - prefix[from]) / (to - from);
   }
   return result;
+}
+
+function buildNovelty(onset: Float32Array, hopSeconds: number): NoveltyEnvelope {
+  const localMean = movingAverage(
+    onset,
+    Math.max(1, Math.round(0.25 / hopSeconds)),
+  );
+  const novelty = new Float32Array(onset.length);
+  let maxNovelty = 0;
+  for (let i = 0; i < novelty.length; i += 1) {
+    const value = Math.max(0, (onset[i] ?? 0) - (localMean[i] ?? 0));
+    novelty[i] = value;
+    if (value > maxNovelty) {
+      maxNovelty = value;
+    }
+  }
+  if (maxNovelty > 0) {
+    for (let i = 0; i < novelty.length; i += 1) {
+      novelty[i] = (novelty[i] ?? 0) / maxNovelty;
+    }
+  }
+  return { novelty, maxNovelty };
 }
 
 function buildAutocorrelation(novelty: Float32Array, maxLag: number): Float32Array {
@@ -340,6 +397,238 @@ function firstSignificantOnset(
   return 0;
 }
 
+function refineOnsetTime(
+  mono: Float32Array,
+  rate: number,
+  coarseTime: number,
+): number {
+  if (mono.length === 0 || rate <= 0) return coarseTime;
+  const from = Math.max(0, Math.floor((coarseTime - 0.002) * rate));
+  const to = Math.min(mono.length - 1, Math.ceil((coarseTime + 0.05) * rate));
+  if (to <= from) return coarseTime;
+  let localMax = 0;
+  for (let index = from; index <= to; index += 1) {
+    const magnitude = Math.abs(mono[index] ?? 0);
+    if (magnitude > localMax) localMax = magnitude;
+  }
+  if (localMax <= 1e-5) return coarseTime;
+  const threshold = localMax * 0.25;
+  for (let index = from; index <= to; index += 1) {
+    if (Math.abs(mono[index] ?? 0) > threshold) {
+      return clamp(index / rate, 0, mono.length / rate);
+    }
+  }
+  return coarseTime;
+}
+
+function onsetPeaksFromFeatures(
+  features: TempoFeatures,
+  options: OnsetDetectionOptions = {},
+): OnsetPeak[] {
+  const { novelty, maxNovelty } = buildNovelty(features.onset, features.hopSeconds);
+  if (maxNovelty <= 1e-9 || novelty.length < 3) {
+    return [];
+  }
+  const sensitivity = clamp(options.sensitivity ?? 0.12, 0.01, 0.95);
+  const minimumSeparation = Math.max(
+    1,
+    Math.round((options.minSeparationSeconds ?? 0.06) / features.hopSeconds),
+  );
+  const from = Math.max(
+    0,
+    options.fromSeconds !== undefined
+      ? Math.floor((options.fromSeconds - 0.05) / features.hopSeconds)
+      : 0,
+  );
+  const to = Math.min(
+    novelty.length - 2,
+    options.toSeconds !== undefined
+      ? Math.ceil((options.toSeconds + 0.05) / features.hopSeconds)
+      : novelty.length - 2,
+  );
+  const threshold = sensitivity;
+  const peaks: Array<OnsetPeak & { index: number }> = [];
+  let lastIndex = -Infinity;
+  for (let i = Math.max(1, from); i <= to; i += 1) {
+    const left = novelty[i - 1] ?? 0;
+    const center = novelty[i] ?? 0;
+    const right = novelty[i + 1] ?? 0;
+    if (center < left || center < right || center < threshold) {
+      continue;
+    }
+    if (i - lastIndex < minimumSeparation) {
+      continue;
+    }
+    const denominator = left - 2 * center + right;
+    const offset =
+      Math.abs(denominator) > 1e-12
+        ? clamp((0.5 * (left - right)) / denominator, -0.5, 0.5)
+        : 0;
+    const time = refineOnsetTime(
+      features.mono,
+      features.rate,
+      (i + offset) * features.hopSeconds,
+    );
+    if (
+      (options.fromSeconds !== undefined && time < options.fromSeconds) ||
+      (options.toSeconds !== undefined && time > options.toSeconds)
+    ) {
+      lastIndex = i;
+      continue;
+    }
+    peaks.push({
+      time,
+      strength: center,
+      index: i,
+    });
+    lastIndex = i;
+  }
+  return peaks.map(({ time, strength }) => ({ time, strength }));
+}
+
+/** Detect prominent rhythmic onsets in a source, in time order. */
+export function detectOnsetPeaks(
+  buffer: AudioBufferLike,
+  options: OnsetDetectionOptions = {},
+): OnsetPeak[] {
+  if (buffer.length === 0 || buffer.duration <= 0) {
+    return [];
+  }
+  return onsetPeaksFromFeatures(computeFeatures(buffer), options);
+}
+
+function peakStrengthNear(
+  peaks: OnsetPeak[],
+  time: number,
+  tolerance: number,
+  cursor: { index: number },
+): number {
+  let strength = 0;
+  while (cursor.index < peaks.length - 1 && (peaks[cursor.index]?.time ?? 0) < time - tolerance) {
+    cursor.index += 1;
+  }
+  for (let index = cursor.index; index < peaks.length; index += 1) {
+    const peak = peaks[index];
+    if (!peak) continue;
+    if (peak.time > time + tolerance) break;
+    const distance = Math.abs(peak.time - time);
+    const proximity = 1 - distance / tolerance;
+    strength = Math.max(strength, peak.strength * clamp(proximity, 0, 1));
+  }
+  return strength;
+}
+
+/**
+ * Rank likely places to anchor the first beat. The score follows rhythmic
+ * support from onset peaks and gives downbeats a small accent bonus.
+ */
+export function suggestFirstBeats(
+  buffer: AudioBufferLike,
+  bpm: number,
+  options: FirstBeatSuggestionOptions = {},
+): FirstBeatSuggestion[] {
+  if (
+    buffer.length === 0 ||
+    buffer.duration <= 0 ||
+    !Number.isFinite(bpm) ||
+    bpm <= 0
+  ) {
+    return [];
+  }
+  const beatsPerBar = Math.max(1, Math.round(options.beatsPerBar ?? BEATS_PER_BAR));
+  const beatSeconds = 60 / bpm;
+  const barSeconds = beatSeconds * beatsPerBar;
+  const limit = Math.max(1, Math.min(6, Math.round(options.limit ?? 3)));
+  const sensitivity = clamp(options.sensitivity ?? 0.14, 0.02, 0.9);
+  const features = computeFeatures(buffer);
+  const peaks = onsetPeaksFromFeatures(features, {
+    sensitivity,
+    minSeparationSeconds: Math.min(0.08, beatSeconds * 0.2),
+  });
+  const initialOnset = refineOnsetTime(
+    features.mono,
+    features.rate,
+    firstSignificantOnset(features.mono, features.rate, features.peak),
+  );
+  const initialStrength =
+    peaks.find((peak) => Math.abs(peak.time - initialOnset) <= Math.max(0.04, beatSeconds * 0.1))
+      ?.strength ?? (initialOnset > 0.0001 ? 0.65 : 0.9);
+  const candidates: Array<OnsetPeak & { confidence: number }> = [];
+  const hasInitialPeak = peaks.some(
+    (peak) => Math.abs(peak.time - initialOnset) <= Math.max(0.04, beatSeconds * 0.1),
+  );
+  if (!hasInitialPeak) {
+    peaks.push({ time: initialOnset, strength: initialStrength });
+  }
+  peaks.sort((a, b) => a.time - b.time);
+
+  const maxSeconds = Math.min(
+    buffer.duration,
+    options.maxSeconds ?? Math.max(barSeconds * 1.25, initialOnset + beatSeconds),
+  );
+  const tolerance = clamp(beatSeconds * 0.12, 0.02, 0.08);
+  const analysisEnd = Math.min(buffer.duration - tolerance, barSeconds * 8);
+  const candidatePeaks = peaks.filter((peak) => peak.time <= maxSeconds);
+  for (const peak of candidatePeaks) {
+    const cursor = { index: 0 };
+    let beatScore = 0;
+    let beatCount = 0;
+    let barScore = 0;
+    let barCount = 0;
+    const lastBeat = Math.floor((analysisEnd - peak.time) / beatSeconds);
+    for (let beat = 0; beat <= lastBeat; beat += 1) {
+      const beatTime = peak.time + beat * beatSeconds;
+      const strength = peakStrengthNear(peaks, beatTime, tolerance, cursor);
+      beatScore += strength;
+      beatCount += 1;
+      if (beat % beatsPerBar === 0) {
+        barScore += strength;
+        barCount += 1;
+      }
+    }
+    const normalizedBeat = beatCount > 0 ? beatScore / beatCount : 0;
+    const normalizedBar = barCount > 0 ? barScore / barCount : 0;
+    const earlyBonus = maxSeconds > 0 ? 1 - peak.time / maxSeconds : 0;
+    const confidence = clamp(
+      0.52 * normalizedBeat +
+        0.36 * normalizedBar +
+        0.08 * peak.strength +
+        0.04 * earlyBonus,
+      0,
+      1,
+    );
+    candidates.push({ ...peak, confidence });
+  }
+  candidates.sort(
+    (a, b) =>
+      b.confidence - a.confidence ||
+      a.time - b.time,
+  );
+  const selected: FirstBeatSuggestion[] = [];
+  const phaseTolerance = Math.max(0.015, Math.min(0.05, beatSeconds * 0.15));
+  const initialCandidate = candidates.find(
+    (candidate) => Math.abs(candidate.time - initialOnset) <= tolerance,
+  );
+  if (initialCandidate) {
+    selected.push({
+      time: initialCandidate.time,
+      confidence: initialCandidate.confidence,
+    });
+  }
+  for (const candidate of candidates) {
+    if (candidate.confidence <= 0) continue;
+    const duplicatePhase = selected.some((item) => {
+      const delta = Math.abs(candidate.time - item.time) % barSeconds;
+      const phaseDistance = Math.min(delta, barSeconds - delta);
+      return phaseDistance < phaseTolerance;
+    });
+    if (duplicatePhase) continue;
+    selected.push({ time: candidate.time, confidence: candidate.confidence });
+    if (selected.length >= limit) break;
+  }
+  return selected.sort((a, b) => a.time - b.time);
+}
+
 function cleanBpm(bpm: number): number {
   const rounded = Math.round(bpm * 100) / 100;
   if (Math.abs(rounded - Math.round(rounded)) < 0.015) {
@@ -373,21 +662,9 @@ export function analyzeTempo(
     return { bpm: 120, gridOffset: clamp(gridOffset, 0, buffer.duration), confidence: 0 };
   }
 
-  const localMean = movingAverage(features.onset, Math.max(1, Math.round(0.25 / features.hopSeconds)));
-  const novelty = new Float32Array(features.onset.length);
-  let maxNovelty = 0;
-  for (let i = 0; i < novelty.length; i += 1) {
-    const value = Math.max(0, (features.onset[i] ?? 0) - (localMean[i] ?? 0));
-    novelty[i] = value;
-    if (value > maxNovelty) {
-      maxNovelty = value;
-    }
-  }
+  const { novelty, maxNovelty } = buildNovelty(features.onset, features.hopSeconds);
   if (maxNovelty <= 1e-9) {
     return { bpm: 120, gridOffset: clamp(gridOffset, 0, buffer.duration), confidence: 0 };
-  }
-  for (let i = 0; i < novelty.length; i += 1) {
-    novelty[i] = (novelty[i] ?? 0) / maxNovelty;
   }
 
   const maxLag = Math.min(

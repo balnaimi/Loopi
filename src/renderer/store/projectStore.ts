@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   MAX_BPM,
+  MAX_CLIP_FADE_MS,
   MAX_CLIP_REPEATS,
   MAX_TRACKS,
   MIN_BPM,
@@ -54,7 +55,12 @@ interface ProjectState extends ProjectData {
   addClip: (clip: Clip) => void;
   updateClip: (
     id: string,
-    patch: Partial<Pick<Clip, 'trackId' | 'startBeats' | 'repeats' | 'gainDb'>>,
+    patch: Partial<
+      Pick<
+        Clip,
+        'trackId' | 'startBeats' | 'repeats' | 'gainDb' | 'fadeInMs' | 'fadeOutMs'
+      >
+    >,
     historyKey?: string,
   ) => void;
   removeClip: (id: string) => void;
@@ -380,12 +386,24 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         clamp(patch.repeats ?? existing.repeats, 1, MAX_CLIP_REPEATS),
       ),
       gainDb: clamp(patch.gainDb ?? existing.gainDb, -60, 24),
+      fadeInMs: clamp(
+        patch.fadeInMs ?? existing.fadeInMs,
+        0,
+        MAX_CLIP_FADE_MS,
+      ),
+      fadeOutMs: clamp(
+        patch.fadeOutMs ?? existing.fadeOutMs,
+        0,
+        MAX_CLIP_FADE_MS,
+      ),
     };
     if (
       next.trackId === existing.trackId &&
       next.startBeats === existing.startBeats &&
       next.repeats === existing.repeats &&
-      next.gainDb === existing.gainDb
+      next.gainDb === existing.gainDb &&
+      next.fadeInMs === existing.fadeInMs &&
+      next.fadeOutMs === existing.fadeOutMs
     ) {
       return;
     }

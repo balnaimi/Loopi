@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   AlertTriangle,
   AudioLines,
   BookOpen,
@@ -21,6 +22,14 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import clsx from 'clsx';
+import { audioEngine } from '@audio/engine';
+import {
+  analyzeLoopHealth,
+  nearestZeroCrossing,
+  snapRegionToZeroCrossings,
+  type LoopHealth,
+  type LoopHealthIssue,
+} from '@audio/loopQuality';
 import { BrandMark } from './BrandMark';
 import { AutoSliceDialog } from './AutoSliceDialog';
 import { ExportLoopDialog } from './ExportLoopDialog';
@@ -28,6 +37,7 @@ import { LoopStartAssistantDialog } from './LoopStartAssistantDialog';
 import { NumberField } from './NumberField';
 import { SegmentedControl } from './SegmentedControl';
 import { SourceSettings } from './SourceSettings';
+import { TransientSliceDialog } from './TransientSliceDialog';
 import { WaveformEditor } from './WaveformEditor';
 import {
   barDuration,
@@ -82,6 +92,7 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
   const [exportOpen, setExportOpen] = useState(false);
   const [autoSliceOpen, setAutoSliceOpen] = useState(false);
   const [startAssistantOpen, setStartAssistantOpen] = useState(false);
+  const [transientSliceOpen, setTransientSliceOpen] = useState(false);
 
   const selectedSource = useMemo(
     () => sources.find((source) => source.id === selectedSourceId) ?? null,
@@ -95,6 +106,32 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
     () => loops.find((loop) => loop.id === selectedLoopId) ?? null,
     [loops, selectedLoopId],
   );
+  const [health, setHealth] = useState<LoopHealth | null>(null);
+  const [zeroSnapAvailable, setZeroSnapAvailable] = useState(false);
+
+  useEffect(() => {
+    if (!selectedSource || !region || region.end - region.start <= 0.001) {
+      setHealth(null);
+      setZeroSnapAvailable(false);
+      return;
+    }
+    const buffer = audioEngine.getSourceBuffer(selectedSource.id);
+    if (!buffer) {
+      setHealth(null);
+      setZeroSnapAvailable(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setHealth(analyzeLoopHealth(buffer, region));
+      const startCrossing = nearestZeroCrossing(buffer, region.start);
+      const endCrossing = nearestZeroCrossing(buffer, region.end);
+      setZeroSnapAvailable(
+        (startCrossing !== null && Math.abs(startCrossing - region.start) > 0.0005) ||
+          (endCrossing !== null && Math.abs(endCrossing - region.end) > 0.0005),
+      );
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [selectedSource, region]);
 
   if (!selectedSource || !region || region.end - region.start <= 0.001) {
     return (
@@ -194,6 +231,16 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
     ui.clearLoopSelection();
     ui.setRegion(selectedSource.id, { start, end });
     useTransportStore.getState().seekLoop(start);
+  };
+
+  const snapEdgesToZeroCrossings = () => {
+    const buffer = audioEngine.getSourceBuffer(selectedSource.id);
+    if (!buffer) return;
+    const next = snapRegionToZeroCrossings(buffer, region, {
+      searchSeconds: 0.03,
+      minimumDuration: MIN_LOOP_SECONDS,
+    });
+    commitRegion(next);
   };
 
   const setBarLength = (count: number) => {
@@ -465,6 +512,51 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
           </div>
         </div>
 
+        {health ? (
+          <div
+            className={clsx(
+              'loop-controls-row loop-health-row',
+              health.issues.length > 0 && 'has-issues',
+            )}
+            aria-live="polite"
+          >
+            <span className="loop-health-title">
+              <Activity size={14} aria-hidden="true" />
+              {t('loop.health')}
+            </span>
+            <div className="loop-health-issues">
+              {health.issues.length === 0 ? (
+                <span className="loop-health-chip is-clean">
+                  <Check size={12} aria-hidden="true" />
+                  {t('loop.healthOk')}
+                </span>
+              ) : (
+                health.issues.map((issue: LoopHealthIssue) => (
+                  <span className="loop-health-chip is-warn" key={issue}>
+                    <AlertTriangle size={12} aria-hidden="true" />
+                    {t(
+                      issue === 'clipping'
+                        ? 'loop.healthClipping'
+                        : issue === 'dc-offset'
+                          ? 'loop.healthDcOffset'
+                          : 'loop.healthEdgePop',
+                    )}
+                  </span>
+                ))
+              )}
+            </div>
+            <button
+              type="button"
+              className="button button-ghost button-small loop-health-action"
+              onClick={snapEdgesToZeroCrossings}
+              disabled={!zeroSnapAvailable}
+              title={t('loop.zeroSnapTitle')}
+            >
+              {t('loop.zeroSnap')}
+            </button>
+          </div>
+        ) : null}
+
         <div className="loop-controls-row loop-controls-footer">
           <div className="loop-stats">
             <div className="stat">
@@ -506,6 +598,18 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
             <button
               type="button"
               className="button button-secondary"
+              title={t('transientSlice.title')}
+              onClick={() => {
+                stopPlayback();
+                setTransientSliceOpen(true);
+              }}
+            >
+              <AudioLines size={15} />
+              {t('loop.transientSlice')}
+            </button>
+            <button
+              type="button"
+              className="button button-secondary"
               onClick={openExport}
               disabled={length < MIN_LOOP_SECONDS}
             >
@@ -529,6 +633,12 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
         open={autoSliceOpen}
         source={selectedSource}
         onClose={() => setAutoSliceOpen(false)}
+      />
+      <TransientSliceDialog
+        open={transientSliceOpen}
+        source={selectedSource}
+        region={region}
+        onClose={() => setTransientSliceOpen(false)}
       />
       <ExportLoopDialog open={exportOpen} onClose={() => setExportOpen(false)} />
       <LoopStartAssistantDialog

@@ -839,6 +839,14 @@ export function Arrangement() {
                   const width = Math.max(8, duration * pxPerSec);
                   const left = clip.startBeats * timelineZoom;
                   const selected = selectedClipId === clip.id;
+                  const fadeInWidth = Math.min(
+                    width / 2,
+                    (clip.fadeInMs / 1000) * pxPerSec,
+                  );
+                  const fadeOutWidth = Math.min(
+                    width / 2,
+                    (clip.fadeOutMs / 1000) * pxPerSec,
+                  );
                   return (
                     <div
                       key={clip.id}
@@ -869,6 +877,20 @@ export function Arrangement() {
                         width={width}
                         height={CLIP_HEIGHT}
                       />
+                      {fadeInWidth > 0 ? (
+                        <span
+                          className="clip-fade clip-fade-in"
+                          style={{ width: `${fadeInWidth}px` }}
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      {fadeOutWidth > 0 ? (
+                        <span
+                          className="clip-fade clip-fade-out"
+                          style={{ width: `${fadeOutWidth}px` }}
+                          aria-hidden="true"
+                        />
+                      ) : null}
                       <span className="clip-name" dir="auto">
                         {loop.name}
                       </span>

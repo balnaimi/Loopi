@@ -64,11 +64,14 @@ const SLICE_POINTS = [
   ['guide.slice.presetsTitle', 'guide.slice.presetsBody'],
   ['guide.slice.previewTitle', 'guide.slice.previewBody'],
   ['guide.slice.autoTitle', 'guide.slice.autoBody'],
+  ['guide.slice.healthTitle', 'guide.slice.healthBody'],
+  ['guide.slice.transientsTitle', 'guide.slice.transientsBody'],
 ] as const;
 
 const ARRANGE_POINTS = [
   ['guide.arrange.addTitle', 'guide.arrange.addBody'],
   ['guide.arrange.editTitle', 'guide.arrange.editBody'],
+  ['guide.arrange.fadeTitle', 'guide.arrange.fadeBody'],
   ['guide.arrange.mixTitle', 'guide.arrange.mixBody'],
   ['guide.arrange.previewTitle', 'guide.arrange.previewBody'],
 ] as const;

@@ -2,6 +2,29 @@
 
 All notable changes to Loopi are documented in this file. The project follows [Semantic Versioning](https://semver.org/) and uses a [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) style.
 
+## [1.4.0] - 2026-12-26
+
+### Added
+
+- **First-beat suggestions.** The loop-start assistant now analyzes onset peaks and proposes up to three likely first-beat positions with a confidence score. Suggestions update when the BPM changes and can be applied with one click.
+- **Loop health.** Loop Lab now checks the selected audio for full-scale clipping runs, DC offset, and a discontinuity at the loop wrap. The result is shown as a health strip beside the edit.
+- **Zero-crossing edge snap.** A one-click action moves the loop start and end to nearby zero crossings without altering the source file.
+- **Transient slicing.** A new Slice at transients dialog detects rhythmic onsets inside the current loop, draws them on a waveform, lets you review the resulting slices, and saves the selected slices as loops.
+- **Per-clip fades.** Arrangement clips now have independent fade-in and fade-out values up to 1000 ms, applied to live playback and export. The selected-clip inspector exposes both controls, and clips show a subtle fade shading.
+- **Project format version 2.** Clip fade data is saved in `.loopi` files. Version 1 projects remain readable, with missing fades defaulting to 2 ms.
+- New guide points for loop health, transient slicing, and clip fades.
+
+### Changed
+
+- Clip scheduling now uses the per-clip fade envelope. Fade-in is skipped when playback starts inside a clip, while fade-out still applies at the clip end.
+- Clipping detection requires an over-full-scale sample or a sustained run of near-full-scale samples instead of flagging isolated peaks.
+- The website feature copy and screenshots document the new loop-quality tools.
+
+### Tests
+
+- Added unit coverage for onset peaks, first-beat suggestions, loop health, zero-crossing snapping, transient slice planning, and fade scheduling.
+- Added end-to-end coverage for first-beat suggestions, loop health, transient slicing, and clip fade controls.
+
 ## [1.3.1] - 2026-12-26
 
 ### Changed
@@ -104,6 +127,7 @@ All notable changes to Loopi are documented in this file. The project follows [S
 - Versioned `.loopi` project files, 80-step in-session undo/redo, unsaved-changes guards, and missing-source handling.
 - English default UI and a complete Arabic translation stored in a separate locale file, with RTL layout support.
 
+[1.4.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.4.0
 [1.3.1]: https://github.com/balnaimi/Loopi/releases/tag/v1.3.1
 [1.3.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.3.0
 [1.2.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.2.0

@@ -12,7 +12,11 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { analyzeTempo } from '@audio/bpm';
+import {
+  analyzeTempo,
+  suggestFirstBeats,
+  type FirstBeatSuggestion,
+} from '@audio/bpm';
 import { audioEngine } from '@audio/engine';
 import { MAX_BPM, MIN_BPM, MIN_LOOP_SECONDS } from '@shared/constants';
 import { barDuration } from '@shared/grid';
@@ -61,6 +65,8 @@ export function LoopStartAssistantDialog({
   const [viewStart, setViewStart] = useState(0);
   const [viewDuration, setViewDuration] = useState(1);
   const [detecting, setDetecting] = useState(false);
+  const [analyzingStarts, setAnalyzingStarts] = useState(false);
+  const [startSuggestions, setStartSuggestions] = useState<FirstBeatSuggestion[]>([]);
   const tapsRef = useRef<number[]>([]);
   const wasOpenRef = useRef(false);
   const detectRunRef = useRef(0);
@@ -117,6 +123,37 @@ export function LoopStartAssistantDialog({
     if (!open || availableBars < 1 || bars <= availableBars) return;
     setBars(availableBars);
   }, [availableBars, bars, open]);
+
+  useEffect(() => {
+    if (!open) {
+      setAnalyzingStarts(false);
+      setStartSuggestions([]);
+      return;
+    }
+    const buffer = audioEngine.getSourceBuffer(source.id);
+    if (!buffer) {
+      setAnalyzingStarts(false);
+      setStartSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    setAnalyzingStarts(true);
+    const timer = window.setTimeout(() => {
+      try {
+        const suggestions = suggestFirstBeats(buffer, bpm, { limit: 3 });
+        if (cancelled) return;
+        setStartSuggestions(suggestions);
+      } catch {
+        if (!cancelled) setStartSuggestions([]);
+      } finally {
+        if (!cancelled) setAnalyzingStarts(false);
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [bpm, open, source.id]);
 
   const applyView = (nextStart: number, nextDuration: number) => {
     const duration = clamp(
@@ -372,6 +409,49 @@ export function LoopStartAssistantDialog({
               </div>
             </div>
             <p className="form-hint start-assistant-hint">{t('startAssistant.startFieldHint')}</p>
+          </div>
+
+          <div className="start-assistant-suggestions" aria-live="polite">
+            <span className="form-label">{t('startAssistant.suggestions')}</span>
+            {analyzingStarts ? (
+              <span className="start-assistant-suggestion-status">
+                <LoaderCircle size={14} className="spin" />
+                {t('startAssistant.analyzing')}
+              </span>
+            ) : startSuggestions.length > 0 ? (
+              <div
+                className="start-assistant-suggestion-list"
+                role="group"
+                aria-label={t('startAssistant.suggestions')}
+              >
+                {startSuggestions.map((suggestion) => (
+                  <button
+                    key={suggestion.time.toFixed(5)}
+                    type="button"
+                    className={clsx(
+                      'start-assistant-suggestion',
+                      Math.abs(suggestion.time - startTime) < 0.001 && 'is-active',
+                    )}
+                    aria-label={t('startAssistant.useSuggestion', {
+                      time: formatClock(suggestion.time),
+                      confidence: Math.round(suggestion.confidence * 100),
+                    })}
+                    title={t('startAssistant.useSuggestion', {
+                      time: formatClock(suggestion.time),
+                      confidence: Math.round(suggestion.confidence * 100),
+                    })}
+                    onClick={() => applyStartTime(suggestion.time)}
+                  >
+                    <span dir="ltr">{formatClock(suggestion.time)}</span>
+                    <span className="start-assistant-suggestion-confidence">
+                      {Math.round(suggestion.confidence * 100)}%
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <span className="form-hint">{t('startAssistant.noSuggestions')}</span>
+            )}
           </div>
         </section>
 

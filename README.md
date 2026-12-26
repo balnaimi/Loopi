@@ -33,11 +33,12 @@ Loopi is intentionally focused: import audio, find a clean loop, preview it on r
 
 - **Precise loop slicing:** drag the start/end handles on the waveform, type exact seconds, snap to beats or bars, or use 1/2/4/8-bar presets and "Full file". Live duration, beat, bar, and whole-bar readouts help check the edit.
 - **Tempo awareness:** imported files are analyzed for BPM and a first-beat grid. BPM markers in filenames such as `Kick_128_BPM.wav` are used as hints. Files often contain ambiguous octave relationships, so the editor includes manual BPM entry, ×2/÷2 buttons, tap tempo, a re-detect action, and a grid offset.
-- **Loop-start assistant:** if a source begins partway through a beat, open **Find loop start** to place the first beat on a zoomable waveform. Keep or re-detect the BPM, tap along with the preview, and let Loopi move the beat grid and a whole-bar loop to that point.
+- **Loop-start assistant:** if a source begins partway through a beat, open **Find loop start** to place the first beat on a zoomable waveform. It suggests first-beat candidates from detected onsets, keeps or re-detects the BPM, accepts tap-along input, and moves the beat grid plus a whole-bar loop to the chosen point.
+- **Loop health and edge cleanup:** the Loop Lab footer flags clipping, DC offset, and a discontinuous loop edge before you save or export. **Snap edges to zero crossings** nudges both edges without changing the source file.
 - **Repeated preview:** audition the current loop with the loop transport and optional metronome before committing it.
-- **Auto-slice and batch save:** split the whole source into 1/2/4/8-bar loops from its grid offset, review the candidates, deselect any you do not need, and save the batch as one undoable step.
+- **Auto-slice and batch save:** split the whole source into 1/2/4/8-bar loops from its grid offset, review the candidates, deselect any you do not need, and save the batch as one undoable step. **Transient slice** instead splits the current loop at detected rhythmic onsets.
 - **Saved loops:** save any selection to the project's loop shelf, rename or delete it, and see its source BPM, bar length, and color-coded library card.
-- **Multi-track arrangement:** up to 8 tracks, four tracks by default. Drag loops from the shelf onto tracks, see each loop's waveform inside its clip, move and resize clips, repeat clips, set clip gain, adjust track volume, mute/solo tracks, duplicate or delete clips, and preview the whole arrangement.
+- **Multi-track arrangement:** up to 8 tracks, four tracks by default. Drag loops from the shelf onto tracks, see each loop's waveform inside its clip, move and resize clips, repeat clips, set clip gain, adjust per-clip fade-in/fade-out, overlap clips for crossfades, adjust track volume, mute/solo tracks, duplicate or delete clips, and preview the whole arrangement.
 - **Mouse-wheel zoom and pan:** scroll the mouse wheel over the waveform or arrangement timeline to zoom around the pointer; hold Shift while scrolling to pan horizontally.
 - **Tempo sync:** the optional "Sync to project tempo" mode time-stretches loops from different BPMs to the project BPM while preserving pitch.
 - **WAV export:** export the current loop (with repeats, original or project tempo, edge fade, normalization, 44.1/48 kHz sample rate, and 16/24/32-bit float precision) or the full arrangement.
@@ -50,14 +51,14 @@ Loopi is intentionally focused: import audio, find a clean loop, preview it on r
 Download the latest **Linux x86_64 AppImage** from [GitHub Releases](https://github.com/balnaimi/Loopi/releases/latest) or the [project website](https://balnaimi.github.io/Loopi/). Then run:
 
 ```bash
-chmod +x Loopi-1.3.1-x86_64.AppImage
-./Loopi-1.3.1-x86_64.AppImage
+chmod +x Loopi-1.4.0-x86_64.AppImage
+./Loopi-1.4.0-x86_64.AppImage
 ```
 
 If your system does not have FUSE 2 support, run the AppImage with its built-in extraction mode:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.3.1-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.4.0-x86_64.AppImage
 ```
 
 The app needs a working desktop session (Wayland or X11) and an audio output. It is self-contained apart from the standard desktop libraries that Electron expects. The AppImage's desktop entry uses the `loopi` desktop name and includes the application icon.
@@ -69,7 +70,7 @@ Requirements: Linux, Node.js 26 and npm. The project uses Electron 45, Vite 8, R
 ```bash
 npm ci
 npm run build
-npm run package        # writes release/Loopi-1.3.1-x86_64.AppImage
+npm run package        # writes release/Loopi-1.4.0-x86_64.AppImage
 ```
 
 Useful development commands:
@@ -87,11 +88,11 @@ npm run screenshots    # regenerate the documentation screenshots
 ## How to use Loopi
 
 1. **Import audio.** Use *Import audio* in the sidebar, the welcome screen, the project menu, or drag audio files onto the window. All imported files appear in the *Sources* tab. Click a source to open it in Loop Lab.
-2. **Check the tempo.** Open the tempo chip beside the source title. Adjust the BPM if needed (the BPM can be ambiguous by an octave), use *Detect from audio*, *Tap tempo*, or the *Align grid to loop start* link. You can also label a key. If the file starts partway through a beat, use **Find loop start** beside the tempo chip to place the first beat and move the grid there.
-3. **Select the loop.** Drag the waveform handles or type the start/end times. Use Snap = Beat/Bar to land on the grid, or choose a bar-length preset. The footer shows duration, beats, bars, and whether the selection is a whole number of bars.
+2. **Check the tempo.** Open the tempo chip beside the source title. Adjust the BPM if needed (the BPM can be ambiguous by an octave), use *Detect from audio*, *Tap tempo*, or the *Align grid to loop start* link. You can also label a key. If the file starts partway through a beat, use **Find loop start** beside the tempo chip, review its first-beat suggestions, and move the grid to the correct point.
+3. **Select the loop.** Drag the waveform handles or type the start/end times. Use Snap = Beat/Bar to land on the grid, or choose a bar-length preset. The footer shows duration, beats, bars, whether the selection is a whole number of bars, and a **Loop health** check for clipping, DC offset, and loop-edge clicks; **Snap edges to zero crossings** can nudge the boundaries without touching the file.
 4. **Preview and save.** Press *Preview* (or Space) to hear the loop on repeat. *Metronome* is available next to it. Press *Save loop* to store the selection in the *Loops* shelf.
-5. **Auto-slice a library.** Use *Auto-slice* to split the whole source into bar-length loops from its grid offset. Review the list, uncheck slices you do not want, and choose *Save selected*. The batch is saved to the *Loops* shelf and can be undone with one Ctrl+Z.
-6. **Arrange.** Open *Arrangement*, drag saved loops onto tracks, or use the + button on a loop card to add it on the selected track at the playhead. Drag clips to move them, drag their right edge to change the number of repeats, and use the selected-loop inspector for exact repeats, gain, duplicate, or delete.
+5. **Auto-slice a library.** Use *Auto-slice* to split the whole source into bar-length loops from its grid offset, or *Transient slice* to split the current loop at detected rhythmic onsets. Review the list, uncheck slices you do not want, and choose *Save selected*. The batch is saved to the *Loops* shelf and can be undone with one Ctrl+Z.
+6. **Arrange.** Open *Arrangement*, drag saved loops onto tracks, or use the + button on a loop card to add it on the selected track at the playhead. Drag clips to move them, drag their right edge to change the number of repeats, and use the selected-loop inspector for exact repeats, gain, fade-in/fade-out, duplicate, or delete. Overlap two clips on the same track to crossfade them.
 7. **Preview the arrangement.** The arrangement transport plays the layered result from the current playhead; the return-to-start button jumps back to bar 1. The current bar is shown under the time.
 8. **Export.** Use *Export loop* for the current selection or *Export song* for the arrangement. Choose sample rate, bit depth, normalization, and (for loops) repeats, edge fade, and tempo mode.
 
@@ -113,19 +114,27 @@ Shortcuts are ignored while typing in a text field or when a modal or menu is op
 
 ## In-app user guide
 
-Loopi includes the guide inside the app itself. Open it with the **User guide** button in the top bar (book icon), the *Read the user guide* button on the welcome screen, **Project menu → User guide**, or **F1**. The guide has eight chapters: Quick start, Tempo & grid, Slice & save, Arrange, Preview & export, Projects & files, Shortcuts, and Troubleshooting. It follows the selected language, including a right-to-left layout in Arabic, and explains that the arrangement time axis stays left-to-right. The Slice & save chapter also covers the loop-start assistant. The **Keyboard shortcuts** item in the project menu opens the guide directly at its Shortcuts chapter.
+Loopi includes the guide inside the app itself. Open it with the **User guide** button in the top bar (book icon), the *Read the user guide* button on the welcome screen, **Project menu → User guide**, or **F1**. The guide has eight chapters: Quick start, Tempo & grid, Slice & save, Arrange, Preview & export, Projects & files, Shortcuts, and Troubleshooting. It follows the selected language, including a right-to-left layout in Arabic, and explains that the arrangement time axis stays left-to-right. The Slice & save chapter also covers the loop-start assistant, loop health, and transient slicing. The **Keyboard shortcuts** item in the project menu opens the guide directly at its Shortcuts chapter.
 
 ## Finding a cut-off start
 
 If a source begins partway through a beat, automatic grid detection can place the first beat at the wrong point. **Find loop start** (the button beside the tempo chip) lets you choose the reference yourself:
 
-1. Open the assistant. Scroll to zoom the waveform and hold Shift while scrolling to pan. Click or drag the lime marker onto the first beat, or type the exact value in **First beat (s)**.
+1. Open the assistant. Scroll to zoom the waveform and hold Shift while scrolling to pan. Review the first-beat suggestions, or click/drag the lime marker onto the first beat and type the exact value in **First beat (s)** if you want a different point.
 2. Keep the current BPM, choose **Detect from audio**, or press **Preview loop** and use **Tap along**. The BPM field follows the detected or tapped tempo.
 3. Set **Loop length (bars)** and choose **Apply start and loop**. Loopi moves the source grid origin to the marker and sets the loop start and end to whole bars from that point.
 
 The dialog shows the live bar grid and loop range before applying. **Cancel** leaves the source grid, BPM, and selection unchanged.
 
 ![Loop-start assistant with a zoomable waveform, first-beat marker, tempo controls, and loop length](docs/screenshots/start-assistant.png)
+
+## Loop health, transient slices, and fades
+
+The Loop Lab footer keeps a **Loop health** check beside your edit. It flags full-scale clipping, DC offset, and a discontinuous loop edge. If an edge looks risky, **Snap edges to zero crossings** moves both boundaries to nearby zero crossings without touching the source file.
+
+In the arrangement, each clip has independent **Fade in** and **Fade out** controls (up to 1000 ms). They apply in playback and export. Overlap two clips on the same track and their fades form a crossfade.
+
+![Transient slice dialog with detected onsets and loop sections](docs/screenshots/transient-slice.png)
 
 ## Website
 
@@ -165,13 +174,13 @@ Audio is decoded at the Web Audio context sample rate (typically 44.1 kHz) and p
 - Clip positions are stored in project beats. Changing project BPM changes the real-time placement while keeping the musical grid.
 - With *Sync to project tempo* enabled, a loop is time-stretched from its source BPM to the project BPM before playback and export. Without sync, it keeps its original timing.
 - Time stretching is implemented with a WSOLA (waveform-similarity overlap-add) stage, not a simple resampling speed change, so pitch is preserved. Large tempo changes can still introduce audible artifacts.
-- Playback and export add a 2 ms fade at clip edges to avoid clicks. Loop exports can additionally use an arbitrary edge fade, including 0 for a sample-exact loop.
+- Playback and export use each clip's fade-in and fade-out settings (2 ms by default) to avoid clicks. Loop exports can additionally use an arbitrary edge fade, including 0 for a sample-exact loop.
 - The song export includes audible tracks, honoring mute and solo. If every track is muted, export is disabled and the dialog explains why.
 - Normalization scales the mixed result to a -0.1 dBFS peak.
 
 ## Project files and the loop library
 
-A `.loopi` file is versioned JSON. It stores the project name, BPM, sync setting, sources (including their absolute file paths and tempo metadata), saved loops, tracks, and clips.
+A `.loopi` file is versioned JSON. It stores the project name, BPM, sync setting, sources (including their absolute file paths and tempo metadata), saved loops, tracks, and clips. The current format is version 2; version 1 projects still open and clips without fade data receive the 2 ms default.
 
 - Source audio is **not embedded** in the project. Keep the source files in place when sharing or moving a project. If a source cannot be found when opening a project, Loopi warns the user, drops the affected items, and keeps the usable project data.
 - Saved loops live inside the current project and are saved with it. Starting a new project starts a new loop shelf.
@@ -203,8 +212,8 @@ Loopi implements these needs directly. The research document also lists tools re
 
 ## Testing
 
-- **Unit tests (Vitest):** BPM detection and filename hints, WSOLA time stretching, WAV encoding and normalization, bar-grid helpers, auto-slice planning, batch loop-store history, project-file sanitization, arrangement timing/gain calculations, waveform peak reduction, wheel-zoom gesture helpers, clip-waveform path generation, tap-tempo helpers, loop-start assistant calculations, localization parity/isolation, and website translation/asset checks.
-- **End-to-end tests (Playwright + Electron):** default English, all compressed import formats, slicing/undo/redo/loop WAV export, auto-slice review and batch undo, arrangement/time-stretch/song WAV export at 48 kHz, drag/drop/resize/duplicate/delete, mouse-wheel zoom and Shift+wheel panning, waveform previews inside arrangement clips, the loop-start assistant, the in-app user guide, English-to-Arabic switching, the left-to-right Arabic arrangement layout, project save/new/open, and the unsaved-close prompt.
+- **Unit tests (Vitest):** BPM detection and filename hints, WSOLA time stretching, WAV encoding and normalization, bar-grid helpers, auto-slice planning, batch loop-store history, project-file sanitization, arrangement timing/gain calculations, waveform peak reduction, wheel-zoom gesture helpers, clip-waveform path generation, tap-tempo helpers, loop-start assistant calculations, onset and loop-health analysis, transient slicing, localization parity/isolation, and website translation/asset checks.
+- **End-to-end tests (Playwright + Electron):** default English, all compressed import formats, slicing/undo/redo/loop WAV export, auto-slice review and batch undo, arrangement/time-stretch/song WAV export at 48 kHz, drag/drop/resize/duplicate/delete, mouse-wheel zoom and Shift+wheel panning, waveform previews inside arrangement clips, the loop-start assistant, loop health, transient slicing, clip fades, the in-app user guide, English-to-Arabic switching, the left-to-right Arabic arrangement layout, project save/new/open, and the unsaved-close prompt.
 
 ```bash
 npm test

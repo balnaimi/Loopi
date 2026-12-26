@@ -1823,6 +1823,66 @@ input[type='range']:focus-visible {
   flex-shrink: 0;
 }
 
+.start-assistant-suggestions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  min-height: 30px;
+  margin-top: 2px;
+}
+
+.start-assistant-suggestion-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.start-assistant-suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 9px;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.start-assistant-suggestion:hover,
+.start-assistant-suggestion.is-active {
+  color: var(--text);
+  background: var(--accent-soft);
+  border-color: rgba(182, 243, 106, 0.32);
+}
+
+.start-assistant-suggestion-confidence {
+  padding: 1px 5px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(182, 243, 106, 0.11);
+  border-radius: 999px;
+}
+
+.start-assistant-suggestion-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .start-assistant-loop-note {
   margin: 0;
   align-self: center;
@@ -2066,6 +2126,61 @@ input[type='range']:focus-visible {
   align-items: flex-end;
   flex-wrap: wrap;
   gap: 14px 16px;
+}
+
+.loop-health-row {
+  align-items: center;
+  gap: 7px 12px;
+  min-height: 28px;
+}
+
+.loop-health-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.loop-health-title svg {
+  color: var(--muted);
+}
+
+.loop-health-issues {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.loop-health-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: 999px;
+}
+
+.loop-health-chip.is-clean {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: rgba(182, 243, 106, 0.18);
+}
+
+.loop-health-chip.is-warn {
+  color: #ffca8b;
+  background: rgba(255, 173, 102, 0.09);
+  border-color: rgba(255, 173, 102, 0.22);
+}
+
+.loop-health-action {
+  margin-inline-start: auto;
 }
 
 .form-field {
@@ -2641,6 +2756,24 @@ input[type='range']:focus-visible {
   opacity: 0.82;
 }
 
+.clip-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.clip-fade-in {
+  left: 0;
+  background: linear-gradient(to right, rgba(2, 7, 11, 0.7), transparent);
+}
+
+.clip-fade-out {
+  right: 0;
+  background: linear-gradient(to right, transparent, rgba(2, 7, 11, 0.7));
+}
+
 .clip-block:hover .clip-waveform,
 .clip-block.is-selected .clip-waveform {
   opacity: 1;
@@ -2857,8 +2990,13 @@ input[type='range']:focus-visible {
   text-align: center;
 }
 
-.clip-gain-control input[type='range'] {
+.clip-gain-control input[type='range'],
+.clip-fade-control input[type='range'] {
   width: 94px;
+}
+
+.clip-fade-control input[type='range'] {
+  width: 72px;
 }
 
 .clip-control-value {
@@ -3527,6 +3665,62 @@ kbd {
 
 .auto-slice-note {
   margin: 0;
+}
+
+.transient-waveform {
+  position: relative;
+  height: 112px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 45%),
+    #0b1219;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.transient-waveform .clip-waveform {
+  opacity: 1;
+}
+
+.transient-marker-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.transient-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(182, 243, 106, 0.9);
+  box-shadow: 0 0 8px rgba(182, 243, 106, 0.4);
+}
+
+.transient-marker::before {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  content: '';
+  background: var(--accent);
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+
+.transient-slice-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.transient-slice-dialog .auto-slice-list {
+  margin-top: 0;
 }
 
 /* Toasts */

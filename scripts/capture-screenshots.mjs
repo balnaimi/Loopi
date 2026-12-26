@@ -92,8 +92,16 @@ try {
 
   await page.getByRole('button', { name: 'Find loop start', exact: true }).click();
   await page.locator('.start-assistant').waitFor();
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(800);
   await page.screenshot({ path: path.join(output, 'start-assistant.png') });
+  await page.locator('.modal-footer').getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.locator('.modal').waitFor({ state: 'detached' });
+
+  await page.getByRole('button', { name: 'Transient slice', exact: true }).click();
+  await page.locator('.transient-slice-dialog').waitFor();
+  await page.locator('.auto-slice-row').first().waitFor();
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: path.join(output, 'transient-slice.png') });
   await page.locator('.modal-footer').getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.locator('.modal').waitFor({ state: 'detached' });
 

@@ -1,4 +1,5 @@
 import { Copy, Minus, Plus, Trash2 } from 'lucide-react';
+import { MAX_CLIP_FADE_MS } from '@shared/constants';
 import { formatNumber } from '@shared/util';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useProjectStore } from '@/store/projectStore';
@@ -97,6 +98,48 @@ export function ClipInspector() {
           <span className="clip-control-value" dir="ltr">
             {clip.gainDb > 0 ? '+' : ''}
             {formatNumber(clip.gainDb, 1)} {t('units.db')}
+          </span>
+        </div>
+
+        <div className="clip-control clip-fade-control">
+          <label className="clip-control-label" htmlFor={`clip-fade-in-${clip.id}`}>
+            {t('clip.fadeIn')}
+          </label>
+          <input
+            id={`clip-fade-in-${clip.id}`}
+            type="range"
+            min={0}
+            max={MAX_CLIP_FADE_MS}
+            step={1}
+            value={clip.fadeInMs}
+            onChange={(event) =>
+              updateClip(clip.id, { fadeInMs: Number(event.target.value) })
+            }
+            aria-label={t('clip.fadeIn')}
+          />
+          <span className="clip-control-value" dir="ltr">
+            {formatNumber(clip.fadeInMs, 0)} {t('units.milliseconds')}
+          </span>
+        </div>
+
+        <div className="clip-control clip-fade-control">
+          <label className="clip-control-label" htmlFor={`clip-fade-out-${clip.id}`}>
+            {t('clip.fadeOut')}
+          </label>
+          <input
+            id={`clip-fade-out-${clip.id}`}
+            type="range"
+            min={0}
+            max={MAX_CLIP_FADE_MS}
+            step={1}
+            value={clip.fadeOutMs}
+            onChange={(event) =>
+              updateClip(clip.id, { fadeOutMs: Number(event.target.value) })
+            }
+            aria-label={t('clip.fadeOut')}
+          />
+          <span className="clip-control-value" dir="ltr">
+            {formatNumber(clip.fadeOutMs, 0)} {t('units.milliseconds')}
           </span>
         </div>
 

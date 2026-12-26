@@ -157,7 +157,11 @@
     "loopEndSummary": "Loop ends at {time}",
     "noBars": "No complete bar fits from this start. Move the first beat earlier or lower the BPM.",
     "apply": "Apply start and loop",
-    "waveformAria": "Waveform for choosing the loop's first beat. Click to place the start."
+    "waveformAria": "Waveform for choosing the loop's first beat. Click to place the start.",
+    "suggestions": "First-beat suggestions",
+    "analyzing": "Finding rhythmic onsets…",
+    "useSuggestion": "Use {time} as the first beat ({confidence}% match)",
+    "noSuggestions": "No clear onsets found. Click the waveform or type the time."
   },
   "loop": {
     "start": "Loop start (s)",
@@ -185,7 +189,15 @@
     "barPresetTitle": "Set the loop to this bar length",
     "fullFileTitle": "Use the entire audio file",
     "editingSaved": "Saved loop: {name}",
-    "autoSlice": "Auto-slice"
+    "autoSlice": "Auto-slice",
+    "health": "Loop health",
+    "healthOk": "Levels and edges are clean",
+    "healthClipping": "Clipping detected",
+    "healthDcOffset": "DC offset",
+    "healthEdgePop": "Loop-edge jump",
+    "zeroSnap": "Snap edges to zero crossings",
+    "zeroSnapTitle": "Move the loop start and end to the nearest zero crossings",
+    "transientSlice": "Transient slice"
   },
   "waveform": {
     "zoomIn": "Zoom in",
@@ -235,7 +247,9 @@
     "repeatMore": "One more repeat",
     "gain": "Gain",
     "duplicate": "Duplicate loop",
-    "delete": "Delete loop"
+    "delete": "Delete loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out"
   },
   "track": {
     "defaultName": "Track {number}",
@@ -401,7 +415,11 @@
       "autoTitle": "Auto-slice to bars",
       "autoBody": "Auto-slice creates consecutive loops from the whole source, starting at the grid offset. Choose the bars per loop, review the list, deselect any slices you do not want, and choose Save selected. One Ctrl+Z removes the whole batch. If no whole loops fit, reduce the bars per loop, correct the BPM, or adjust the grid offset.",
       "startTitle": "Find a cut-off start",
-      "startBody": "If the audio begins partway through a beat, use Find loop start to mark the first beat on the waveform. Detect the tempo or tap along, then Loopi moves the grid and starts a whole-bar loop from that point."
+      "startBody": "If the audio begins partway through a beat, use Find loop start to mark the first beat on the waveform. Review the first-beat suggestions or tap along, then Loopi moves the grid and starts a whole-bar loop from that point.",
+      "healthTitle": "Check loop health",
+      "healthBody": "The Loop health strip flags clipping, DC offset, and a discontinuous loop edge before you save or export. Use Snap edges to zero crossings to nudge both edges without changing the file.",
+      "transientsTitle": "Slice at transients",
+      "transientsBody": "Transient slice finds rhythmic onsets inside the current selection and shows them on the waveform. Review the sections between the detected markers and save the ones you want as named loops."
     },
     "arrange": {
       "intro": "Arrangement is the song canvas. Clips reference saved loops, so changing a loop's range in Loop Lab changes how its clips sound. The arrangement canvas always runs left-to-right in every language, so time moves in the playback direction. Each clip draws a waveform preview of its loop.",
@@ -412,7 +430,9 @@
       "mixTitle": "Mix and sync",
       "mixBody": "Each track has Mute, Solo, and a volume slider; each clip has its own gain. Sync to project tempo time-stretches loops with a different BPM to the project BPM while preserving pitch. Use Snap to place clips on the beat or bar.",
       "previewTitle": "Preview the arrangement",
-      "previewBody": "Press Play or Space to hear all audible tracks from the playhead, and use the return-to-start button to go back to bar 1. The current bar is shown under the transport time."
+      "previewBody": "Press Play or Space to hear all audible tracks from the playhead, and use the return-to-start button to go back to bar 1. The current bar is shown under the transport time.",
+      "fadeTitle": "Fade clips",
+      "fadeBody": "Each clip has Fade in and Fade out controls. They apply in live playback and export; overlap two clips on the same track to create a crossfade."
     },
     "export": {
       "intro": "Loopi renders WAV files locally. Previews use the same timing and volume settings as the export.",
@@ -456,5 +476,22 @@
       "formatsQ": "Which audio files can I import?",
       "formatsA": "WAV, MP3, FLAC, OGG/OGA, Opus, M4A/AAC, and WebM audio. Other files are ignored with a message."
     }
+  },
+  "transientSlice": {
+    "title": "Slice at transients",
+    "intro": "Detect rhythmic onsets inside the selected region, then save the sections between them as loops.",
+    "analyzing": "Detecting transients…",
+    "found": "Transients found: {transients} · slices: {slices}",
+    "selected": "Selected: {count}",
+    "listLabel": "Slices to save",
+    "sliceAria": "Slice {number} from {start} to {end}",
+    "sliceLabel": "Slice {number}",
+    "save": "Save selected ({count})",
+    "saved": "Saved transient slices: {count}.",
+    "noTransients": "No clear transients were found in this region. Try a longer loop or adjust the loop start.",
+    "truncated": "Showing the first {shown} of {total} slices.",
+    "hint": "Transients mark where each slice begins; the first slice starts at the loop start.",
+    "waveformAria": "Waveform with detected transient markers.",
+    "loopName": "{name} — transient {index}"
   }
 }

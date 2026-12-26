@@ -1,12 +1,12 @@
 import {
   AUDIO_SAMPLE_RATE,
   BEATS_PER_BAR,
-  CLIP_EDGE_FADE_SECONDS,
 } from '@shared/constants';
 import type { ProjectData } from '@shared/types';
 import { clamp } from '@shared/util';
 import {
   buildArrangementIndex,
+  clipFadeDurations,
   clipDurationSeconds,
   clipLinearGain,
   clipStartSeconds,
@@ -754,7 +754,11 @@ export class AudioEngine {
       if (segmentStart >= clipEnd - 0.0001) continue;
       const playDuration = clipEnd - segmentStart;
       const when = startAt + (segmentStart - offsetSeconds);
-      const fade = Math.min(CLIP_EDGE_FADE_SECONDS, Math.max(0.0005, playDuration / 2));
+      const { fadeIn, fadeOut } = clipFadeDurations(
+        clip,
+        playDuration,
+        segmentStart <= clipStart + 0.0001,
+      );
       let bufferOffset = 0;
       if (segmentStart > clipStart) {
         bufferOffset = (segmentStart - clipStart) % loopBuffer.duration;
@@ -765,10 +769,19 @@ export class AudioEngine {
       node.loopStart = 0;
       node.loopEnd = loopBuffer.duration;
       const gainNode = context.createGain();
-      gainNode.gain.setValueAtTime(0, when);
-      gainNode.gain.linearRampToValueAtTime(gainValue, when + fade);
-      gainNode.gain.setValueAtTime(gainValue, Math.max(when + fade, when + playDuration - fade));
-      gainNode.gain.linearRampToValueAtTime(0, when + playDuration);
+      if (fadeIn > 0) {
+        gainNode.gain.setValueAtTime(0, when);
+        gainNode.gain.linearRampToValueAtTime(gainValue, when + fadeIn);
+      } else {
+        gainNode.gain.setValueAtTime(gainValue, when);
+      }
+      if (fadeOut > 0) {
+        gainNode.gain.setValueAtTime(
+          gainValue,
+          when + Math.max(fadeIn, playDuration - fadeOut),
+        );
+        gainNode.gain.linearRampToValueAtTime(0, when + playDuration);
+      }
       node.connect(gainNode);
       gainNode.connect(destination);
       try {

@@ -40,6 +40,10 @@ export interface Clip {
   startBeats: number;
   repeats: number;
   gainDb: number;
+  /** Clip-edge fade-in in milliseconds. */
+  fadeInMs: number;
+  /** Clip-edge fade-out in milliseconds. */
+  fadeOutMs: number;
 }
 
 export interface ProjectData {

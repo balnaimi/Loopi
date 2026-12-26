@@ -7,6 +7,7 @@ import {
 import { snapToBeatOrBar } from '@shared/grid';
 import type { Clip, Loop, ProjectData, Source } from '@shared/types';
 import { makeId } from '@shared/util';
+import { DEFAULT_CLIP_FADE_MS } from '@shared/constants';
 import { useProjectStore } from '@/store/projectStore';
 import { useTransportStore } from '@/store/transportStore';
 import { useUiStore } from '@/store/uiStore';
@@ -80,6 +81,8 @@ export function addLoopAtPlayhead(loopId: string): Clip | null {
     startBeats: startBeat,
     repeats: 1,
     gainDb: 0,
+    fadeInMs: DEFAULT_CLIP_FADE_MS,
+    fadeOutMs: DEFAULT_CLIP_FADE_MS,
   };
   useProjectStore.getState().addClip(clip);
   ui.setSelectedClip(clip.id);
@@ -99,6 +102,8 @@ export function dropLoopAt(loopId: string, trackId: string, startBeat: number): 
     startBeats: Math.max(0, startBeat),
     repeats: 1,
     gainDb: 0,
+    fadeInMs: DEFAULT_CLIP_FADE_MS,
+    fadeOutMs: DEFAULT_CLIP_FADE_MS,
   };
   useProjectStore.getState().addClip(clip);
   ui.setSelectedClip(clip.id);
