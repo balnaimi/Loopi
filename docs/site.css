@@ -620,6 +620,14 @@ main {
   gap: clamp(26px, 5vw, 64px);
 }
 
+.split.reverse {
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+}
+
+.start-assistant-shot {
+  transform: rotate(0.5deg);
+}
+
 .split-copy h2 {
   margin-bottom: 14px;
 }
@@ -938,11 +946,13 @@ html[lang="ar"] .terminal pre {
   }
 
   .split,
+  .split.reverse,
   .download-card {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .guide-shot {
+  .guide-shot,
+  .start-assistant-shot {
     max-width: 760px;
     transform: none;
   }

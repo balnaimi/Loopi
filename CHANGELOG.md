@@ -2,6 +2,24 @@
 
 All notable changes to Loopi are documented in this file. The project follows [Semantic Versioning](https://semver.org/) and uses a [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) style.
 
+## [1.3.0] - 2026-12-26
+
+### Added
+
+- **Loop-start assistant.** A new **Find loop start** button beside the tempo chip opens a guided dialog with a zoomable waveform, a draggable first-beat marker, and an exact seconds field. The dialog can detect BPM from the audio, accept tap-along input while the loop previews, and calculate a whole-bar loop from the chosen start. Applying moves the source grid origin, updates the BPM when changed, and sets the loop start and end to the chosen number of bars.
+- **Tap along with loop preview.** The assistant previews the candidate loop and metronome from the chosen start, making it possible to check the tempo and marker before applying.
+- **Guide coverage.** The Slice & save chapter now includes a "Find a cut-off start" point.
+
+### Changed
+
+- Tap-tempo interval handling is shared between the assistant and the tempo & grid popover.
+- The site, README, and screenshots now document the loop-start assistant and its waveform preview.
+
+### Tests
+
+- Added unit coverage for tap-tempo state and loop-start assistant calculations.
+- Added an end-to-end flow covering marker placement, whole-bar calculation, automatic BPM detection, preview playback, and applying the grid offset and loop range.
+
 ## [1.2.0] - 2026-12-26
 
 ### Added
@@ -75,6 +93,7 @@ All notable changes to Loopi are documented in this file. The project follows [S
 - Versioned `.loopi` project files, 80-step in-session undo/redo, unsaved-changes guards, and missing-source handling.
 - English default UI and a complete Arabic translation stored in a separate locale file, with RTL layout support.
 
+[1.3.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.3.0
 [1.2.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.2.0
 [1.1.1]: https://github.com/balnaimi/Loopi/releases/tag/v1.1.1
 [1.1.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.1.0

@@ -434,6 +434,56 @@ test.describe('Loopi desktop workflows', () => {
     await expectLeftToRight();
   });
 
+  test('finds a cut-off start with the loop-start assistant', async ({ desktop }) => {
+    const { page } = desktop;
+    await importFixtures(desktop, ['drums_120bpm_4bars.wav'], 1);
+
+    await page.getByRole('button', { name: 'Find loop start', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { name: 'Find the loop start' })).toBeVisible();
+
+    const startField = dialog.getByLabel('First beat (s)', { exact: true });
+    const barsField = dialog.getByLabel('Loop length (bars)', { exact: true });
+    const summary = dialog.locator('.start-assistant-loop-note');
+    const initialStart = await startField.inputValue();
+    await expect(barsField).toHaveValue('4');
+
+    const canvas = dialog.locator('.start-assistant-waveform-canvas');
+    const box = await canvas.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    await canvas.click({ position: { x: box.width * 0.25, y: box.height * 0.5 } });
+    await expect.poll(() => startField.inputValue()).not.toBe(initialStart);
+    await expect.poll(() => barsField.inputValue()).toBe('3');
+    await expect(summary).toContainText('Loop ends at');
+
+    await startField.fill('0.500');
+    await startField.press('Enter');
+    await barsField.fill('1');
+    await barsField.press('Enter');
+    await expect(summary).toContainText('Loop ends at 0:02.500');
+
+    const bpmField = dialog.getByLabel('BPM', { exact: true });
+    await bpmField.fill('90');
+    await bpmField.press('Enter');
+    await expect(bpmField).toHaveValue('90');
+    await dialog.getByRole('button', { name: 'Detect from audio', exact: true }).click();
+    await expect(bpmField).toHaveValue('120');
+
+    await dialog.getByRole('button', { name: 'Preview loop', exact: true }).click();
+    await expect(dialog.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Stop', exact: true }).click();
+    await expect(dialog.getByRole('button', { name: 'Preview loop', exact: true })).toBeVisible();
+
+    await dialog.getByRole('button', { name: 'Apply start and loop', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByLabel('Loop start (s)', { exact: true })).toHaveValue('0.500');
+    await expect(page.getByLabel('Loop end (s)', { exact: true })).toHaveValue('2.500');
+
+    await page.locator('.source-settings .chip-button').click();
+    await expect(page.getByLabel('Grid offset (s)', { exact: true })).toHaveValue('0.500');
+  });
+
   test('zooms the waveform and arrangement timeline with the mouse wheel', async ({
     desktop,
   }) => {

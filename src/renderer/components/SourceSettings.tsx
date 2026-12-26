@@ -7,6 +7,7 @@ import type { Region, Source } from '@shared/types';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useProjectStore } from '@/store/projectStore';
 import { useToastStore } from '@/store/toastStore';
+import { bpmFromTaps, recordTap } from '@/utils/tapTempo';
 import { NumberField } from './NumberField';
 
 interface SourceSettingsProps {
@@ -57,25 +58,11 @@ export function SourceSettings({ source, region }: SourceSettingsProps) {
   };
 
   const handleTap = () => {
-    const now = performance.now();
-    const taps = tapsRef.current;
-    if (taps.length > 0 && now - (taps[taps.length - 1] ?? 0) > 2000) {
-      taps.length = 0;
-    }
-    taps.push(now);
-    if (taps.length > 8) {
-      taps.shift();
-    }
-    if (taps.length >= 2) {
-      const intervals: number[] = [];
-      for (let index = Math.max(1, taps.length - 5); index < taps.length; index += 1) {
-        intervals.push(taps[index] - taps[index - 1]);
-      }
-      intervals.sort((a, b) => a - b);
-      const median = intervals[Math.floor(intervals.length / 2)] ?? 0;
-      if (median > 0) {
-        setBpm(60000 / median);
-      }
+    const taps = recordTap(tapsRef.current, performance.now());
+    tapsRef.current = taps;
+    const tappedBpm = bpmFromTaps(taps);
+    if (tappedBpm !== null) {
+      setBpm(tappedBpm);
     }
   };
 

@@ -60,6 +60,7 @@ const TEMPO_POINTS = [
 
 const SLICE_POINTS = [
   ['guide.slice.boundsTitle', 'guide.slice.boundsBody'],
+  ['guide.slice.startTitle', 'guide.slice.startBody'],
   ['guide.slice.presetsTitle', 'guide.slice.presetsBody'],
   ['guide.slice.previewTitle', 'guide.slice.previewBody'],
   ['guide.slice.autoTitle', 'guide.slice.autoBody'],

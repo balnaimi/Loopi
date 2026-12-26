@@ -135,6 +135,30 @@
     "channelsMono": "Mono",
     "channelsStereo": "Stereo"
   },
+  "startAssistant": {
+    "open": "Find loop start",
+    "openAria": "Find the first beat and align the loop grid",
+    "title": "Find the loop start",
+    "intro": "If the audio starts partway through a beat, mark where the first beat begins. The grid, loop start, and loop length will follow that point.",
+    "stepStart": "Mark the first beat",
+    "startHint": "Click or drag on the waveform. Scroll to zoom; hold Shift while scrolling to pan.",
+    "startTime": "First beat (s)",
+    "startFieldHint": "The beat grid and loop both start here.",
+    "stepTempo": "Set the tempo",
+    "tempoHint": "Keep the current BPM, detect it from the audio, or tap along while the loop plays.",
+    "tap": "Tap along",
+    "tapHint": "Tap a few beats while previewing. The median interval sets the BPM.",
+    "preview": "Preview loop",
+    "pause": "Stop",
+    "stepLoop": "Choose the loop length",
+    "loopHint": "The loop is calculated in whole bars from your first beat.",
+    "loopBars": "Loop length (bars)",
+    "fitBars": "Fit available",
+    "loopEndSummary": "Loop ends at {time}",
+    "noBars": "No complete bar fits from this start. Move the first beat earlier or lower the BPM.",
+    "apply": "Apply start and loop",
+    "waveformAria": "Waveform for choosing the loop's first beat. Click to place the start."
+  },
   "loop": {
     "start": "Loop start (s)",
     "end": "Loop end (s)",
@@ -375,7 +399,9 @@
       "previewTitle": "Preview and save",
       "previewBody": "Press Preview or Space to listen on repeat. Use Repeat to toggle looping and Metronome for a click. Save loop adds the range to the Loops tab, where you can rename, preview, or delete it.",
       "autoTitle": "Auto-slice to bars",
-      "autoBody": "Auto-slice creates consecutive loops from the whole source, starting at the grid offset. Choose the bars per loop, review the list, deselect any slices you do not want, and choose Save selected. One Ctrl+Z removes the whole batch. If no whole loops fit, reduce the bars per loop, correct the BPM, or adjust the grid offset."
+      "autoBody": "Auto-slice creates consecutive loops from the whole source, starting at the grid offset. Choose the bars per loop, review the list, deselect any slices you do not want, and choose Save selected. One Ctrl+Z removes the whole batch. If no whole loops fit, reduce the bars per loop, correct the BPM, or adjust the grid offset.",
+      "startTitle": "Find a cut-off start",
+      "startBody": "If the audio begins partway through a beat, use Find loop start to mark the first beat on the waveform. Detect the tempo or tap along, then Loopi moves the grid and starts a whole-bar loop from that point."
     },
     "arrange": {
       "intro": "Arrangement is the song canvas. Clips reference saved loops, so changing a loop's range in Loop Lab changes how its clips sound. The arrangement canvas always runs left-to-right in every language, so time moves in the playback direction. Each clip draws a waveform preview of its loop.",

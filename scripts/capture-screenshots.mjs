@@ -90,6 +90,13 @@ try {
   await blur();
   await page.screenshot({ path: path.join(output, 'loop-lab.png') });
 
+  await page.getByRole('button', { name: 'Find loop start', exact: true }).click();
+  await page.locator('.start-assistant').waitFor();
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: path.join(output, 'start-assistant.png') });
+  await page.locator('.modal-footer').getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.locator('.modal').waitFor({ state: 'detached' });
+
   await page.getByRole('button', { name: 'Auto-slice', exact: true }).click();
   await page.locator('.auto-slice-dialog').waitFor();
   await page.waitForTimeout(350);

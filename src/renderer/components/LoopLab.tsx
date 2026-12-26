@@ -5,6 +5,7 @@ import {
   BookOpen,
   Check,
   Clock,
+  Crosshair,
   Download,
   LayoutGrid,
   LoaderCircle,
@@ -23,6 +24,7 @@ import clsx from 'clsx';
 import { BrandMark } from './BrandMark';
 import { AutoSliceDialog } from './AutoSliceDialog';
 import { ExportLoopDialog } from './ExportLoopDialog';
+import { LoopStartAssistantDialog } from './LoopStartAssistantDialog';
 import { NumberField } from './NumberField';
 import { SegmentedControl } from './SegmentedControl';
 import { SourceSettings } from './SourceSettings';
@@ -79,6 +81,7 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
   const playingMode = useTransportStore((state) => state.playingMode);
   const [exportOpen, setExportOpen] = useState(false);
   const [autoSliceOpen, setAutoSliceOpen] = useState(false);
+  const [startAssistantOpen, setStartAssistantOpen] = useState(false);
 
   const selectedSource = useMemo(
     () => sources.find((source) => source.id === selectedSourceId) ?? null,
@@ -246,6 +249,15 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
                 : t('source.channelsStereo')}
             </span>
             <SourceSettings source={selectedSource} region={region} />
+            <button
+              type="button"
+              className="chip chip-button source-start-assistant"
+              title={t('startAssistant.openAria')}
+              onClick={() => setStartAssistantOpen(true)}
+            >
+              <Crosshair size={13} />
+              <span className="chip-value">{t('startAssistant.open')}</span>
+            </button>
             {selectedLoop ? (
               <span
                 className="chip chip-saved"
@@ -519,6 +531,12 @@ export function LoopLab({ onOpenGuide }: LoopLabProps) {
         onClose={() => setAutoSliceOpen(false)}
       />
       <ExportLoopDialog open={exportOpen} onClose={() => setExportOpen(false)} />
+      <LoopStartAssistantDialog
+        open={startAssistantOpen}
+        source={selectedSource}
+        region={region}
+        onClose={() => setStartAssistantOpen(false)}
+      />
     </div>
   );
 }
