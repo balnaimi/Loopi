@@ -3639,7 +3639,7 @@ kbd {
   background: rgba(255, 255, 255, 0.07);
 }
 
-/* Responsive adjustments */
+/* Desktop window adjustments */
 
 @media (max-width: 1260px) {
   :root {
@@ -3677,38 +3677,6 @@ kbd {
   }
 
   .loop-controls {
-    padding: 12px;
-  }
-}
-
-@media (max-width: 920px) {
-  .onboarding-steps {
-    grid-template-columns: 1fr;
-  }
-
-  .export-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .export-summary {
-    order: -1;
-  }
-}
-
-@media (max-width: 760px) {
-  .shortcut-list {
-    grid-template-columns: 1fr;
-  }
-
-  .export-two-columns {
-    grid-template-columns: 1fr;
-  }
-
-  .topbar-bpm {
-    display: none;
-  }
-
-  .modal-backdrop {
     padding: 12px;
   }
 }

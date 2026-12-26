@@ -2,6 +2,17 @@
 
 All notable changes to Loopi are documented in this file. The project follows [Semantic Versioning](https://semver.org/) and uses a [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) style.
 
+## [1.3.1] - 2026-12-26
+
+### Changed
+
+- Locked the desktop application scope. The Electron renderer no longer declares a mobile viewport and the app stylesheet no longer contains responsive rules below the supported 1080×700 minimum window size. The app was already Linux x86_64 AppImage-only; the package description and README now state that desktop-only platform support explicitly.
+- The public GitHub Pages site remains a separate web page and keeps its responsive layout. This change applies to the desktop application only.
+
+### Tests
+
+- Added a desktop-platform guard test that verifies the Linux AppImage target, the absence of mobile targets, the desktop minimum window width, the absence of a mobile viewport in the renderer, and that app CSS breakpoints do not fall below the supported window minimum.
+
 ## [1.3.0] - 2026-12-26
 
 ### Added
@@ -93,6 +104,7 @@ All notable changes to Loopi are documented in this file. The project follows [S
 - Versioned `.loopi` project files, 80-step in-session undo/redo, unsaved-changes guards, and missing-source handling.
 - English default UI and a complete Arabic translation stored in a separate locale file, with RTL layout support.
 
+[1.3.1]: https://github.com/balnaimi/Loopi/releases/tag/v1.3.1
 [1.3.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.3.0
 [1.2.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.2.0
 [1.1.1]: https://github.com/balnaimi/Loopi/releases/tag/v1.1.1

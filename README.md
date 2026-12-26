@@ -13,6 +13,8 @@ Loopi is intentionally focused: import audio, find a clean loop, preview it on r
 
 **Website:** [balnaimi.github.io/Loopi](https://balnaimi.github.io/Loopi/) · **Releases:** [github.com/balnaimi/Loopi/releases](https://github.com/balnaimi/Loopi/releases) · **Changelog:** [CHANGELOG.md](CHANGELOG.md)
 
+**Platform support:** Loopi is a Linux x86_64 desktop app only. There is no Android, iOS, web, or mobile build, and the desktop window enforces a minimum size of 1080×700.
+
 ## Screenshots
 
 | Loop Lab | Arrangement |
@@ -48,14 +50,14 @@ Loopi is intentionally focused: import audio, find a clean loop, preview it on r
 Download the latest **Linux x86_64 AppImage** from [GitHub Releases](https://github.com/balnaimi/Loopi/releases/latest) or the [project website](https://balnaimi.github.io/Loopi/). Then run:
 
 ```bash
-chmod +x Loopi-1.3.0-x86_64.AppImage
-./Loopi-1.3.0-x86_64.AppImage
+chmod +x Loopi-1.3.1-x86_64.AppImage
+./Loopi-1.3.1-x86_64.AppImage
 ```
 
 If your system does not have FUSE 2 support, run the AppImage with its built-in extraction mode:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.3.0-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.3.1-x86_64.AppImage
 ```
 
 The app needs a working desktop session (Wayland or X11) and an audio output. It is self-contained apart from the standard desktop libraries that Electron expects. The AppImage's desktop entry uses the `loopi` desktop name and includes the application icon.
@@ -67,7 +69,7 @@ Requirements: Linux, Node.js 26 and npm. The project uses Electron 45, Vite 8, R
 ```bash
 npm ci
 npm run build
-npm run package        # writes release/Loopi-1.3.0-x86_64.AppImage
+npm run package        # writes release/Loopi-1.3.1-x86_64.AppImage
 ```
 
 Useful development commands:
