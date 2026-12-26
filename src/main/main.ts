@@ -8,6 +8,7 @@ import {
 } from '../shared/constants';
 import type {
   AudioOpenResult,
+  DirectoryDialogArgs,
   FileDialogArgs,
   LoadedLocale,
   SaveDialogArgs,
@@ -16,7 +17,11 @@ import type {
 
 const isDev = !app.isPackaged && Boolean(process.env.VITE_DEV_SERVER_URL);
 const allowedAudioExtensions = new Set<string>(SUPPORTED_AUDIO_EXTENSIONS);
-const allowedReadExtensions = new Set<string>([...SUPPORTED_AUDIO_EXTENSIONS, PROJECT_FILE_EXTENSION]);
+const allowedReadExtensions = new Set<string>([
+  ...SUPPORTED_AUDIO_EXTENSIONS,
+  PROJECT_FILE_EXTENSION,
+  'wasm',
+]);
 const MAX_READ_BYTES = 1024 * 1024 * 1024;
 
 let mainWindow: BrowserWindow | null = null;
@@ -226,6 +231,26 @@ function registerIpc(): void {
     return { path: result.filePath, dir: directoryOf(result.filePath) };
   });
 
+  ipcMain.handle(
+    'dialog:choose-directory',
+    async (event, args: DirectoryDialogArgs = {}): Promise<SinglePathResult> => {
+      const owner = BrowserWindow.fromWebContents(event.sender) ?? mainWindow ?? undefined;
+      const options: Electron.OpenDialogOptions = {
+        title: args.title,
+        defaultPath: args.defaultDir,
+        properties: ['openDirectory', 'createDirectory'],
+      };
+      const result = owner
+        ? await dialog.showOpenDialog(owner, options)
+        : await dialog.showOpenDialog(options);
+      if (result.canceled || result.filePaths.length === 0) {
+        return { path: null, dir: null };
+      }
+      const selected = result.filePaths[0] ?? null;
+      return { path: selected, dir: selected };
+    },
+  );
+
   ipcMain.handle('file:read', async (_event, rawPath: unknown): Promise<Uint8Array> => {
     const filePath = validatePathInput(rawPath);
     if (!allowedReadExtensions.has(extensionOf(filePath))) {
@@ -248,6 +273,16 @@ function registerIpc(): void {
       throw new Error('Unsupported project file type.');
     }
     return fs.readFile(filePath, 'utf8');
+  });
+
+  ipcMain.handle('file:exists', async (_event, rawPath: unknown): Promise<boolean> => {
+    const filePath = validatePathInput(rawPath);
+    try {
+      await fs.access(filePath);
+      return true;
+    } catch {
+      return false;
+    }
   });
 
   ipcMain.handle(

@@ -263,7 +263,11 @@ function TimelineMarker({
   };
 
   return (
-    <div className="timeline-marker" style={{ left: `${left}px` }}>
+    <div
+      className="timeline-marker"
+      style={{ left: `${left}px` }}
+      data-marker-beat={marker.beat}
+    >
       <span className="timeline-marker-pin" aria-hidden="true" />
       {editing ? (
         <input

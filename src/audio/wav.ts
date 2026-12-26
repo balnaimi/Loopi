@@ -98,3 +98,19 @@ export function normalizeChannels(
   });
   return { channels: scaled, peakBefore, gain };
 }
+
+export function scaleChannels(
+  channels: Float32Array[],
+  gain: number,
+): Float32Array[] {
+  if (!Number.isFinite(gain) || gain === 1) {
+    return channels;
+  }
+  return channels.map((channel) => {
+    const output = new Float32Array(channel.length);
+    for (let index = 0; index < channel.length; index += 1) {
+      output[index] = (channel[index] ?? 0) * gain;
+    }
+    return output;
+  });
+}

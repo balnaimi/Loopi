@@ -81,6 +81,12 @@ export interface RenderSongOptions {
   sampleRate: number;
   onProgress?: (completed: number, total: number) => void;
   onStage?: (stage: 'preparing' | 'rendering') => void;
+  /** Render only this track, used for aligned stem exports. */
+  trackId?: string;
+  /** Optional excerpt start in seconds on the project timeline. */
+  startSeconds?: number;
+  /** Optional excerpt end in seconds on the project timeline. */
+  endSeconds?: number;
 }
 
 interface ActivePlayback {
@@ -729,6 +735,7 @@ export class AudioEngine {
     loopBuffers: Map<string, AudioBuffer>,
     startAt: number,
     offsetSeconds: number,
+    filter: { trackId?: string; rangeEndSeconds?: number } = {},
   ): AudioBufferSourceNode[] {
     const index = buildArrangementIndex(project);
     const sources: AudioBufferSourceNode[] = [];
@@ -737,6 +744,7 @@ export class AudioEngine {
       const source = loop ? index.sourceById.get(loop.sourceId) : undefined;
       const track = index.trackById.get(clip.trackId);
       if (!loop || !source || !track) continue;
+      if (filter.trackId && clip.trackId !== filter.trackId) continue;
       const gainValue = clipLinearGain(clip, track, index.hasSolo);
       if (gainValue <= 0) continue;
       const loopBuffer = loopBuffers.get(loop.id);
@@ -750,14 +758,21 @@ export class AudioEngine {
         project.syncToTempo,
       );
       const clipEnd = clipStart + clipDuration;
+      const clipLimit = filter.rangeEndSeconds ?? Number.POSITIVE_INFINITY;
       const segmentStart = Math.max(clipStart, offsetSeconds);
-      if (segmentStart >= clipEnd - 0.0001) continue;
-      const playDuration = clipEnd - segmentStart;
+      if (
+        segmentStart >= clipEnd - 0.0001 ||
+        segmentStart >= clipLimit - 0.0001
+      ) {
+        continue;
+      }
+      const playDuration = Math.min(clipEnd, clipLimit) - segmentStart;
       const when = startAt + (segmentStart - offsetSeconds);
       const { fadeIn, fadeOut } = clipFadeDurations(
         clip,
         playDuration,
         segmentStart <= clipStart + 0.0001,
+        clipEnd <= clipLimit + 0.0001,
       );
       let bufferOffset = 0;
       if (segmentStart > clipStart) {
@@ -820,34 +835,73 @@ export class AudioEngine {
   }
 
   async renderSong(project: ProjectData, options: RenderSongOptions): Promise<RenderedAudio> {
-    const end = songEndSeconds(project);
-    if (end <= 0.001) {
+    const songEnd = songEndSeconds(project);
+    if (songEnd <= 0.001) {
       throw new Error('The arrangement is empty.');
+    }
+    const rangeStart = clamp(options.startSeconds ?? 0, 0, songEnd);
+    const rangeEnd = clamp(options.endSeconds ?? songEnd, rangeStart, songEnd);
+    const rangeDuration = rangeEnd - rangeStart;
+    if (rangeDuration <= 0.001) {
+      throw new Error('The selected export range is empty.');
     }
     options.onStage?.('preparing');
     const buffers = await this.prepareProjectLoops(project, options.onProgress);
     options.onStage?.('rendering');
-    const frameCount = Math.ceil(end * options.sampleRate);
+    const frameCount = Math.ceil(rangeDuration * options.sampleRate);
     const offline = new OfflineAudioContext(2, Math.max(1, frameCount), options.sampleRate);
     const index = buildArrangementIndex(project);
     let audibleClips = 0;
     for (const clip of project.clips) {
+      if (options.trackId && clip.trackId !== options.trackId) continue;
       const loop = index.loopById.get(clip.loopId);
       const source = loop ? index.sourceById.get(loop.sourceId) : undefined;
       const track = index.trackById.get(clip.trackId);
       if (!loop || !source || !track) continue;
-      if (clipLinearGain(clip, track, index.hasSolo) > 0) audibleClips += 1;
+      if (clipLinearGain(clip, track, index.hasSolo) <= 0) continue;
+      const clipStart = clipStartSeconds(clip, project.bpm);
+      const clipEnd =
+        clipStart +
+        clipDurationSeconds(
+          clip,
+          loop,
+          source,
+          project.bpm,
+          project.syncToTempo,
+        );
+      if (clipEnd <= rangeStart + 0.0001 || clipStart >= rangeEnd - 0.0001) continue;
+      audibleClips += 1;
     }
     if (audibleClips === 0) {
       throw new Error('No audible tracks to export.');
     }
+    let destination: AudioNode = offline.destination;
+    const fadeIn = rangeStart > 0.0001 ? Math.min(0.005, rangeDuration / 2) : 0;
+    const fadeOut =
+      rangeEnd < songEnd - 0.0001 ? Math.min(0.005, rangeDuration / 2) : 0;
+    if (fadeIn > 0 || fadeOut > 0) {
+      const master = offline.createGain();
+      if (fadeIn > 0) {
+        master.gain.setValueAtTime(0, 0);
+        master.gain.linearRampToValueAtTime(1, fadeIn);
+      } else {
+        master.gain.setValueAtTime(1, 0);
+      }
+      if (fadeOut > 0) {
+        master.gain.setValueAtTime(1, Math.max(fadeIn, rangeDuration - fadeOut));
+        master.gain.linearRampToValueAtTime(0, rangeDuration);
+      }
+      master.connect(offline.destination);
+      destination = master;
+    }
     const sources = this.scheduleSong(
       offline,
-      offline.destination,
+      destination,
       project,
       buffers,
       0,
-      0,
+      rangeStart,
+      { trackId: options.trackId, rangeEndSeconds: rangeEnd },
     );
     if (sources.length === 0) {
       throw new Error('No audible clips to export.');

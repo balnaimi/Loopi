@@ -88,6 +88,12 @@
     "wavFilter": "WAV audio",
     "savePortable": {
       "title": "Save portable Loopi project"
+    },
+    "flacFilter": "FLAC audio",
+    "mp3Filter": "MP3 audio",
+    "oggFilter": "OGG audio",
+    "exportFolder": {
+      "title": "Choose export folder"
     }
   },
   "sidebar": {
@@ -115,7 +121,8 @@
     "loopDragHint": "Drag a loop onto a track, or use + to add it at the playhead.",
     "tabsLabel": "Library",
     "sourceMissing": "Missing file",
-    "relinkSource": "Relink missing file"
+    "relinkSource": "Relink missing file",
+    "exportLibrary": "Export library…"
   },
   "import": {
     "progress": "Importing {done}/{total}…",
@@ -285,8 +292,8 @@
   "export": {
     "loopTitle": "Export loop",
     "songTitle": "Export song",
-    "introLoop": "Export the current selection as a WAV file.",
-    "introSong": "Export the full arrangement as a WAV file.",
+    "introLoop": "Export the current selection as an audio file. Choose the format, tempo, repeats, edge fade, sample rate, and bit depth.",
+    "introSong": "Export the full arrangement, a marker range, or aligned per-track stems.",
     "format": "Format",
     "wav": "WAV",
     "sampleRate": "Sample rate",
@@ -314,7 +321,53 @@
     "stageWriting": "Writing file…",
     "songNote": "Muted tracks are excluded. Each clip gets a 2 ms edge fade.",
     "loopNote": "Repeats are seamless; edge fades apply to the start and end of the file only.",
-    "noAudible": "All tracks are muted. Unmute a track to export the song."
+    "noAudible": "All tracks are muted. Unmute a track to export the song.",
+    "formats": {
+      "wav": "WAV",
+      "flac": "FLAC",
+      "mp3": "MP3",
+      "ogg": "OGG"
+    },
+    "exportButtonFormat": "Export {format}",
+    "exportFilesButton": "Export files ({count})",
+    "exportLibraryButton": "Export loops ({count})",
+    "stageEncoding": "Encoding audio…",
+    "stageEncodingFiles": "Encoding file {done} of {total}…",
+    "stageRenderingFiles": "Rendering file {done} of {total}…",
+    "mp3QualityHint": "MP3 is encoded at 256 kbps CBR.",
+    "oggQualityHint": "OGG is encoded as Vorbis at quality 6.",
+    "output": "Content",
+    "outputSong": "Song",
+    "outputSongHint": "One mixed file.",
+    "outputStems": "Stems",
+    "outputStemsHint": "One file per audible track, aligned to the same length.",
+    "outputBoth": "Song + stems",
+    "outputBothHint": "A mixed file plus one file per audible track.",
+    "range": "Range",
+    "rangeWhole": "Whole song",
+    "rangeWholeHint": "Export the whole arrangement.",
+    "rangeMarkers": "Between markers",
+    "rangeMarkersHint": "Export only the section between two project markers.",
+    "rangeNeedMarkers": "Add at least two markers in Arrangement to export a section.",
+    "rangeStart": "Start marker",
+    "rangeEnd": "End marker",
+    "rangeInvalid": "Select two different markers to export a range.",
+    "noRangeAudio": "No audible clips in this marker range.",
+    "stemsNote": "Stems are written as separate, equally long files in the folder you choose. Muted tracks and tracks outside a solo selection are skipped.",
+    "bothNote": "The full song and one file per audible track are written to the folder you choose. Muted tracks and tracks outside a solo selection are skipped.",
+    "normalizeStemsHint": "Applies the full-song normalization gain to every file so stem balance is preserved.",
+    "tracksCount": "Tracks",
+    "filesCount": "Files",
+    "libraryTitle": "Export loop library",
+    "libraryIntro": "Export every saved loop in this project as an audio file.",
+    "librarySkipped": "Skipped {count} loops whose source audio is missing.",
+    "filenameTemplate": "Filename template",
+    "filenameTemplateHint": "Tokens: {tokens}. The extension is added automatically.",
+    "templateUnknownTokens": "Unknown template tokens: {tokens}.",
+    "templateDuplicates": "Duplicate names get numbered automatically.",
+    "filenamePreview": "Filename preview",
+    "libraryNote": "Each loop is rendered once with a 3 ms edge fade. Choose Project tempo to time-stretch instead of keeping the source BPM.",
+    "libraryExistingNote": "Existing files are kept; new names get a number."
   },
   "toast": {
     "imported": "Audio files imported: {count}.",
@@ -343,7 +396,9 @@
     "recoveryFailed": "The unsaved project could not be restored.",
     "relinkLengthMismatch": "That file has a different length from the original source.",
     "sourceRelinked": "Relinked source: {name}",
-    "relinkFailed": "The source could not be relinked."
+    "relinkFailed": "The source could not be relinked.",
+    "filesExported": "Exported {count} audio files.",
+    "loopsExported": "Exported {count} loops."
   },
   "help": {
     "title": "Keyboard shortcuts",
@@ -466,15 +521,21 @@
       "markersBody": "Use Add marker to place Intro, Drop, Break, Outro, or custom markers at the playhead. Click a marker to jump to it, double-click its name to rename it, and use its × button to delete it. Markers are saved inside the project."
     },
     "export": {
-      "intro": "Loopi renders WAV files locally. Previews use the same timing and volume settings as the export.",
+      "intro": "Loopi renders WAV, FLAC, MP3, and OGG audio locally. Previews use the same timing and volume settings as the export.",
       "loopTitle": "Export a loop",
-      "loopBody": "Use Export loop to save the current selection. Choose Original or Project tempo, repeats, edge fade, sample rate, bit depth, and optional normalization. Set the edge fade to 0 for a sample-exact loop; a small fade helps prevent clicks.",
+      "loopBody": "Use Export loop to save the current selection. Choose the format, Original or Project tempo, repeats, edge fade, sample rate, bit depth, and optional normalization. WAV and FLAC are lossless; MP3 is 256 kbps CBR and OGG is Vorbis quality 6.",
       "songTitle": "Export the song",
-      "songBody": "Use Export song to render the full arrangement. Muted tracks are excluded and mute/solo settings are respected. If every track is muted, the export is disabled with a warning.",
+      "songBody": "Use Export song to render the full arrangement, a marker range, or aligned stems. Muted tracks are excluded and mute/solo settings are respected. If every track is muted or the range has no audible clips, export is disabled with a warning.",
       "formatTitle": "Choose the file format",
-      "formatBody": "WAV export supports 44.1 or 48 kHz and 16-bit PCM, 24-bit PCM, or 32-bit float. Normalization scales the result to a peak of -0.1 dBFS.",
+      "formatBody": "WAV supports 44.1 or 48 kHz at 16-bit PCM, 24-bit PCM, or 32-bit float. FLAC supports 16-bit or 24-bit at the same sample rates. Normalization scales the result to a peak of -0.1 dBFS.",
       "lengthTitle": "How long is the result?",
-      "lengthBody": "The export dialog shows the exact output length and loop bars before you write the file. Clip edges receive a 2 ms fade during playback and export to avoid clicks."
+      "lengthBody": "The export dialog shows the exact output length and bar count before you write the file. Clip edges receive a 2 ms fade during playback and export; cuts made by a marker range receive a short boundary fade.",
+      "stemsTitle": "Stems",
+      "stemsBody": "Choose Stems or Song + stems in Export song. Loopi writes one equally long file per audible track into the folder you choose. Stems preserve the mix levels; when normalization is on, the full mix normalization gain is applied to every stem.",
+      "rangeTitle": "Marker ranges",
+      "rangeBody": "When the project has at least two markers, choose Between markers to export only the section between two markers. The full song option, stems, and filename prefix all follow the selected range.",
+      "libraryTitle": "Batch-export the loop library",
+      "libraryBody": "In the Loops tab, use Export library to render every saved loop to one folder. The default filename template uses the source name and BPM; you can also use project, loop, bars, and index tokens. Existing files are kept and new names are numbered."
     },
     "projects": {
       "sourcesTitle": "Linked sources and portable copies",

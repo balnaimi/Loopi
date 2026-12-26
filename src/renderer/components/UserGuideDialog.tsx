@@ -82,6 +82,9 @@ const EXPORT_POINTS = [
   ['guide.export.loopTitle', 'guide.export.loopBody'],
   ['guide.export.songTitle', 'guide.export.songBody'],
   ['guide.export.formatTitle', 'guide.export.formatBody'],
+  ['guide.export.stemsTitle', 'guide.export.stemsBody'],
+  ['guide.export.rangeTitle', 'guide.export.rangeBody'],
+  ['guide.export.libraryTitle', 'guide.export.libraryBody'],
   ['guide.export.lengthTitle', 'guide.export.lengthBody'],
 ] as const;
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Download,
   GripVertical,
   ListMusic,
   LoaderCircle,
@@ -27,6 +28,7 @@ import { useProjectStore } from '@/store/projectStore';
 import { useTransportStore } from '@/store/transportStore';
 import { useUiStore, type SidebarTab } from '@/store/uiStore';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ExportLibraryDialog } from './ExportLibraryDialog';
 
 type PendingDelete =
   | { kind: 'source'; id: string }
@@ -220,6 +222,7 @@ export function Sidebar() {
   const setRelinkDialogOpen = useUiStore((state) => state.setRelinkDialogOpen);
   const setView = useUiStore((state) => state.setView);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+  const [exportLibraryOpen, setExportLibraryOpen] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -345,6 +348,18 @@ export function Sidebar() {
     </button>
   );
 
+  const exportLibraryButton = (
+    <button
+      type="button"
+      className="button button-secondary sidebar-import"
+      onClick={() => setExportLibraryOpen(true)}
+      disabled={loops.length === 0}
+    >
+      <Download size={15} />
+      {t('sidebar.exportLibrary')}
+    </button>
+  );
+
   const switchToLoopLab = () => {
     useTransportStore.getState().stopAll();
     setView('loop');
@@ -371,6 +386,7 @@ export function Sidebar() {
 
       <div className="sidebar-tools">
         {sidebarTab === 'sources' && sources.length > 0 ? importButton : null}
+        {sidebarTab === 'loops' && loops.length > 0 ? exportLibraryButton : null}
         <div className="search-field">
           <Search size={15} className="search-icon" aria-hidden="true" />
           <input
@@ -549,6 +565,11 @@ export function Sidebar() {
         }
         onConfirm={confirmDelete}
         onClose={() => setPendingDelete(null)}
+      />
+
+      <ExportLibraryDialog
+        open={exportLibraryOpen}
+        onClose={() => setExportLibraryOpen(false)}
       />
     </aside>
   );

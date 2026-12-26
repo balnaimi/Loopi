@@ -2,6 +2,29 @@
 
 All notable changes to Loopi are documented in this file. The project follows [Semantic Versioning](https://semver.org/) and uses a [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) style.
 
+## [1.7.0] - 2026-12-26
+
+### Added
+
+- **Multi-format export.** Loop and song exports can now produce WAV, FLAC, MP3, or OGG Vorbis at 44.1 or 48 kHz. WAV and FLAC keep bit-depth choices; MP3 uses 256 kbps CBR and OGG uses Vorbis quality 6.
+- **Stems.** Export song can write one aligned file per audible track, optionally together with the full mix. Stems honor mute and solo and preserve the mix balance by sharing the full-mix normalization gain.
+- **Marker-range export.** Projects with at least two markers can export only the section between two markers. Cuts inside clips receive short boundary fades.
+- **Batch loop-library export.** The Loops tab exports every saved loop to one folder. The default filename template includes source and BPM; available tokens also cover project, loop, bars, and index. Existing files are kept and new names are numbered.
+- **Folder export safety.** Folder exports choose a destination directory and avoid overwriting existing files. A file-existence IPC helper supports numbered fallbacks.
+- **Export guide points** for formats, stems, marker ranges, and batch library export.
+
+### Changed
+
+- Export dialogs now share format controls and dynamically label their export buttons.
+- FLAC limits bit depth to 16 or 24 bits; MP3 and OGG hide the bit-depth control.
+- The project menu and export guide copy, website, README, and screenshots reflect the new formats and workflows.
+- The renderer Content Security Policy allows WebAssembly compilation for the bundled encoders; WASM bytes load through the preload bridge in packaged file mode.
+
+### Tests
+
+- Added unit coverage for export filename templates, export-range track detection, boundary fades, and track range visibility.
+- Added end-to-end coverage for FLAC/MP3/OGG loop export, marker-range plus stem folder export, and batch loop-library export with source/BPM filenames.
+
 ## [1.6.0] - 2026-12-26
 
 ### Added
@@ -168,6 +191,7 @@ All notable changes to Loopi are documented in this file. The project follows [S
 - Versioned `.loopi` project files, 80-step in-session undo/redo, unsaved-changes guards, and missing-source handling.
 - English default UI and a complete Arabic translation stored in a separate locale file, with RTL layout support.
 
+[1.7.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.7.0
 [1.6.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.6.0
 [1.5.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.5.0
 [1.4.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.4.0

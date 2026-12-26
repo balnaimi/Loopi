@@ -6,7 +6,7 @@
     <title data-i18n="meta.title">Loopi — Loop workstation for Linux</title>
     <meta
       name="description"
-      content="Loopi is an offline Linux desktop app for slicing rhythmic audio into clean loops, arranging them on a multi-track timeline, and exporting WAV files. English and Arabic."
+      content="Loopi is an offline Linux desktop app for slicing rhythmic audio into clean loops, arranging them on a multi-track timeline, and exporting WAV, FLAC, MP3, or OGG. English and Arabic."
       data-i18n-content="meta.description"
     />
     <meta name="theme-color" content="#0a0f14" />
@@ -16,7 +16,7 @@
     <meta property="og:title" content="Loopi — Loop workstation for Linux" />
     <meta
       property="og:description"
-      content="Slice rhythmic audio into clean, bar-aligned loops, build a loop library, arrange on a multi-track timeline, and export WAV. Offline, open source, English and Arabic."
+      content="Slice rhythmic audio into clean, bar-aligned loops, build a loop library, arrange on a multi-track timeline, and export WAV, FLAC, MP3, or OGG. Offline, open source, English and Arabic."
     />
     <meta property="og:url" content="https://balnaimi.github.io/Loopi/" />
     <meta property="og:image" content="https://balnaimi.github.io/Loopi/screenshots/loop-lab.png" />
@@ -80,12 +80,12 @@
           <p class="lead" data-i18n="hero.lead">
             Loopi slices rhythmic audio into clean, bar-aligned loops, keeps them in a project
             library, and layers them on a multi-track timeline. Preview, time-stretch, and
-            export WAV, all on your own machine.
+            export WAV, FLAC, MP3, or OGG, all on your own machine.
           </p>
           <div class="hero-actions">
             <a
               class="button button-primary"
-              href="https://github.com/balnaimi/Loopi/releases/download/v1.6.0/Loopi-1.6.0-x86_64.AppImage"
+              href="https://github.com/balnaimi/Loopi/releases/download/v1.7.0/Loopi-1.7.0-x86_64.AppImage"
             >
               <span data-i18n="hero.download">Download for Linux</span>
             </a>
@@ -94,7 +94,7 @@
             </a>
           </div>
           <ul class="meta-list">
-            <li><bdi>v1.6.0</bdi></li>
+            <li><bdi>v1.7.0</bdi></li>
             <li><bdi>x86_64</bdi> <span data-i18n="hero.appImage">AppImage</span></li>
             <li><bdi>121 MB</bdi></li>
             <li><span data-i18n="hero.offline">Offline</span></li>
@@ -149,7 +149,7 @@
           </h2>
           <p class="section-lead" data-i18n="features.lead">
             Loopi keeps the whole loop workflow in one focused desktop app, from the first
-            bar to the final WAV.
+            bar to the final mix.
           </p>
         </div>
         <div class="feature-grid">
@@ -208,8 +208,8 @@
             <span class="feature-number" aria-hidden="true">07</span>
             <h3 data-i18n="features.export.title">Export under your control</h3>
             <p data-i18n="features.export.body">
-              WAV at 44.1 or 48 kHz and 16-bit, 24-bit, or 32-bit float. Set loop repeats,
-              edge fades, normalization, and export the full song.
+              WAV, FLAC, MP3, or OGG at 44.1 or 48 kHz. Export marker ranges, per-track stems,
+              or batch-export the loop library with filename templates.
             </p>
           </article>
           <article class="feature-card">
@@ -259,8 +259,8 @@
           <li>
             <h3 data-i18n="workflow.arrange.title">Arrange and export</h3>
             <p data-i18n="workflow.arrange.body">
-              Layer loops on up to eight tracks, preview the mix, and export a loop or the full
-              song as WAV.
+              Layer loops on up to eight tracks, preview the mix, and export a loop, a marker
+              range, the song, or stems.
             </p>
           </li>
         </ol>
@@ -427,24 +427,24 @@
             <div class="hero-actions">
               <a
                 class="button button-primary"
-                href="https://github.com/balnaimi/Loopi/releases/download/v1.6.0/Loopi-1.6.0-x86_64.AppImage"
+                href="https://github.com/balnaimi/Loopi/releases/download/v1.7.0/Loopi-1.7.0-x86_64.AppImage"
               >
                 <span data-i18n="download.appImage">Download AppImage</span>
               </a>
               <a
                 class="button button-ghost"
-                href="https://github.com/balnaimi/Loopi/releases/download/v1.6.0/Loopi-1.6.0-x86_64.AppImage.sha256"
+                href="https://github.com/balnaimi/Loopi/releases/download/v1.7.0/Loopi-1.7.0-x86_64.AppImage.sha256"
               >
                 <span data-i18n="download.checksum">SHA-256</span>
               </a>
-              <a class="button button-ghost" href="https://github.com/balnaimi/Loopi/releases/tag/v1.6.0">
+              <a class="button button-ghost" href="https://github.com/balnaimi/Loopi/releases/tag/v1.7.0">
                 <span data-i18n="download.notes">Release notes</span>
               </a>
             </div>
             <dl class="download-meta">
               <div>
                 <dt data-i18n="download.version">Version</dt>
-                <dd><bdi>1.6.0</bdi></dd>
+                <dd><bdi>1.7.0</bdi></dd>
               </div>
               <div>
                 <dt data-i18n="download.platform">Platform</dt>
@@ -465,10 +465,10 @@
               <span data-i18n="download.runLabel">Run in a terminal</span>
               <span class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></span>
             </div>
-            <pre dir="ltr"><code>chmod +x Loopi-1.6.0-x86_64.AppImage
-./Loopi-1.6.0-x86_64.AppImage</code></pre>
+            <pre dir="ltr"><code>chmod +x Loopi-1.7.0-x86_64.AppImage
+./Loopi-1.7.0-x86_64.AppImage</code></pre>
             <p class="terminal-note" data-i18n="download.fuseLabel">If FUSE 2 is unavailable:</p>
-            <pre dir="ltr"><code>APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.6.0-x86_64.AppImage</code></pre>
+            <pre dir="ltr"><code>APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.7.0-x86_64.AppImage</code></pre>
             <h3 data-i18n="download.requirementsTitle">Requirements</h3>
             <ul class="requirements">
               <li data-i18n="download.requirement1">Linux x86_64</li>

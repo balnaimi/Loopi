@@ -33,6 +33,10 @@ export function clipStartSeconds(clip: Clip, projectBpm: number): number {
   return (clip.startBeats * 60) / projectBpm;
 }
 
+export function beatsToSeconds(beats: number, projectBpm: number): number {
+  return (beats * 60) / projectBpm;
+}
+
 export function clipDurationSeconds(
   clip: Clip,
   loop: Loop,
@@ -157,12 +161,51 @@ export function clipFadeDurations(
   clip: Pick<Clip, 'fadeInMs' | 'fadeOutMs'>,
   playDuration: number,
   startsAtClipStart: boolean,
+  endsAtClipEnd = true,
 ): { fadeIn: number; fadeOut: number } {
   const duration = Math.max(0, playDuration);
   const requestedIn = startsAtClipStart ? clip.fadeInMs / 1000 : 0;
   const fadeIn = Math.min(clamp(requestedIn, 0, duration), duration / 2);
-  const fadeOut = Math.min(clamp(clip.fadeOutMs / 1000, 0, duration), duration - fadeIn);
+  const requestedOut = endsAtClipEnd ? clip.fadeOutMs / 1000 : 0;
+  const fadeOut = Math.min(clamp(requestedOut, 0, duration), duration - fadeIn);
   return { fadeIn, fadeOut };
+}
+
+/**
+ * Tracks that contribute audible clips within a time range, preserving the
+ * project's track order. Used for stem export and export availability checks.
+ */
+export function audibleTrackIdsForRange(
+  project: ProjectData,
+  rangeStartSeconds = 0,
+  rangeEndSeconds = Number.POSITIVE_INFINITY,
+): string[] {
+  const index = buildArrangementIndex(project);
+  const trackIds: string[] = [];
+  for (const track of project.tracks) {
+    if (!isTrackAudible(track, index.hasSolo)) continue;
+    const audible = project.clips.some((clip) => {
+      if (clip.trackId !== track.id) return false;
+      const loop = index.loopById.get(clip.loopId);
+      const source = loop ? index.sourceById.get(loop.sourceId) : undefined;
+      if (!loop || !source) return false;
+      if (clipLinearGain(clip, track, index.hasSolo) <= 0) return false;
+      const start = clipStartSeconds(clip, project.bpm);
+      const end = start + clipDurationSeconds(
+        clip,
+        loop,
+        source,
+        project.bpm,
+        project.syncToTempo,
+      );
+      return (
+        end > rangeStartSeconds + 0.0001 &&
+        start < rangeEndSeconds - 0.0001
+      );
+    });
+    if (audible) trackIds.push(track.id);
+  }
+  return trackIds;
 }
 
 /** Scene-equivalent tail: loops are repeated by Web Audio, only clip ends fade. */

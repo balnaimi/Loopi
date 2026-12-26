@@ -93,6 +93,11 @@ export interface FileDialogArgs {
   defaultDir?: string;
 }
 
+export interface DirectoryDialogArgs {
+  title?: string;
+  defaultDir?: string;
+}
+
 export interface AudioOpenResult {
   paths: string[];
   dir: string | null;
@@ -112,10 +117,12 @@ export interface SaveDialogArgs extends FileDialogArgs {
 export interface LoopiApi {
   openAudioDialog(args: FileDialogArgs): Promise<AudioOpenResult>;
   openProjectDialog(args: FileDialogArgs): Promise<SinglePathResult>;
+  chooseDirectory(args: DirectoryDialogArgs): Promise<SinglePathResult>;
   showSaveDialog(args: SaveDialogArgs): Promise<SinglePathResult>;
   readFile(path: string): Promise<Uint8Array>;
   readTextFile(path: string): Promise<string>;
   writeFile(path: string, data: Uint8Array): Promise<SinglePathResult>;
+  fileExists(path: string): Promise<boolean>;
   showItemInFolder(path: string): Promise<void>;
   loadLocales(): Promise<LoadedLocale[]>;
   onCloseRequested(callback: () => void): () => void;

@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import type { ElectronApplication, Page } from 'playwright-core';
+import type { ElectronApplication, Locator, Page } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Desktop } from './base';
@@ -21,6 +21,13 @@ export async function stubSaveDialog(app: ElectronApplication, filePath: string)
     };
     editable.showSaveDialog = async () => ({ canceled: false, filePath: target });
   }, filePath);
+}
+
+export async function stubDirectoryDialog(
+  app: ElectronApplication,
+  directory: string,
+): Promise<void> {
+  await stubOpenDialog(app, [directory]);
 }
 
 export async function selectSourcesTab(page: Page): Promise<void> {
@@ -72,6 +79,32 @@ export async function addLoopAtPlayhead(page: Page, loopNamePart: string): Promi
     .filter({ hasText: loopNamePart })
     .locator('button[aria-label="Add to the selected track at the playhead"]')
     .click();
+}
+
+/**
+ * HTML5 drag-and-drop can occasionally miss the drop in Electron under load.
+ * The app behavior is correct when the event lands, so retry the same gesture
+ * and only pass once a new clip actually appears.
+ */
+export async function dragLoopToLane(
+  page: Page,
+  loopCard: Locator,
+  laneIndex: number,
+): Promise<void> {
+  const clips = page.locator('.clip-block');
+  const before = await clips.count();
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      await loopCard.dragTo(page.locator('.timeline-lane').nth(laneIndex), {
+        targetPosition: { x: 10, y: 20 },
+      });
+      await expect(clips).toHaveCount(before + 1, { timeout: 2_500 });
+      return;
+    } catch {
+      await page.waitForTimeout(120);
+    }
+  }
+  await expect(clips).toHaveCount(before + 1);
 }
 
 export async function setNumberField(

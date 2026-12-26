@@ -9,7 +9,7 @@
 
 **Loopi is an offline Linux desktop app for turning rhythmic audio into loops, building a loop library, and arranging those loops into a song.** It is a native-feeling Electron application packaged as a single AppImage and localized in English and Arabic.
 
-Loopi is intentionally focused: import audio, find a clean loop, preview it on repeat, save it, layer it with other loops, and export WAV files. Everything runs locally on the computer; no account or network connection is required.
+Loopi is intentionally focused: import audio, find a clean loop, preview it on repeat, save it, layer it with other loops, and export WAV, FLAC, MP3, and OGG files. Everything runs locally on the computer; no account or network connection is required.
 
 **Website:** [balnaimi.github.io/Loopi](https://balnaimi.github.io/Loopi/) · **Releases:** [github.com/balnaimi/Loopi/releases](https://github.com/balnaimi/Loopi/releases) · **Changelog:** [CHANGELOG.md](CHANGELOG.md)
 
@@ -42,7 +42,8 @@ Loopi is intentionally focused: import audio, find a clean loop, preview it on r
 - **Project markers:** add Intro, Drop, Break, Outro, or custom markers at the playhead. Click a marker to jump to it, double-click its name to rename it, and delete it with its × button. Markers are stored inside the project.
 - **Mouse-wheel zoom and pan:** scroll the mouse wheel over the waveform or arrangement timeline to zoom around the pointer; hold Shift while scrolling to pan horizontally.
 - **Tempo sync:** the optional "Sync to project tempo" mode time-stretches loops from different BPMs to the project BPM while preserving pitch.
-- **WAV export:** export the current loop (with repeats, original or project tempo, edge fade, normalization, 44.1/48 kHz sample rate, and 16/24/32-bit float precision) or the full arrangement.
+- **Multi-format export:** export a loop or the arrangement as WAV (16/24-bit PCM or 32-bit float), FLAC (16/24-bit), MP3 (256 kbps CBR), or OGG Vorbis (quality 6) at 44.1 or 48 kHz. Loop export adds repeats, original/project tempo, edge fades, and normalization.
+- **Stems, marker ranges, and batch loops:** export the song section between two markers, render one aligned file per audible track (optionally with the full mix), and batch-export the saved loop library with filename templates built from source, BPM, bars, loop, project, and index tokens.
 - **Project files:** save and reopen `.loopi` projects, with markers, undo/redo (80 steps), and an unsaved-changes guard on close, new, and open.
 - **Project safety:** **Save portable copy…** embeds all source audio inside a new `.loopi` file. Unsaved work creates a local recovery snapshot that is offered after a crash, recent projects are listed in the project menu, and missing source files are kept along with their loops and clips so they can be relinked.
 - **In-app user guide:** a localized guide covers quick start, tempo and grid, slicing, arranging, exporting, projects, shortcuts, and troubleshooting. Open it from the top bar, the welcome screen, the project menu, or with F1.
@@ -53,14 +54,14 @@ Loopi is intentionally focused: import audio, find a clean loop, preview it on r
 Download the latest **Linux x86_64 AppImage** from [GitHub Releases](https://github.com/balnaimi/Loopi/releases/latest) or the [project website](https://balnaimi.github.io/Loopi/). Then run:
 
 ```bash
-chmod +x Loopi-1.6.0-x86_64.AppImage
-./Loopi-1.6.0-x86_64.AppImage
+chmod +x Loopi-1.7.0-x86_64.AppImage
+./Loopi-1.7.0-x86_64.AppImage
 ```
 
 If your system does not have FUSE 2 support, run the AppImage with its built-in extraction mode:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.6.0-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.7.0-x86_64.AppImage
 ```
 
 The app needs a working desktop session (Wayland or X11) and an audio output. It is self-contained apart from the standard desktop libraries that Electron expects. The AppImage's desktop entry uses the `loopi` desktop name and includes the application icon.
@@ -72,7 +73,7 @@ Requirements: Linux, Node.js 26 and npm. The project uses Electron 45, Vite 8, R
 ```bash
 npm ci
 npm run build
-npm run package        # writes release/Loopi-1.6.0-x86_64.AppImage
+npm run package        # writes release/Loopi-1.7.0-x86_64.AppImage
 ```
 
 Useful development commands:
@@ -120,7 +121,7 @@ Shortcuts are ignored while typing in a text field or when a modal or menu is op
 
 ## In-app user guide
 
-Loopi includes the guide inside the app itself. Open it with the **User guide** button in the top bar (book icon), the *Read the user guide* button on the welcome screen, **Project menu → User guide**, or **F1**. The guide has eight chapters: Quick start, Tempo & grid, Slice & save, Arrange, Preview & export, Projects & files, Shortcuts, and Troubleshooting. It follows the selected language, including a right-to-left layout in Arabic, and explains that the arrangement time axis stays left-to-right. The Slice & save chapter also covers the loop-start assistant, loop health, and transient slicing. The Arrange chapter covers multi-selection, clipboard shortcuts, and project markers. The Projects & files chapter covers portable copies, recovery, recent projects, and relinking. The **Keyboard shortcuts** item in the project menu opens the guide directly at its Shortcuts chapter.
+Loopi includes the guide inside the app itself. Open it with the **User guide** button in the top bar (book icon), the *Read the user guide* button on the welcome screen, **Project menu → User guide**, or **F1**. The guide has eight chapters: Quick start, Tempo & grid, Slice & save, Arrange, Preview & export, Projects & files, Shortcuts, and Troubleshooting. It follows the selected language, including a right-to-left layout in Arabic, and explains that the arrangement time axis stays left-to-right. The Slice & save chapter also covers the loop-start assistant, loop health, and transient slicing. The Arrange chapter covers multi-selection, clipboard shortcuts, and project markers. The Preview & export chapter covers formats, stems, marker ranges, and batch library export. The Projects & files chapter covers portable copies, recovery, recent projects, and relinking. The **Keyboard shortcuts** item in the project menu opens the guide directly at its Shortcuts chapter.
 
 ## Finding a cut-off start
 
@@ -169,7 +170,25 @@ Loopi imports files through Chromium's Web Audio decoder:
 
 These formats are covered by the automated end-to-end tests. AIFF was evaluated and removed because Chromium could not decode it reliably in the target Electron build. Codec availability for unusual variants still depends on the bundled Chromium build.
 
-Audio is decoded at the Web Audio context sample rate (typically 44.1 kHz) and processed locally. The source file is never modified. Exports are stereo WAV, selectable at 44.1 or 48 kHz and 16-bit PCM, 24-bit PCM, or 32-bit float.
+Audio is decoded at the Web Audio context sample rate (typically 44.1 kHz) and processed locally. The source file is never modified.
+
+## Export formats and multi-file output
+
+Exports are stereo and selectable at 44.1 or 48 kHz:
+
+| Format | Quality | Options |
+| --- | --- | --- |
+| WAV | Lossless | 16-bit PCM, 24-bit PCM, or 32-bit float |
+| FLAC | Lossless | 16-bit or 24-bit |
+| MP3 | Lossy | 256 kbps CBR |
+| OGG | Lossy | Vorbis quality 6 |
+
+- **Song modes:** export the full song, per-track stems, or the song plus stems to a folder. Stems are equally long, aligned to the song or selected range, and honor mute and solo.
+- **Marker ranges:** when a project has at least two markers, Export song can render only the section between them. Range cuts inside a clip get short boundary fades.
+- **Normalization:** the full mix is scaled to a -0.1 dBFS peak. In stems modes the same full-mix gain is applied to every stem to preserve relative balance.
+- **Loop library batches:** the Loops tab has Export library. Every saved loop is rendered once with a 3 ms edge fade. The default filename template includes the source name, BPM, and index; templates also support project, loop, and bars tokens.
+- **Existing files:** single-file exports use the native overwrite prompt. Folder exports keep existing files and add a number to new names.
+- **Encoders:** WAV is written by project code. FLAC, MP3, and OGG Vorbis use the bundled `@cp949/wasm-media-encoders` WebAssembly encoders; license notices are in [`docs/third-party/wasm-media-encoders`](docs/third-party/wasm-media-encoders).
 
 ## Timing, sync, and editing model
 
@@ -181,8 +200,9 @@ Audio is decoded at the Web Audio context sample rate (typically 44.1 kHz) and p
 - With *Sync to project tempo* enabled, a loop is time-stretched from its source BPM to the project BPM before playback and export. Without sync, it keeps its original timing.
 - Time stretching is implemented with a WSOLA (waveform-similarity overlap-add) stage, not a simple resampling speed change, so pitch is preserved. Large tempo changes can still introduce audible artifacts.
 - Playback and export use each clip's fade-in and fade-out settings (2 ms by default) to avoid clicks. Loop exports can additionally use an arbitrary edge fade, including 0 for a sample-exact loop.
-- The song export includes audible tracks, honoring mute and solo. If every track is muted, export is disabled and the dialog explains why.
-- Normalization scales the mixed result to a -0.1 dBFS peak.
+- Song and stem exports include audible tracks, honoring mute and solo. If every track is muted, or a marker range has no audible clips, export is disabled and the dialog explains why.
+- Marker-range cuts apply short boundary fades. Stems are rendered at the same length as the full mix or range.
+- Normalization scales the mixed result to a -0.1 dBFS peak; stems share the full-mix gain.
 
 ## Project files, safety, and the loop library
 
@@ -192,7 +212,7 @@ A `.loopi` file is versioned JSON. It stores the project name, BPM, sync setting
 - Missing source files are kept in the project along with their loops and clips. Opening a project with missing audio opens the **Relink missing files** dialog; replacements must match the original source duration. The project menu can reopen the dialog later.
 - Unsaved changes are snapshotted to local app storage for crash recovery. The next launch offers to restore or discard the snapshot. Saving, opening, or starting a new project clears it. Autosave is best-effort and does not replace saving the project file.
 - The project menu lists recent projects for quick reopening. The list is stored locally on this desktop.
-- Saved loops live inside the current project and are saved with it. Starting a new project starts a new loop shelf.
+- Saved loops live inside the current project and are saved with it. Starting a new project starts a new loop shelf. The Loops tab can batch-export every saved loop to a folder.
 - Undo/redo history is in memory for the current session and is not stored in the project file.
 
 ## Languages and right-to-left support
@@ -220,8 +240,8 @@ Loopi implements these needs directly. The research document also lists tools re
 
 ## Testing
 
-- **Unit tests (Vitest):** BPM detection and filename hints, WSOLA time stretching, WAV encoding and normalization, bar-grid helpers, auto-slice planning, batch loop-store history, project-file sanitization, embedded-audio projects, source relinking, arrangement timing/gain calculations, marker and clipboard actions, waveform peak reduction, wheel-zoom gesture helpers, clip-waveform path generation, tap-tempo helpers, loop-start assistant calculations, onset and loop-health analysis, transient slicing, localization parity/isolation, and website translation/asset checks.
-- **End-to-end tests (Playwright + Electron):** default English, all compressed import formats, slicing/undo/redo/loop WAV export, auto-slice review and batch undo, arrangement/time-stretch/song WAV export at 48 kHz, drag/drop/resize/duplicate/delete, mouse-wheel zoom and Shift+wheel panning, waveform previews inside arrangement clips, multi-select, clipboard shortcuts, Alt-drag copies, project markers, portable copies, recent projects, autosave recovery, missing-source relinking, the loop-start assistant, loop health, transient slicing, clip fades, the in-app user guide, English-to-Arabic switching, the left-to-right Arabic arrangement layout, project save/new/open, and the unsaved-close prompt.
+- **Unit tests (Vitest):** BPM detection and filename hints, WSOLA time stretching, WAV encoding and normalization, bar-grid and export-range helpers, filename template tokens, auto-slice planning, batch loop-store history, project-file sanitization, embedded-audio projects, source relinking, arrangement timing/gain calculations, marker and clipboard actions, waveform peak reduction, wheel-zoom gesture helpers, clip-waveform path generation, tap-tempo helpers, loop-start assistant calculations, onset and loop-health analysis, transient slicing, localization parity/isolation, and website translation/asset checks.
+- **End-to-end tests (Playwright + Electron):** default English, all compressed import formats, slicing/undo/redo/loop WAV export, FLAC/MP3/OGG loop export, auto-slice review and batch undo, arrangement/time-stretch/song WAV export at 48 kHz, marker-range and per-track stem export, batch library export with source/BPM filenames, drag/drop/resize/duplicate/delete, mouse-wheel zoom and Shift+wheel panning, waveform previews inside arrangement clips, multi-select, clipboard shortcuts, Alt-drag copies, project markers, portable copies, recent projects, autosave recovery, missing-source relinking, the loop-start assistant, loop health, transient slicing, clip fades, the in-app user guide, English-to-Arabic switching, the left-to-right Arabic arrangement layout, project save/new/open, and the unsaved-close prompt.
 
 ```bash
 npm test
@@ -234,7 +254,7 @@ The repository's test fixtures are original synthesized patterns. The generator 
 
 ```
 src/
-  audio/       Web Audio engine, BPM analysis, WSOLA time-stretch, peaks, WAV encoder, arrangement math
+  audio/       Web Audio engine, BPM analysis, WSOLA time-stretch, peaks, WAV/WASM export encoders, arrangement math
   main/        Electron main process, file/dialog IPC, locale loading, window lifecycle
   preload/     Narrow contextBridge API
   renderer/    React UI, Zustand stores, actions, components, styles
@@ -252,7 +272,7 @@ docs/locales/  Website translation files
 - File access is routed through a preload bridge with context isolation, no Node integration in the renderer, and a sandboxed renderer.
 - The main process owns native dialogs, file reads/writes, locale discovery, and the close guard.
 - State is split between a serializable project store (with history), UI preferences, transport state, and toast messages.
-- The WAV writer is implemented in project code, avoiding a runtime native dependency.
+- The WAV writer is implemented in project code. FLAC, MP3, and OGG use bundled WebAssembly encoders, so no system FFmpeg or native audio codec is required.
 - English and Arabic catalogs are parsed from JSON files rather than compiled into the renderer.
 - The public website under `docs/` is static HTML, CSS, and JavaScript. Its Arabic copy is loaded from `docs/locales/ar.json` when the language button is used.
 - GitHub Actions runs typechecking, unit tests (including the site checks), and a production build for every push and pull request.
@@ -267,7 +287,7 @@ docs/locales/  Website translation files
 - Auto-slice currently operates on the whole source at the grid offset and shows up to 64 candidates per dialog. For very long sources, choose a longer bar length or adjust the grid offset.
 - Normal projects reference source audio rather than copying it; use **Save portable copy…** for a self-contained archive. Autosave is a crash-recovery snapshot, not a replacement for a saved project file. Relinking currently requires the replacement file to match the original duration.
 - The loop-start assistant creates whole-bar loops; if the chosen first beat leaves less than one complete bar, Apply is disabled until the start is moved earlier or the BPM is lowered.
-- Export is WAV only. MP3/FLAC/OGG export is a possible future addition.
+- MP3 and OGG quality settings are fixed at 256 kbps CBR and Vorbis quality 6 in this release; there is no per-export bitrate selector.
 - The source waveform is previewed, but there is no destructive editor, per-loop fade envelope, or markers within a loop.
 - Accessibility is considered in labels, keyboard focus, and transport shortcuts, but a full screen-reader and keyboard-only audit remains future work.
 
@@ -279,9 +299,10 @@ docs/locales/  Website translation files
 - [Changelog](CHANGELOG.md)
 - [Issue tracker](https://github.com/balnaimi/Loopi/issues)
 - [Loop-maker research notes](docs/loop-maker-research.md)
+- [Third-party encoder notices](docs/third-party/wasm-media-encoders)
 
 ## Credits and license
 
-Loopi is released under the [MIT License](LICENSE). It is built with Electron, React, Vite, TypeScript, Zustand, clsx, and lucide-react, and uses the Inter and Noto Sans Arabic fonts from Fontsource. The AppImage embeds Electron and Chromium; their licenses are included by the packaging tool.
+Loopi is released under the [MIT License](LICENSE). It is built with Electron, React, Vite, TypeScript, Zustand, clsx, lucide-react, and `@cp949/wasm-media-encoders`, and uses the Inter and Noto Sans Arabic fonts from Fontsource. The AppImage embeds Electron and Chromium; their licenses are included by the packaging tool. Compressed audio export uses the bundled LAME (LGPL), libogg/libvorbis, and libFLAC components through `@cp949/wasm-media-encoders`; notices and source locations are in [`docs/third-party/wasm-media-encoders`](docs/third-party/wasm-media-encoders) and copied into the AppImage under `resources/third-party/wasm-media-encoders`.
 
 The loop fixtures used in tests and screenshots were generated locally for this project and contain no third-party music.

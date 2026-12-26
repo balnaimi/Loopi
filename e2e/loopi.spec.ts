@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fixturePath, test, expect } from './base';
 import {
   addLoopAtPlayhead,
+  dragLoopToLane,
   expectInitialEnglish,
   importFixtures,
   openArrangement,
@@ -12,6 +13,7 @@ import {
   selectSource,
   selectTrack,
   setNumberField,
+  stubDirectoryDialog,
   stubOpenDialog,
   stubSaveDialog,
 } from './utils';
@@ -231,9 +233,7 @@ test.describe('Loopi desktop workflows', () => {
 
     await openArrangement(page);
     const loopCard = page.locator('.loop-card').first();
-    await loopCard.dragTo(page.locator('.timeline-lane').nth(1), {
-      targetPosition: { x: 10, y: 20 },
-    });
+    await dragLoopToLane(page, loopCard, 1);
     await expect(page.locator('.clip-block')).toHaveCount(1);
     await expect(page.locator('.clip-inspector-position')).toContainText('Starts at bar 1');
 
@@ -268,12 +268,8 @@ test.describe('Loopi desktop workflows', () => {
     await openArrangement(page);
 
     const loopCard = page.locator('.loop-card').first();
-    await loopCard.dragTo(page.locator('.timeline-lane').nth(0), {
-      targetPosition: { x: 10, y: 20 },
-    });
-    await loopCard.dragTo(page.locator('.timeline-lane').nth(1), {
-      targetPosition: { x: 10, y: 20 },
-    });
+    await dragLoopToLane(page, loopCard, 0);
+    await dragLoopToLane(page, loopCard, 1);
     const clips = page.locator('.clip-block');
     await expect(clips).toHaveCount(2);
 
@@ -913,5 +909,149 @@ test.describe('Loopi desktop workflows', () => {
     await expect(page.locator('.source-card')).toHaveCount(1);
     await page.locator('.sidebar-tab').filter({ hasText: 'Loops' }).click();
     await expect(page.locator('.loop-card')).toHaveCount(1);
+  });
+
+  test('exports a loop as FLAC, MP3, and OGG', async ({ desktop }) => {
+    const { page, app, baseDir } = desktop;
+    await importFixtures(desktop, ['drums_120bpm_4bars.wav'], 1);
+    await saveLoop(page);
+
+    const cases = [
+      { format: 'FLAC', extension: 'flac' },
+      { format: 'MP3', extension: 'mp3' },
+      { format: 'OGG', extension: 'ogg' },
+    ] as const;
+    for (const item of cases) {
+      const target = path.join(baseDir, `loop-export.${item.extension}`);
+      await stubSaveDialog(app, target);
+      await page.getByRole('button', { name: 'Export loop', exact: true }).click();
+      const modal = page.locator('.modal');
+      await expect(modal).toBeVisible();
+      await modal.getByRole('button', { name: item.format, exact: true }).click();
+      const exportButton = modal.getByRole('button', {
+        name: `Export ${item.format}`,
+        exact: true,
+      });
+      await exportButton.click();
+      await expect(modal).toHaveCount(0, { timeout: 30_000 });
+      await expect.poll(() => fs.existsSync(target), { timeout: 20_000 }).toBe(true);
+      const bytes = fs.readFileSync(target);
+      expect(bytes.length).toBeGreaterThan(1000);
+      if (item.extension === 'flac') {
+        expect(bytes.subarray(0, 4).toString('latin1')).toBe('fLaC');
+      } else if (item.extension === 'ogg') {
+        expect(bytes.subarray(0, 4).toString('latin1')).toBe('OggS');
+      } else {
+        const mp3Frame = bytes[0] === 0xff && ((bytes[1] ?? 0) & 0xe0) === 0xe0;
+        const id3 = bytes.subarray(0, 3).toString('latin1') === 'ID3';
+        expect(mp3Frame || id3).toBe(true);
+      }
+    }
+  });
+
+  test('exports a marker range with stems', async ({ desktop }) => {
+    const { page, app, baseDir } = desktop;
+    await importFixtures(
+      desktop,
+      ['drums_120bpm_4bars.wav', 'melody_120bpm_2bars.wav'],
+      2,
+    );
+    await saveLoop(page);
+    await selectSource(page, 'melody_120bpm_2bars.wav');
+    await saveLoop(page);
+    await openArrangement(page);
+    await addLoopAtPlayhead(page, 'drums');
+    await selectTrack(page, 1);
+    await addLoopAtPlayhead(page, 'melody');
+    await expect(page.locator('.clip-block')).toHaveCount(2);
+    await page.locator('#project-name').fill('Stem Song');
+
+    await page.getByRole('button', { name: 'Add marker', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Intro', exact: true }).click();
+    await expect(page.locator('.timeline-marker')).toHaveCount(1);
+    const rulerBox = await page.locator('.timeline-ruler').boundingBox();
+    expect(rulerBox).not.toBeNull();
+    if (!rulerBox) return;
+    await page.mouse.click(rulerBox.x + 240, rulerBox.y + 10);
+    await page.getByRole('button', { name: 'Add marker', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Drop', exact: true }).click();
+    await expect(page.locator('.timeline-marker')).toHaveCount(2);
+    const markerBeats = await page
+      .locator('.timeline-marker')
+      .evaluateAll((elements) =>
+        elements.map((element) => Number(element.getAttribute('data-marker-beat'))),
+      );
+    expect(markerBeats).toHaveLength(2);
+    expect(markerBeats[1]).toBeGreaterThan(markerBeats[0] ?? 0);
+
+    const outputDir = fs.mkdtempSync(path.join(baseDir, 'stems-'));
+    await stubDirectoryDialog(app, outputDir);
+    await page.getByRole('button', { name: 'Export song', exact: true }).click();
+    const modal = page.locator('.modal');
+    await expect(modal).toBeVisible();
+    await modal.getByRole('button', { name: 'Song + stems', exact: true }).click();
+    await modal.getByRole('button', { name: 'Between markers', exact: true }).click();
+    const exportButton = modal.getByRole('button', {
+      name: 'Export files (3)',
+      exact: true,
+    });
+    await expect(exportButton).toBeEnabled();
+    await exportButton.click();
+    await expect(modal).toHaveCount(0, { timeout: 40_000 });
+    await expect
+      .poll(
+        () => fs.readdirSync(outputDir).filter((name) => name.endsWith('.wav')).length,
+        { timeout: 40_000 },
+      )
+      .toBe(3);
+
+    const prefix = 'Stem Song_Intro-Drop';
+    for (const fileName of [
+      `${prefix}.wav`,
+      `${prefix}_Track 1.wav`,
+      `${prefix}_Track 2.wav`,
+    ]) {
+      expect(fs.existsSync(path.join(outputDir, fileName))).toBe(true);
+    }
+    const expectedDuration =
+      (((markerBeats[1] ?? 0) - (markerBeats[0] ?? 0)) * 60) / 120;
+    for (const fileName of fs.readdirSync(outputDir)) {
+      const info = readWavInfo(path.join(outputDir, fileName));
+      expect(Math.abs(info.duration - expectedDuration)).toBeLessThan(0.05);
+      const data = fs.readFileSync(path.join(outputDir, fileName));
+      expect(data.subarray(44).some((byte) => byte !== 0)).toBe(true);
+    }
+  });
+
+  test('batch-exports the loop library with source and BPM names', async ({ desktop }) => {
+    const { page, app, baseDir } = desktop;
+    await importFixtures(
+      desktop,
+      ['drums_120bpm_4bars.wav', 'melody_120bpm_2bars.wav'],
+      2,
+    );
+    await saveLoop(page);
+    await selectSource(page, 'melody_120bpm_2bars.wav');
+    await saveLoop(page);
+    await page.locator('.sidebar-tab').filter({ hasText: 'Loops' }).click();
+    await page.getByRole('button', { name: 'Export library…', exact: true }).click();
+    const modal = page.locator('.modal');
+    await expect(modal).toBeVisible();
+    await expect(modal.locator('.batch-preview')).toContainText('drums_120bpm_4bars');
+
+    const outputDir = fs.mkdtempSync(path.join(baseDir, 'library-'));
+    await stubDirectoryDialog(app, outputDir);
+    await modal.getByRole('button', { name: 'Export loops (2)', exact: true }).click();
+    await expect(modal).toHaveCount(0, { timeout: 40_000 });
+    await expect
+      .poll(
+        () => fs.readdirSync(outputDir).filter((name) => name.endsWith('.wav')).length,
+        { timeout: 40_000 },
+      )
+      .toBe(2);
+    expect(fs.readdirSync(outputDir).sort()).toEqual([
+      'drums_120bpm_4bars_120bpm_1.wav',
+      'melody_120bpm_2bars_120bpm_2.wav',
+    ]);
   });
 });

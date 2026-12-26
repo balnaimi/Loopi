@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, LoaderCircle } from 'lucide-react';
 import { audioEngine } from '@audio/engine';
-import { encodeWav, type WavBitDepth } from '@audio/wav';
+import { encodeRenderedAudio } from '@audio/encode';
+import type { WavBitDepth } from '@audio/wav';
 import { loopRawDuration } from '@audio/arrangement';
+import {
+  AUDIO_EXPORT_FORMATS,
+  EXPORT_FORMAT_LABEL_KEYS,
+  type AudioExportFormat,
+} from '@shared/export';
 import {
   formatBpm,
   formatClock,
@@ -16,13 +22,13 @@ import type { Region, Source } from '@shared/types';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useProjectStore } from '@/store/projectStore';
 import { useUiStore } from '@/store/uiStore';
-import { chooseWavDestination, exportFailureToast, notifyExported } from '@/actions/exportFile';
+import { chooseAudioDestination, exportFailureToast, notifyExported } from '@/actions/exportFile';
 import { Modal } from './Modal';
 import { NumberField } from './NumberField';
 import { SegmentedControl } from './SegmentedControl';
 
 type TempoMode = 'source' | 'project';
-type RenderStage = 'preparing' | 'rendering' | 'writing';
+type RenderStage = 'preparing' | 'rendering' | 'encoding' | 'writing';
 
 interface ExportLoopDialogProps {
   open: boolean;
@@ -34,6 +40,7 @@ function loopExportFileName(
   region: Region,
   effectiveBpm: number,
   repeats: number,
+  extension: string,
 ): string {
   const raw = loopRawDuration(region);
   const wholeBars = regionIsWholeBars(region, source.bpm);
@@ -41,7 +48,7 @@ function loopExportFileName(
   const barsPart = wholeBars ? `${bars}bars` : `${formatNumber(region.start, 2)}s-${formatNumber(region.end, 2)}s`;
   const repeatPart = repeats > 1 ? `_x${repeats}` : '';
   const base = `${fileStem(source.name)}_${formatBpm(effectiveBpm)}bpm_${barsPart}_${raw.toFixed(2)}s${repeatPart}_loop`;
-  return `${safeFileName(base, 'loop')}.wav`;
+  return `${safeFileName(base, 'loop')}.${extension}`;
 }
 
 export function ExportLoopDialog({ open, onClose }: ExportLoopDialogProps) {
@@ -52,6 +59,7 @@ export function ExportLoopDialog({ open, onClose }: ExportLoopDialogProps) {
   const projectBpm = useProjectStore((state) => state.bpm);
   const [sampleRate, setSampleRate] = useState('44100');
   const [bitDepth, setBitDepth] = useState('24');
+  const [format, setFormat] = useState<AudioExportFormat>('wav');
   const [tempoMode, setTempoMode] = useState<TempoMode>('source');
   const [repeats, setRepeats] = useState(1);
   const [fadeMs, setFadeMs] = useState(3);
@@ -63,6 +71,7 @@ export function ExportLoopDialog({ open, onClose }: ExportLoopDialogProps) {
     if (!open) return;
     setSampleRate('44100');
     setBitDepth('24');
+    setFormat('wav');
     setTempoMode('source');
     setRepeats(1);
     setFadeMs(3);
@@ -77,6 +86,13 @@ export function ExportLoopDialog({ open, onClose }: ExportLoopDialogProps) {
   const outputLength = rawDuration * (tempoMode === 'project' ? stretchRatio : 1) * Math.max(1, repeats);
   const outputBars = region && source ? regionBars(region, source.bpm) : 0;
   const canExport = Boolean(source && region && rawDuration >= 0.02) && !exporting;
+  const formatLabel = t(EXPORT_FORMAT_LABEL_KEYS[format]);
+  const lossyHint =
+    format === 'mp3'
+      ? t('export.mp3QualityHint')
+      : format === 'ogg'
+        ? t('export.oggQualityHint')
+        : '';
 
   const sampleRateOptions = useMemo(
     () => [
@@ -86,19 +102,44 @@ export function ExportLoopDialog({ open, onClose }: ExportLoopDialogProps) {
     [t],
   );
   const bitDepthOptions = useMemo(
-    () => [
-      { value: '16', label: t('export.bit16') },
-      { value: '24', label: t('export.bit24') },
-      { value: '32', label: t('export.bit32') },
-    ],
+    () =>
+      format === 'flac'
+        ? [
+            { value: '16', label: t('export.bit16') },
+            { value: '24', label: t('export.bit24') },
+          ]
+        : [
+            { value: '16', label: t('export.bit16') },
+            { value: '24', label: t('export.bit24') },
+            { value: '32', label: t('export.bit32') },
+          ],
+    [format, t],
+  );
+  const formatOptions = useMemo(
+    () =>
+      AUDIO_EXPORT_FORMATS.map((value) => ({
+        value,
+        label: t(EXPORT_FORMAT_LABEL_KEYS[value]),
+      })),
     [t],
   );
+
+  const handleFormatChange = (next: AudioExportFormat) => {
+    setFormat(next);
+    if (next === 'flac' && bitDepth === '32') {
+      setBitDepth('24');
+    }
+  };
 
   const handleExport = async () => {
     if (!source || !region || rawDuration < 0.02 || exporting) return;
     const targetBpm = tempoMode === 'project' ? projectBpm : null;
-    const fileName = loopExportFileName(source, region, effectiveBpm, repeats);
-    const path = await chooseWavDestination(fileName, 'dialog.exportLoop.title');
+    const fileName = loopExportFileName(source, region, effectiveBpm, repeats, format);
+    const path = await chooseAudioDestination(
+      fileName,
+      'dialog.exportLoop.title',
+      format,
+    );
     if (!path) return;
     setExporting(true);
     setStage('preparing');
@@ -115,12 +156,13 @@ export function ExportLoopDialog({ open, onClose }: ExportLoopDialogProps) {
         sampleRate: Number(sampleRate),
         onStage: (next) => setStage(next),
       });
-      setStage('writing');
-      const bytes = encodeWav({
-        sampleRate: rendered.sampleRate,
+      setStage('encoding');
+      const bytes = await encodeRenderedAudio(rendered, {
+        format,
         bitDepth: Number(bitDepth) as WavBitDepth,
-        channels: rendered.channels,
+        signal: new AbortController().signal,
       });
+      setStage('writing');
       await window.loopi.writeFile(path, bytes);
       setExporting(false);
       setStage(null);
@@ -139,9 +181,11 @@ export function ExportLoopDialog({ open, onClose }: ExportLoopDialogProps) {
       ? t('export.stagePreparing')
       : stage === 'rendering'
         ? t('export.stageRendering')
-        : stage === 'writing'
-          ? t('export.stageWriting')
-          : '';
+        : stage === 'encoding'
+          ? t('export.stageEncoding')
+          : stage === 'writing'
+            ? t('export.stageWriting')
+            : '';
 
   return (
     <Modal
@@ -165,7 +209,9 @@ export function ExportLoopDialog({ open, onClose }: ExportLoopDialogProps) {
             disabled={!canExport}
           >
             {exporting ? <LoaderCircle size={15} className="spin" /> : <Download size={15} />}
-            {exporting ? t('export.exporting') : t('export.exportButton')}
+            {exporting
+              ? t('export.exporting')
+              : t('export.exportButtonFormat', { format: formatLabel })}
           </button>
         </>
       }
@@ -175,6 +221,19 @@ export function ExportLoopDialog({ open, onClose }: ExportLoopDialogProps) {
 
         <div className="export-grid">
           <div className="export-main">
+            <div className="form-row">
+              <span className="form-label">{t('export.format')}</span>
+              <SegmentedControl<AudioExportFormat>
+                options={formatOptions}
+                value={format}
+                onChange={handleFormatChange}
+                ariaLabel={t('export.format')}
+                fullWidth
+                size="sm"
+              />
+              {lossyHint ? <p className="form-hint">{lossyHint}</p> : null}
+            </div>
+
             <div className="form-row">
               <span className="form-label">{t('export.tempo')}</span>
               <SegmentedControl<TempoMode>
@@ -246,17 +305,19 @@ export function ExportLoopDialog({ open, onClose }: ExportLoopDialogProps) {
               />
             </div>
 
-            <div className="form-row">
-              <span className="form-label">{t('export.bitDepth')}</span>
-              <SegmentedControl<string>
-                options={bitDepthOptions}
-                value={bitDepth}
-                onChange={setBitDepth}
-                ariaLabel={t('export.bitDepth')}
-                fullWidth
-                size="sm"
-              />
-            </div>
+            {format === 'wav' || format === 'flac' ? (
+              <div className="form-row">
+                <span className="form-label">{t('export.bitDepth')}</span>
+                <SegmentedControl<string>
+                  options={bitDepthOptions}
+                  value={bitDepth}
+                  onChange={setBitDepth}
+                  ariaLabel={t('export.bitDepth')}
+                  fullWidth
+                  size="sm"
+                />
+              </div>
+            ) : null}
 
             <label className="checkbox-row">
               <input
@@ -275,7 +336,7 @@ export function ExportLoopDialog({ open, onClose }: ExportLoopDialogProps) {
           <aside className="export-summary">
             <div className="summary-card">
               <h3>{t('export.format')}</h3>
-              <span className="summary-format">{t('export.wav')}</span>
+              <span className="summary-format">{formatLabel}</span>
               <dl>
                 <div>
                   <dt>{t('export.outputLength')}</dt>

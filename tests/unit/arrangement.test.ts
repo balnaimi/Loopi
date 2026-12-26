@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  audibleTrackIdsForRange,
+  beatsToSeconds,
   buildArrangementIndex,
   clipDurationSeconds,
   clipEndBeats,
@@ -40,6 +42,7 @@ describe('arrangement timing', () => {
   });
 
   it('places clips on the project beat grid and converts to seconds', () => {
+    expect(beatsToSeconds(4, 100)).toBeCloseTo(2.4, 10);
     expect(clipStartSeconds(clip, 100)).toBeCloseTo(2.4, 10);
     expect(clipDurationSeconds(clip, loop, source, 100, true)).toBeCloseTo(19.2, 10);
     expect(clipEndSeconds(clip, loop, source, 100, true)).toBeCloseTo(21.6, 10);
@@ -111,6 +114,10 @@ describe('arrangement timing', () => {
       fadeIn: 0,
       fadeOut: 0.3,
     });
+    expect(clipFadeDurations(fadeClip, 4, false, false)).toEqual({
+      fadeIn: 0,
+      fadeOut: 0,
+    });
     expect(clipFadeDurations({ ...clip, fadeInMs: 1000, fadeOutMs: 1000 }, 1, true)).toEqual({
       fadeIn: 0.5,
       fadeOut: 0.5,
@@ -130,5 +137,33 @@ describe('arrangement timing', () => {
       0.5 * 10 ** (-6 / 20),
       10,
     );
+  });
+
+  it('finds audible tracks overlapping an export range', () => {
+    const project = createDefaultProject();
+    project.bpm = 120;
+    project.sources = [source];
+    project.loops = [loop];
+    project.tracks = [trackFixture({ id: 'track_1' }), trackFixture({ id: 'track_2' })];
+    project.clips = [
+      clip,
+      {
+        id: 'clip_2',
+        loopId: 'loop_1',
+        trackId: 'track_2',
+        startBeats: 24,
+        repeats: 1,
+        gainDb: 0,
+        fadeInMs: 2,
+        fadeOutMs: 2,
+      },
+    ];
+    // At 120 BPM, clip 1 covers 2s..18s and clip 2 starts at 12s.
+    expect(audibleTrackIdsForRange(project, 0, 10)).toEqual(['track_1']);
+    expect(audibleTrackIdsForRange(project, 15, 17)).toEqual(['track_1', 'track_2']);
+    expect(audibleTrackIdsForRange(project, 0, 20)).toEqual(['track_1', 'track_2']);
+    expect(audibleTrackIdsForRange(project, 30, 40)).toEqual([]);
+    project.tracks[0].muted = true;
+    expect(audibleTrackIdsForRange(project, 0, 20)).toEqual(['track_2']);
   });
 });

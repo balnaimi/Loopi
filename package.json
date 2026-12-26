@@ -1,7 +1,7 @@
 {
   "name": "loopi",
   "productName": "Loopi",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "A focused Linux desktop app for slicing, previewing, and arranging rhythmic audio loops.",
   "author": "Loopi Contributors",
   "license": "MIT",
@@ -26,6 +26,7 @@
     "package:dir": "npm run build && electron-builder --linux dir"
   },
   "dependencies": {
+    "@cp949/wasm-media-encoders": "^1.2.0",
     "@fontsource-variable/inter": "6.0.0",
     "@fontsource-variable/noto-sans-arabic": "6.0.0",
     "clsx": "2.1.1",
