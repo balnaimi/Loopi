@@ -16,6 +16,7 @@ e2e/artifacts/
 e2e/out/
 probe-*
 *.loopi
+!resources/demos/*.loopi
 Singleton*
 
 squashfs-root/
