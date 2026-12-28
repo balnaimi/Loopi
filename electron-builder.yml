@@ -1,6 +1,6 @@
 appId: com.loopi.app
 productName: Loopi
-copyright: Copyright (c) 2026 Loopi Contributors
+copyright: Copyright (c) 2026 Loopi Contributors <bghub@balnaimi.com>
 
 directories:
   output: release
@@ -11,6 +11,7 @@ files:
   - dist/renderer/**/*
   - package.json
   - LICENSE
+  - NOTICE
   - "!node_modules/**/*"
   - "!dist-electron/**/*.map"
   - "!dist/renderer/**/*.map"
@@ -35,6 +36,8 @@ asar: true
 linux:
   target:
     - AppImage
+  maintainer: Loopi Contributors <bghub@balnaimi.com>
+  vendor: Loopi Contributors <bghub@balnaimi.com>
   icon: build/icon.png
   category: AudioVideo
   executableName: loopi

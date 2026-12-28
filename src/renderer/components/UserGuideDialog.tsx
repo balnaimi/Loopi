@@ -287,7 +287,8 @@ export function UserGuideDialog({ open, initialChapter = 'quickStart', onClose }
       footer={
         <>
           <span className="help-version">
-            {version ? t('help.version', { version }) : ''}
+            {version ? `${t('help.version', { version })} · ` : ''}
+            {t('help.license')} · <span dir="ltr">{t('help.contact')}</span>
           </span>
           <button type="button" className="button button-primary" onClick={onClose}>
             {t('common.close')}

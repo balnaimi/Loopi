@@ -2,6 +2,19 @@
 
 All notable changes to Loopi are documented in this file. The project follows [Semantic Versioning](https://semver.org/) and uses a [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) style.
 
+## [1.10.1] - 2026-12-29
+
+### Changed
+
+- The project is now licensed under **GPL-3.0-or-later**. `LICENSE` contains the GNU GPL v3 text, while `NOTICE` records the copyright holder, the contact address, and the "or later" terms. Releases up to 1.10.0 remain under the MIT license they were published with.
+- Author metadata now includes `bghub@balnaimi.com`. The in-app guide footer and website show the GPL license and contact email, and the website/JSON-LD author metadata uses the same address.
+- README badges, license copy, project links, and packaging metadata now describe GPL-3.0-or-later. `NOTICE` is included in the AppImage.
+
+### Tests
+
+- Added metadata checks for the package license, author email, GPL license file, and license notice.
+- Extended the in-app guide end-to-end test to verify the GPL license and contact email in the footer.
+
 ## [1.10.0] - 2026-12-26
 
 ### Added
@@ -263,6 +276,7 @@ All notable changes to Loopi are documented in this file. The project follows [S
 - Versioned `.loopi` project files, 80-step in-session undo/redo, unsaved-changes guards, and missing-source handling.
 - English default UI and a complete Arabic translation stored in a separate locale file, with RTL layout support.
 
+[1.10.1]: https://github.com/balnaimi/Loopi/releases/tag/v1.10.1
 [1.10.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.10.0
 [1.9.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.9.0
 [1.8.0]: https://github.com/balnaimi/Loopi/releases/tag/v1.8.0

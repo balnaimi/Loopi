@@ -477,7 +477,9 @@
     "shortcutCopyClips": "نسخ المقاطع المحددة",
     "shortcutCutClips": "قصّ المقاطع المحددة",
     "shortcutPasteClips": "لصق المقاطع عند مؤشر التشغيل",
-    "shortcutCommandPalette": "فتح لوحة الأوامر"
+    "shortcutCommandPalette": "فتح لوحة الأوامر",
+    "license": "رخصة GPL-3.0-or-later",
+    "contact": "bghub@balnaimi.com"
   },
   "unsaved": {
     "title": "تغييرات غير محفوظة",

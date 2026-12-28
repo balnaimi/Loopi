@@ -5,13 +5,13 @@
 [![CI](https://github.com/balnaimi/Loopi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/balnaimi/Loopi/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/balnaimi/Loopi)](https://github.com/balnaimi/Loopi/releases/latest)
 [![Website](https://img.shields.io/badge/website-balnaimi.github.io%2FLoopi-5eead4)](https://balnaimi.github.io/Loopi/)
-[![License: MIT](https://img.shields.io/github/license/balnaimi/Loopi)](LICENSE)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 **Loopi is an offline Linux desktop app for turning rhythmic audio into loops, building a loop library, and arranging those loops into a song.** It is a native-feeling Electron application packaged as a single AppImage and localized in English and Arabic.
 
 Loopi is intentionally focused: import audio, find a clean loop, preview it on repeat, save it, layer it with other loops, and export WAV, FLAC, MP3, and OGG files. Everything runs locally on the computer; no account or network connection is required.
 
-**Website:** [balnaimi.github.io/Loopi](https://balnaimi.github.io/Loopi/) · **Releases:** [github.com/balnaimi/Loopi/releases](https://github.com/balnaimi/Loopi/releases) · **Changelog:** [CHANGELOG.md](CHANGELOG.md)
+**Website:** [balnaimi.github.io/Loopi](https://balnaimi.github.io/Loopi/) · **Email:** [bghub@balnaimi.com](mailto:bghub@balnaimi.com) · **Releases:** [github.com/balnaimi/Loopi/releases](https://github.com/balnaimi/Loopi/releases) · **Changelog:** [CHANGELOG.md](CHANGELOG.md)
 
 **Platform support:** Loopi is a Linux x86_64 desktop app only. There is no Android, iOS, web, or mobile build, and the desktop window enforces a minimum size of 1080×700.
 
@@ -71,14 +71,14 @@ Loopi is intentionally focused: import audio, find a clean loop, preview it on r
 Download the latest **Linux x86_64 AppImage** from [GitHub Releases](https://github.com/balnaimi/Loopi/releases/latest) or the [project website](https://balnaimi.github.io/Loopi/). Then run:
 
 ```bash
-chmod +x Loopi-1.10.0-x86_64.AppImage
-./Loopi-1.10.0-x86_64.AppImage
+chmod +x Loopi-1.10.1-x86_64.AppImage
+./Loopi-1.10.1-x86_64.AppImage
 ```
 
 If your system does not have FUSE 2 support, run the AppImage with its built-in extraction mode:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.10.0-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./Loopi-1.10.1-x86_64.AppImage
 ```
 
 The app needs a working desktop session (Wayland or X11) and an audio output. It is self-contained apart from the standard desktop libraries that Electron expects. The AppImage's desktop entry uses the `loopi` desktop name and includes the application icon.
@@ -90,7 +90,7 @@ Requirements: Linux, Node.js 26 and npm. The project uses Electron 45, Vite 8, R
 ```bash
 npm ci
 npm run build
-npm run package        # writes release/Loopi-1.10.0-x86_64.AppImage
+npm run package        # writes release/Loopi-1.10.1-x86_64.AppImage
 ```
 
 Useful development commands:
@@ -267,7 +267,7 @@ Loopi implements these needs directly. The research document also lists tools re
 
 ## Testing
 
-- **Unit tests (Vitest):** BPM detection and filename hints, key detection, swing detection, WSOLA time stretching, WAV encoding and normalization, meter-aware bar/grid and export-range helpers, source trim defaults, filename template tokens, auto-slice planning, batch loop-store history, project-file sanitization, embedded-audio projects, source relinking, loop favorite/tag history and normalization, demo-project validity, arrangement timing/gain calculations, clip trim timing and serialization, marker and clipboard actions, waveform peak reduction, wheel-zoom gesture helpers, clip-waveform path generation, tap-tempo helpers, loop-start assistant calculations, onset and loop-health analysis, transient slicing, localization parity/isolation, and website translation/asset checks.
+- **Unit tests (Vitest):** BPM detection and filename hints, key detection, swing detection, WSOLA time stretching, WAV encoding and normalization, meter-aware bar/grid and export-range helpers, source trim defaults, filename template tokens, auto-slice planning, batch loop-store history, project-file sanitization, embedded-audio projects, source relinking, loop favorite/tag history and normalization, demo-project validity, arrangement timing/gain calculations, clip trim timing and serialization, marker and clipboard actions, waveform peak reduction, wheel-zoom gesture helpers, clip-waveform path generation, tap-tempo helpers, loop-start assistant calculations, onset and loop-health analysis, transient slicing, localization parity/isolation, and website translation/asset and license metadata checks.
 - **End-to-end tests (Playwright + Electron):** default English, all compressed import formats, key and swing detection, meter switching, source trim, slicing/undo/redo/loop WAV export, FLAC/MP3/OGG loop export, auto-slice review and batch undo, arrangement/time-stretch/song WAV export at 48 kHz, marker-range and per-track stem export, batch library export with source/BPM filenames, drag/drop/trim/repeat/duplicate/delete, mouse-wheel zoom and Shift+wheel panning, waveform previews inside arrangement clips, multi-select, clipboard shortcuts, Alt-drag copies, project markers, portable copies, recent projects, autosave recovery, missing-source relinking, the loop-start assistant, loop health, transient slicing, clip fades, the in-app user guide, English-to-Arabic switching, the left-to-right Arabic arrangement layout, project save/new/open, the unsaved-close prompt, loop library thumbnails/favorites/tags/filters, library/arrangement context menus, built-in demo opening, the first-run welcome tour, and the Ctrl+K command palette.
 
 ```bash
@@ -327,12 +327,15 @@ docs/locales/  Website translation files
 - [Source repository](https://github.com/balnaimi/Loopi)
 - [Releases](https://github.com/balnaimi/Loopi/releases)
 - [Changelog](CHANGELOG.md)
+- [License](LICENSE)
+- [License notice](NOTICE)
 - [Issue tracker](https://github.com/balnaimi/Loopi/issues)
+- Email: [bghub@balnaimi.com](mailto:bghub@balnaimi.com)
 - [Loop-maker research notes](docs/loop-maker-research.md)
 - [Third-party encoder notices](docs/third-party/wasm-media-encoders)
 
 ## Credits and license
 
-Loopi is released under the [MIT License](LICENSE). It is built with Electron, React, Vite, TypeScript, Zustand, clsx, lucide-react, and `@cp949/wasm-media-encoders`, and uses the Inter and Noto Sans Arabic fonts from Fontsource. The AppImage embeds Electron and Chromium; their licenses are included by the packaging tool. Compressed audio export uses the bundled LAME (LGPL), libogg/libvorbis, and libFLAC components through `@cp949/wasm-media-encoders`; notices and source locations are in [`docs/third-party/wasm-media-encoders`](docs/third-party/wasm-media-encoders) and copied into the AppImage under `resources/third-party/wasm-media-encoders`.
+Loopi 1.10.1 and later are released under the [GNU General Public License v3.0 or later](LICENSE) (GPL-3.0-or-later). The [license notice](NOTICE) records the copyright holder, contact address, and the "or later" terms; earlier releases were published under the MIT license. The project is built with Electron, React, Vite, TypeScript, Zustand, clsx, lucide-react, and `@cp949/wasm-media-encoders`, and uses the Inter and Noto Sans Arabic fonts from Fontsource. These components keep their own licenses. The AppImage embeds Electron and Chromium; their licenses are included by the packaging tool. Compressed audio export uses the bundled LAME (LGPL), libogg/libvorbis, and libFLAC components through `@cp949/wasm-media-encoders`; notices and source locations are in [`docs/third-party/wasm-media-encoders`](docs/third-party/wasm-media-encoders) and copied into the AppImage under `resources/third-party/wasm-media-encoders`.
 
 The loop fixtures used in tests and screenshots were generated locally for this project and contain no third-party music.

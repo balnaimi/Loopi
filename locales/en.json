@@ -477,7 +477,9 @@
     "shortcutCopyClips": "Copy selected clips",
     "shortcutCutClips": "Cut selected clips",
     "shortcutPasteClips": "Paste clips at the playhead",
-    "shortcutCommandPalette": "Open the command palette"
+    "shortcutCommandPalette": "Open the command palette",
+    "license": "GPL-3.0-or-later license",
+    "contact": "bghub@balnaimi.com"
   },
   "unsaved": {
     "title": "Unsaved changes",

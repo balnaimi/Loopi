@@ -8,6 +8,8 @@ const html = readFileSync(path.join(siteDir, 'index.html'), 'utf8');
 const script = readFileSync(path.join(siteDir, 'site.js'), 'utf8');
 const packageJson = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')) as {
   version: string;
+  license: string;
+  author: { name: string; email: string };
 };
 
 function flatten(value: unknown, prefix = ''): Record<string, string> {
@@ -50,6 +52,22 @@ describe('GitHub Pages site', () => {
     expect(arabic['language.arabicName']).toBeTruthy();
     expect(arabic['language.englishName']).toBeTruthy();
     expect(arabic['language.switchToEnglish']).toBeTruthy();
+  });
+
+  it('publishes the GPL license and author contact metadata', () => {
+    expect(packageJson.license).toBe('GPL-3.0-or-later');
+    expect(packageJson.author).toEqual({
+      name: 'Loopi Contributors',
+      email: 'bghub@balnaimi.com',
+    });
+    expect(html).toContain('GPL-3.0-or-later');
+    expect(html).toContain('bghub@balnaimi.com');
+    expect(readFileSync(path.join(root, 'LICENSE'), 'utf8')).toMatch(
+      /^GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007/,
+    );
+    expect(readFileSync(path.join(root, 'NOTICE'), 'utf8')).toContain(
+      'SPDX-License-Identifier: GPL-3.0-or-later',
+    );
   });
 
   it('links the download buttons to the current release artifacts', () => {

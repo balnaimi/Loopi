@@ -1,10 +1,13 @@
 {
   "name": "loopi",
   "productName": "Loopi",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "description": "A focused Linux desktop app for slicing, previewing, and arranging rhythmic audio loops.",
-  "author": "Loopi Contributors",
-  "license": "MIT",
+  "author": {
+    "name": "Loopi Contributors",
+    "email": "bghub@balnaimi.com"
+  },
+  "license": "GPL-3.0-or-later",
   "private": true,
   "type": "module",
   "main": "dist-electron/main.cjs",

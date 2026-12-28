@@ -548,6 +548,8 @@ test.describe('Loopi desktop workflows', () => {
     await expect(dialog.locator('.guide-nav-item')).toHaveCount(8);
     await expect(dialog.locator('.guide-chapter-title')).toHaveText('Quick start');
     await expect(dialog.locator('.guide-chapter')).toContainText('How Loopi works');
+    await expect(dialog.locator('.help-version')).toContainText('GPL-3.0-or-later');
+    await expect(dialog.locator('.help-version')).toContainText('bghub@balnaimi.com');
 
     await dialog.locator('.guide-nav').getByRole('button', { name: 'Slice & save', exact: true }).click();
     await expect(dialog.locator('.guide-chapter-title')).toHaveText('Slice & save');
