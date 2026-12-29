@@ -9,7 +9,7 @@
 
 **Loopi is an offline Linux desktop app for turning rhythmic audio into loops, building a loop library, and arranging those loops into a song.** It is a native-feeling Electron application packaged as a single AppImage and localized in English and Arabic.
 
-**Intended use:** Loopi is intended for personal use and learning.
+**A personal project:** Loopi is something I built for my own needs and as a way to learn how to make software. I'm sharing it in case someone with similar needs finds it useful or wants to learn from it. It reflects my own workflow and requirements, so it isn't meant to cover everyone's use cases.
 
 Loopi is intentionally focused: import audio, find a clean loop, preview it on repeat, save it, layer it with other loops, and export WAV, FLAC, MP3, and OGG files. Everything runs locally on the computer; no account or network connection is required.
 

@@ -54,8 +54,9 @@ describe('GitHub Pages site', () => {
     expect(arabic['language.switchToEnglish']).toBeTruthy();
   });
 
-  it('states that the project is intended for personal use and learning', () => {
-    expect(html).toContain('For personal use and learning');
+  it('states that the project is a personal learning project', () => {
+    expect(html).toContain('A personal learning project');
+    expect(html).toContain('personal project I built for my own needs');
     expect(arabic['hero.use']).toBeTruthy();
   });
 
