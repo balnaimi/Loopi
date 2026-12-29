@@ -54,6 +54,11 @@ describe('GitHub Pages site', () => {
     expect(arabic['language.switchToEnglish']).toBeTruthy();
   });
 
+  it('states that the project is intended for personal use and learning', () => {
+    expect(html).toContain('For personal use and learning');
+    expect(arabic['hero.use']).toBeTruthy();
+  });
+
   it('publishes the GPL license and author contact metadata', () => {
     expect(packageJson.license).toBe('GPL-3.0-or-later');
     expect(packageJson.author).toEqual({
